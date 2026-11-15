@@ -24,6 +24,7 @@ const DEFAULTS = {
   syncOwner: "", // GitHub login the library syncs under
   lastSyncCommit: null, // commit sha of the last push/pull, for the clobber guard
   lastSyncAt: null, // ISO timestamp of the last successful sync
+  autoSync: false, // auto back-up on a timer + on quit (additive; never deletes)
 };
 
 function settingsPath() {

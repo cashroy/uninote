@@ -11,6 +11,7 @@ const search = require("./lib/search");
 const updater = require("./lib/updater");
 const publish = require("./lib/publish");
 const sync = require("./lib/sync");
+const autosync = require("./lib/autosync");
 
 let win;
 
@@ -67,6 +68,7 @@ app.whenReady().then(() => {
   if (updater.canUpdate() && !process.env.UNINOTE_SMOKE) {
     setTimeout(() => updater.check(), 4000);
   }
+  if (!process.env.UNINOTE_SMOKE) autosync.start(send);
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -74,6 +76,16 @@ app.whenReady().then(() => {
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
+});
+
+// One last additive back-up on the way out (bounded so a slow network can't wedge
+// the shutdown). We only intercept the quit when there's actually something to push.
+let finishingQuit = false;
+app.on("before-quit", (e) => {
+  if (finishingQuit || !autosync.hasPending()) return;
+  e.preventDefault();
+  finishingQuit = true;
+  autosync.flushOnQuit().finally(() => app.quit());
 });
 
 // ---- window controls (frameless) ---------------------------------------------
@@ -109,6 +121,7 @@ ipcMain.handle("settings:get", () => {
     hasApiKey: !!store.getApiKey(),
     hasGeminiKey: !!store.getGeminiKey(),
     hasGithubToken: !!store.getGithubToken(),
+    autoSync: !!s.autoSync,
     gistUrls: s.gistId && s.gistOwner ? publish.rawUrls(s.gistOwner, s.gistId) : null,
     libraryPath: library.libRoot(),
     appVersion: app.getVersion(),
@@ -122,6 +135,8 @@ ipcMain.handle("settings:save", (_e, patch) => {
   if (geminiApiKey !== undefined) store.setGeminiKey(geminiApiKey || null);
   if (githubToken !== undefined) store.setGithubToken(githubToken || null);
   store.saveSettings(rest);
+  // Toggling auto-sync (or changing the token) needs the engine restarted.
+  if ("autoSync" in rest || githubToken !== undefined) autosync.start(send);
   return true;
 });
 
@@ -129,8 +144,11 @@ ipcMain.handle("settings:save", (_e, patch) => {
 
 ipcMain.handle("sync:status", () => sync.status());
 ipcMain.handle("sync:connect", async (_e, token) => {
-  try { return await sync.connect(String(token || "").trim()); }
-  catch (err) { return { ok: false, error: err.message || String(err) }; }
+  try {
+    const res = await sync.connect(String(token || "").trim());
+    if (res.ok) autosync.start(send); // pick up auto-sync now that we're signed in
+    return res;
+  } catch (err) { return { ok: false, error: err.message || String(err) }; }
 });
 ipcMain.handle("sync:push", async (_e, opts) => {
   try { return await sync.push(opts || {}); }
@@ -140,7 +158,7 @@ ipcMain.handle("sync:pull", async () => {
   try { return await sync.pull(); }
   catch (err) { return { ok: false, error: err.message || String(err) }; }
 });
-ipcMain.handle("sync:disconnect", () => sync.disconnect());
+ipcMain.handle("sync:disconnect", () => { autosync.stop(); return sync.disconnect(); });
 
 ipcMain.handle("setup:checkClaudeCode", () => claude.checkClaudeCode());
 ipcMain.handle("setup:testApiKey", (_e, key) => claude.testApiKey(key));

@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("uninote", {
   syncPush: (opts) => ipcRenderer.invoke("sync:push", opts),
   syncPull: () => ipcRenderer.invoke("sync:pull"),
   syncDisconnect: () => ipcRenderer.invoke("sync:disconnect"),
+  onSyncAuto: on("sync:auto"),
 
   // settings / setup
   getSettings: () => ipcRenderer.invoke("settings:get"),

@@ -65,7 +65,12 @@ async function download() {
 
 function install() {
   if (!canUpdate()) return;
-  getUpdater().quitAndInstall();
+  // isSilent = true  -> apply the one-click NSIS update silently in the
+  //                     background, with no installer wizard shown.
+  // isForceRunAfter = true -> relaunch UniNote automatically once applied.
+  // Together this makes "Restart now" feel like a plain relaunch rather than
+  // a full reinstall.
+  getUpdater().quitAndInstall(true, true);
 }
 
 module.exports = { init, check, download, install, canUpdate };

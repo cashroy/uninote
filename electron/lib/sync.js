@@ -227,7 +227,14 @@ async function status() {
 // Back up this device's library to the account. Refuses to overwrite an account
 // copy that has moved on since our last sync (another device backed up) unless
 // force is set — so Restore-first is the default and clobbering is a choice.
-async function push({ force = false } = {}) {
+//
+// mode "mirror" (default, manual back-ups): the account ends up matching this
+//   device exactly, so files deleted locally are removed from the account too.
+// mode "additive" (auto-backups): new/changed files are pushed, but files that
+//   exist in the account and not locally are LEFT ALONE — auto-sync must never
+//   silently delete. Those are reported as `pendingDeletions` so the UI can ask.
+async function push({ force = false, mode = "mirror" } = {}) {
+  const additive = mode === "additive";
   const token = requireToken();
   const owner = await currentUser(token);
   await ensureRepo(token, owner);
@@ -245,38 +252,67 @@ async function push({ force = false } = {}) {
   // Build path -> blob-sha from the current remote tree so unchanged files are
   // reused instead of re-uploaded.
   const baseTree = {};
+  let baseTreeSha = null;
   if (head) {
     const commit = await ghFetch(`/repos/${owner}/${REPO}/git/commits/${head}`, {}, token);
-    const tree = await ghFetch(`/repos/${owner}/${REPO}/git/trees/${commit.tree.sha}?recursive=1`, {}, token);
-    if (!tree.truncated) for (const e of tree.tree) if (e.type === "blob") baseTree[e.path] = e.sha;
+    baseTreeSha = commit.tree.sha;
+    const tree = await ghFetch(`/repos/${owner}/${REPO}/git/trees/${baseTreeSha}?recursive=1`, {}, token);
+    if (tree.truncated) return { ok: false, error: "The account library has too many files to back up in one request." };
+    for (const e of tree.tree) if (e.type === "blob") baseTree[e.path] = e.sha;
   }
 
   const { files, skipped } = walkLocal();
   if (!files.length) return { ok: false, error: "Nothing to back up yet." };
 
+  const localSet = new Set(files.map((f) => f.repoPath));
+  const deletions = Object.keys(baseTree).filter((p) => !localSet.has(p));
+  // "A file is missing locally" only means "the user deleted it" when this device
+  // is actually in step with the account. On a device that's behind (or has never
+  // synced), missing-locally just means not-yet-restored — don't report those as
+  // pending deletions or we'd nag about files the user never touched.
+  const authoritative = !!head && !!s.lastSyncCommit && head === s.lastSyncCommit;
+
+  // Upload new/changed blobs. In additive mode the base_tree carries unchanged
+  // files forward, so we only send the ones that differ; in mirror mode the tree
+  // is rebuilt from scratch, so every current file must be listed.
   let uploaded = 0;
   const entries = [];
   for (const f of files) {
     const buf = fs.readFileSync(f.absPath);
     const sha = gitBlobSha(buf);
+    const changed = baseTree[f.repoPath] !== sha;
+    if (additive && !changed) continue; // base_tree already has this exact blob
     let useSha = sha;
-    if (baseTree[f.repoPath] !== sha) {
-      const blob = await ghFetch(`/repos/${owner}/${REPO}/git/blobs`, {
+    if (changed) {
+      const blob = await withRetry(() => ghFetch(`/repos/${owner}/${REPO}/git/blobs`, {
         method: "POST",
         body: JSON.stringify({ content: buf.toString("base64"), encoding: "base64" }),
-      }, token);
+      }, token));
       useSha = blob.sha;
       uploaded++;
     }
     entries.push({ path: f.repoPath, mode: "100644", type: "blob", sha: useSha });
   }
 
-  // A fresh tree (no base_tree) lists exactly the current files, so anything
-  // deleted locally disappears from the account too.
+  // Additive with nothing changed: the tree would equal what's already there and
+  // deletions aren't applied, so there's nothing to commit.
+  if (additive && !entries.length) {
+    return { ok: true, unchanged: true, files: files.length, pendingDeletions: authoritative ? deletions : [], at: s.lastSyncAt };
+  }
+
   const newTree = await ghFetch(`/repos/${owner}/${REPO}/git/trees`, {
     method: "POST",
-    body: JSON.stringify({ tree: entries }),
+    // additive overlays onto the remote tree; mirror is a fresh tree of exactly
+    // the local files (so anything missing locally disappears from the account).
+    body: JSON.stringify(additive ? { base_tree: baseTreeSha, tree: entries } : { tree: entries }),
   }, token);
+
+  // If the result is identical to HEAD's tree, skip the commit so periodic
+  // auto-backups don't pile up empty commits.
+  if (head && newTree.sha === baseTreeSha) {
+    return { ok: true, unchanged: true, files: files.length, pendingDeletions: additive && authoritative ? deletions : [], at: s.lastSyncAt };
+  }
+
   const commit = await ghFetch(`/repos/${owner}/${REPO}/git/commits`, {
     method: "POST",
     body: JSON.stringify({ message: commitMessage(), tree: newTree.sha, parents: head ? [head] : [] }),
@@ -296,7 +332,11 @@ async function push({ force = false } = {}) {
 
   const at = new Date().toISOString();
   store.saveSettings({ syncRepo: `${owner}/${REPO}`, syncOwner: owner, lastSyncCommit: commit.sha, lastSyncAt: at });
-  return { ok: true, commit: commit.sha, uploaded, files: files.length, skipped, at };
+  return {
+    ok: true, commit: commit.sha, uploaded, files: files.length, skipped, at,
+    removed: additive ? 0 : deletions.length,
+    pendingDeletions: additive && authoritative ? deletions : [],
+  };
 }
 
 // Replace this device's library with the account copy.

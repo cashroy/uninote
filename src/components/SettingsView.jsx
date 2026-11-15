@@ -27,6 +27,9 @@ export default function SettingsView({ settings, onSettingsChanged }) {
   const [ghToken, setGhToken] = useState("");
   const [syncBusy, setSyncBusy] = useState(""); // "" | "connecting" | "pushing" | "pulling"
   const [syncMsg, setSyncMsg] = useState(null); // { kind: "ok"|"err"|"conflict", text }
+  const [autoSync, setAutoSync] = useState(!!settings.autoSync);
+  const [autoInfo, setAutoInfo] = useState(null); // last auto-sync event from main
+  const [pendingDel, setPendingDel] = useState([]); // files removed locally, still in the backup
 
   useEffect(() => {
     (async () => {
@@ -47,7 +50,59 @@ export default function SettingsView({ settings, onSettingsChanged }) {
 
   useEffect(() => { api.syncStatus().then(setAcct); }, []);
 
+  useEffect(() => {
+    const off = api.onSyncAuto((p) => {
+      setAutoInfo(p);
+      if (p.kind === "ok") {
+        setPendingDel(p.pendingDeletions || []);
+        api.syncStatus().then(setAcct);
+      }
+    });
+    return off;
+  }, []);
+
   const refreshAcct = async () => setAcct(await api.syncStatus());
+
+  const toggleAutoSync = async (on) => {
+    setAutoSync(on);
+    await api.saveSettings({ autoSync: on });
+    onSettingsChanged();
+  };
+
+  const removeFromBackup = async () => {
+    setSyncBusy("pushing");
+    setSyncMsg(null);
+    const res = await api.syncPush({ mode: "mirror" });
+    setSyncBusy("");
+    if (res.ok) {
+      setPendingDel([]);
+      setSyncMsg({ kind: "ok", text: `Removed ${res.removed || 0} file(s) from the backup.` });
+      await refreshAcct();
+    } else if (res.conflict) {
+      setSyncMsg({ kind: "conflict", text: res.note });
+    } else {
+      setSyncMsg({ kind: "err", text: res.error || "Couldn't update the backup." });
+    }
+  };
+
+  const autoLine = () => {
+    if (!autoInfo) return "Backs up automatically every few minutes and when you quit.";
+    switch (autoInfo.kind) {
+      case "ok":
+        return autoInfo.unchanged
+          ? "Up to date — nothing new to back up."
+          : `Auto-backed up ${autoInfo.uploaded} change(s).`;
+      case "remote-ahead":
+      case "conflict":
+        return "Paused — the account has newer changes from another device. Restore first.";
+      case "needs-restore":
+        return "Paused — Restore (or back up once manually) to link this device before auto-sync starts.";
+      case "err":
+        return "Last auto-backup failed: " + (autoInfo.error || "unknown error") + " — will retry.";
+      default:
+        return "Backs up automatically every few minutes and when you quit.";
+    }
+  };
 
   const connectGithub = async () => {
     setSyncBusy("connecting");
@@ -213,6 +268,26 @@ export default function SettingsView({ settings, onSettingsChanged }) {
             </div>
             {!acct.hasRemote && (
               <p className="hint">Nothing in the account yet — Back up to create the first copy, then Restore from your other device.</p>
+            )}
+
+            <label className="autosync-row" style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 14 }}>
+              <input type="checkbox" checked={autoSync} onChange={(e) => toggleAutoSync(e.target.checked)} style={{ marginTop: 3 }} />
+              <span>
+                <strong>Auto-sync</strong> — new and changed files back up on their own.{" "}
+                {autoSync ? autoLine() : "Removals always ask first; Restore stays manual."}
+              </span>
+            </label>
+
+            {autoSync && pendingDel.length > 0 && (
+              <p className="key-err" style={{ display: "block", marginTop: 8 }}>
+                {pendingDel.length} file(s) deleted on this device are still in your backup — auto-sync won’t remove them.
+                <button className="btn tiny" style={{ marginLeft: 8 }} disabled={!!syncBusy} onClick={removeFromBackup}>
+                  Remove from backup
+                </button>
+                <button className="btn tiny" style={{ marginLeft: 6 }} disabled={!!syncBusy} onClick={() => setPendingDel([])}>
+                  Keep them
+                </button>
+              </p>
             )}
           </>
         )}
