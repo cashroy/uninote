@@ -72,6 +72,13 @@
   code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:13px}
 
   footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--ink2);font-size:13px;text-align:center}
+  footer .home{display:inline-flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--ink2);font-size:14px;padding:10px 18px;border:1px solid var(--line);border-radius:999px;transition:border-color .25s,color .25s}
+  footer .home:hover{border-color:#e10600;color:var(--ink)}
+  footer .home .arr{display:inline-block;transition:transform .25s}
+  footer .home:hover .arr{transform:translateX(-3px)}
+  footer .home .mark{font-family:"Segoe UI",system-ui,sans-serif;font-weight:900;font-size:20px;letter-spacing:-.04em;color:var(--ink)}
+  footer .home .mark i{font-style:normal;color:#e10600}
+  footer .fine{margin-top:14px}
   @media(max-width:760px){.hero h1{font-size:38px}.grid{grid-template-columns:1fr}.shot .mock{grid-template-columns:1fr}.shot .sb,.shot .ch{display:none}}
 </style>
 </head>
@@ -166,7 +173,12 @@
 </div>
 
 <footer>
-  <div class="wrap">UniNote · made with Claude · <a id="gh-foot" href="#">source on GitHub</a></div>
+  <div class="wrap">
+    <a class="home" href="https://cashroy.github.io/" aria-label="Back to cashroy.github.io">
+      <span class="arr" aria-hidden="true">←</span> back to <span class="mark">cashroy<i>.</i></span>
+    </a>
+    <div class="fine">UniNote · <a id="gh-foot" href="#">source on GitHub</a></div>
+  </div>
 </footer>
 
 <script>
