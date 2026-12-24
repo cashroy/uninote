@@ -128,6 +128,7 @@ test('grades say what is needed, let marks be tried, and use the letters chosen'
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await main(page).getByLabel('Aiming for (%)').fill('80');
+  await expect(main(page).getByText(/To finish on 80% \(A/)).toBeVisible();
   await page.reload();
   await expect(main(page).getByLabel('Aiming for (%)')).toHaveValue('80');
   await expect(main(page).getByText(/To finish on 80% \(A/)).toBeVisible();

@@ -32,9 +32,10 @@ class Refused extends Error {
 
 /** Asks DNS where a name leads, and refuses if any answer is not on the public internet, or if there is none. */
 async function checkHost(host: string, signal: AbortSignal): Promise<void> {
+  // Not `redirect: 'error'`: Workers do not have it, and throw. A redirect is not `ok`, so it is refused all the same.
   const answers = await Promise.all(['A', 'AAAA'].map(async (type) => {
     const response = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`, {
-      headers: { Accept: 'application/dns-json' }, signal, redirect: 'error',
+      headers: { Accept: 'application/dns-json' }, signal, redirect: 'manual',
     });
     if (!response.ok) throw new Refused('unreachable');
     const { Answer = [] } = (await response.json()) as { Answer?: { type: number; data: string }[] };

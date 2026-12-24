@@ -24,6 +24,8 @@ beforeEach(() => {
   logs.length = 0;
   for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, level).mockImplementation((...args) => void logs.push(...args));
   vi.stubGlobal('fetch', async (input: string | URL, init: RequestInit = {}) => {
+    // As the real runtime does. Node allows it, which hid a mistake once.
+    if (init.redirect === 'error') throw new TypeError('Invalid redirect value');
     const url = new URL(input);
     if (url.hostname === 'cloudflare-dns.com') {
       expect(url.href).not.toContain(SECRET);

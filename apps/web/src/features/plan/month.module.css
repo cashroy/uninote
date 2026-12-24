@@ -21,6 +21,8 @@
 .classes li > span:first-child { color: var(--ink-2); margin-right: 4px; }
 @media (hover: hover) { .month > button:hover { background: var(--hover); } }
 @media (max-width: 759px) {
+  /* Out to the edges, so that a day is wide enough for a finger on the narrowest phone. */
+  .names, .month { margin-inline: -12px; }
   .names span { padding: 0 0 4px; text-align: center; }
   .month { border-left: 0; }
   /* Only dots fit. The day underneath says what they are. */
