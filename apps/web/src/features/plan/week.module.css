@@ -1,0 +1,56 @@
+.when { margin-bottom: var(--s-3); color: var(--ink-2); }
+.week { --hour: 68px; --gutter: 60px; display: grid; grid-template-columns: var(--gutter) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto auto; }
+.hours { grid-column: 1; grid-row: 3; }
+.hours span { display: block; height: var(--hour); padding-right: var(--s-2); color: var(--ink-2); font-size: var(--text-sm); text-align: right; transform: translateY(-9px); white-space: nowrap; }
+.hours span:first-child { visibility: hidden; }
+.day { display: grid; grid-row: 1 / 4; grid-template-rows: subgrid; min-width: 0; }
+.day h3 { display: flex; align-items: center; justify-content: center; gap: 6px; padding-bottom: var(--s-2); color: var(--ink-2); }
+.long { display: none; }
+.number { font-weight: 700; color: var(--ink); }
+.today .number { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: var(--r-full); background: var(--ink); color: var(--canvas); }
+.due { display: grid; align-content: start; gap: 4px; min-height: 8px; padding: 0 3px var(--s-2); border-left: 1px solid transparent; }
+.due button { display: flex; align-items: flex-start; gap: 6px; width: 100%; padding: 6px 8px; border-radius: var(--r-sm); background: var(--soft); text-align: left; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
+.due button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.due small { display: block; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.due :global(.u-dot) { margin-top: 4px; width: 8px; height: 8px; }
+.due :global(.lucide) { width: 14px; height: 14px; margin-top: 1px; }
+.name { display: none; }
+.finished > span:last-child { color: var(--ink-2); text-decoration: line-through; }
+.finished small { display: inline-block; margin-left: 4px; }
+.coming { border: 1px dashed var(--control-line); background: none !important; }
+.grid {
+  position: relative; height: calc(var(--hours) * var(--hour)); border-left: 1px solid var(--line);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--hour);
+}
+.grid > li { position: absolute; top: calc(var(--at) / 60 * var(--hour)); left: calc(100% / var(--of, 1) * var(--lane, 0)); width: calc(100% / var(--of, 1)); height: calc(var(--long) / 60 * var(--hour)); padding: 1px 3px; }
+.grid button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 3px 8px; overflow: hidden; border-radius: var(--r-sm); border: 1px solid var(--line); border-left: 4px solid var(--dot); background: var(--soft); text-align: left; font-size: var(--text-sm); line-height: 1.25; }
+.grid button > * { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid button span { color: var(--ink-2); font-size: 12px; }
+.grid > li.now { z-index: 2; height: 0; width: 100%; left: 0; padding: 0; border-top: 2px solid var(--ink); pointer-events: none; }
+.now::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.nothing { display: none; }
+.hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-top: var(--s-5); padding: var(--s-4); border-radius: var(--r-lg); background: var(--soft); }
+.hint button { background: var(--raised); }
+.weekend { margin-top: var(--s-3); }
+@media (hover: hover) { .due button:hover, .grid button:hover { background: var(--press); } }
+@media (pointer: coarse) { .due button { min-height: 44px; } .grid button { min-height: 44px; } }
+
+/* A phone has no room for five columns, so the same days go under each other. */
+@media (max-width: 759px) {
+  .week { display: block; }
+  .hours, .short, .now { display: none; }
+  .long { display: inline; }
+  .day { display: block; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+  .day h3 { justify-content: flex-start; font-size: var(--text-lg); color: var(--ink); padding-bottom: var(--s-2); }
+  .due { padding: 0; border: 0; min-height: 0; }
+  .due:not(:empty) { margin-bottom: 4px; }
+  .due button { padding: 10px 12px; font-size: var(--text); border-radius: var(--r-md); }
+  .due small { font-size: var(--text-sm); }
+  .name { display: inline; }
+  .grid { display: grid; gap: 4px; height: auto; border: 0; background: none; }
+  .grid > li { position: static; width: auto; height: auto; padding: 0; }
+  .grid button { flex-flow: row wrap; gap: 0 var(--s-2); height: auto; padding: 10px 12px; border-radius: var(--r-md); font-size: var(--text); }
+  .grid button span { font-size: var(--text-sm); align-self: center; }
+  .grid button strong { flex: 1 0 100%; }
+  .nothing { display: block; color: var(--ink-2); }
+}

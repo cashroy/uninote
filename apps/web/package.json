@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@uninote/ai": "*",
     "@uninote/core": "*",
     "@uninote/ink": "*",
     "@uninote/sync": "*",

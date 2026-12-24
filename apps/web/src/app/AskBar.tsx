@@ -1,4 +1,4 @@
-import { cx, IconAdd, IconButton, IconSearch, Kbd, PaperDot } from '@uninote/ui';
+import { cx, IconAdd, IconAsk, IconButton, IconSearch, Kbd, PaperDot } from '@uninote/ui';
 import { Fragment, type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import styles from './AskBar.module.css';
@@ -7,6 +7,8 @@ import { ASK_PROVIDERS } from './features';
 import { Loaded } from './lazy';
 import { useFind } from './useAsk';
 
+/** Whether this reads like a question rather than something to look for. */
+const QUESTION = /\?\s*$|^(?:what|why|how|when|where|who|which|explain|describe|compare|define|does|do|did|is|are|can|could|should)\s+\S+\s+\S/i;
 const answer = ASK_PROVIDERS.find((p) => p.answer)?.answer;
 export const fileTaker = ASK_PROVIDERS.find((p) => p.files)?.files;
 
@@ -48,7 +50,7 @@ export function AskBar({ context, floating = false, inputRef, onDone, onFiles }:
   const [question, setQuestion] = useState<string | null>(null);
   const results = useFind(query, context);
   const text = query.trim();
-  const options: (AskResult | 'ask')[] = [...results, ...(answer && text ? (['ask'] as const) : [])];
+  const options: (AskResult | 'ask')[] = !answer || !text ? results : QUESTION.test(text) ? ['ask', ...results] : [...results, 'ask'];
   const at = Math.min(active, options.length - 1);
   const showing = open && text !== '';
 
@@ -113,7 +115,7 @@ export function AskBar({ context, floating = false, inputRef, onDone, onFiles }:
                     onPointerMove={() => setActive(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => choose(o)}
                   >
                     <span className={styles.lead}>
-                      {ask ? <IconSearch /> : ResultIcon ? <ResultIcon /> : o.colour && <PaperDot colour={o.colour} />}
+                      {ask ? <IconAsk /> : ResultIcon ? <ResultIcon /> : o.colour && <PaperDot colour={o.colour} />}
                     </span>
                     <span className={styles.found}>
                       <span className={styles.title}>{ask ? `Ask “${text}”` : o.title}</span>
@@ -159,7 +161,7 @@ export function AskBar({ context, floating = false, inputRef, onDone, onFiles }:
         />
       </div>
       <div role="status" className="u-hidden">
-        {showing && (options.length ? `${options.length} ${options.length === 1 ? 'result' : 'results'}` : 'Nothing found')}
+        {showing && (results.length ? `${results.length} ${results.length === 1 ? 'result' : 'results'}` : answer ? 'Nothing found. Press Enter to ask.' : 'Nothing found')}
       </div>
       {question && answer && (
         <Loaded

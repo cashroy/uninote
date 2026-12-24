@@ -1,9 +1,10 @@
-// Runs the app, the Worker's sign-in and a pretend Google on one address, with no Google account and
-// no secrets. `npm run dev:sync`, then http://localhost:5182/app/ and sign in as anyone.
+// Runs the app, the Worker, a pretend Google and a pretend AI on one address, with no accounts and no
+// secrets. `npm run dev:sync`, then http://localhost:5182/app/ and sign in as anyone.
 //
 //   --built             serve apps/web/dist with its real security headers, instead of the live source
 //   --worker=<address>  send /api to a Worker that is already running, instead of running it here
 //   --port=<number>
+//   --ai-share=<number> neurons a day for each person, to see what happens when they run out
 //
 // Everything it stores is in memory and gone when it stops.
 import { randomBytes } from 'node:crypto';
@@ -13,6 +14,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { pretendAllowance } from '../../../apps/worker/dev/allowance.mjs';
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
@@ -25,7 +27,7 @@ async function load(file) {
   const { outputFiles } = await build({ entryPoints: [at(file)], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error' });
   return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 }
-const [{ FakeGoogle, ConnectionCut }, { default: worker }, { SECURITY_HEADERS }] = await Promise.all([
+const [{ FakeGoogle, ConnectionCut }, { default: worker, AiAllowance }, { SECURITY_HEADERS }] = await Promise.all([
   load('../src/fake/google.ts'), load('../../../apps/worker/src/index.ts'), load('../../../apps/web/csp.ts'),
 ]);
 
@@ -61,6 +63,7 @@ async function control(request) {
 const env = {
   GOOGLE_CLIENT_ID: 'fake-web-client', GOOGLE_CLIENT_SECRET: 'fake-web-secret', AUTH_KEYS: `dev:${randomBytes(32).toString('base64')}`,
   PUBLIC_ORIGIN: origin, FAKE_GOOGLE_URL: fakeUrl,
+  FAKE_AI: '1', AI_ALLOWANCE: pretendAllowance(AiAllowance), ...(option('ai-share') ? { AI_PERSON_DAILY: option('ai-share') } : {}),
 };
 const workerUrl = option('worker');
 
@@ -109,5 +112,5 @@ const server = createServer(async (incoming, outgoing) => {
 });
 const vite = built
   ? null
-  : await (await import('vite')).createServer({ root: at('../../../apps/web/'), configFile: at('../../../apps/web/vite.config.ts'), cacheDir: 'node_modules/.vite-sync', server: { middlewareMode: true, hmr: { server } }, appType: 'spa' });
+  : await (await import('vite')).createServer({ root: at('../../../apps/web/'), configFile: at('../../../apps/web/vite.config.ts'), cacheDir: `node_modules/.vite-sync${port === 5182 ? '' : `-${port}`}`, server: { middlewareMode: true, hmr: { server } }, appType: 'spa' });
 server.listen(port, 'localhost', () => console.log(`UniNote with a pretend Google: ${origin}/app/`));

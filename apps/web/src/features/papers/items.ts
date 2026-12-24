@@ -59,6 +59,8 @@ async function setOwnerPaper(tx: Writer, item: Item, paperId: string) {
   if (item.noteId) await tx.notes.update(item.noteId, { paperId });
   if (item.recordingId) await tx.recordings.update(item.recordingId, { paperId });
   if (item.notebookId) await tx.notebooks.update(item.notebookId, { paperId });
+  if (item.deckId) await tx.decks.update(item.deckId, { paperId });
+  if (item.quizId) await tx.quizzes.update(item.quizId, { paperId });
 }
 
 export async function renameItem(db: Database, item: Item, title: string): Promise<Undo> {
@@ -67,6 +69,8 @@ export async function renameItem(db: Database, item: Item, title: string): Promi
       await tx.items.update(item.id, { title: to });
       if (item.noteId) await tx.notes.update(item.noteId, { title: to });
       if (item.recordingId) await tx.recordings.update(item.recordingId, { title: to });
+      if (item.deckId) await tx.decks.update(item.deckId, { title: to });
+      if (item.quizId) await tx.quizzes.update(item.quizId, { title: to });
     });
   await set(title);
   return () => set(item.title);
@@ -93,6 +97,11 @@ export async function deleteItems(db: Database, ids: readonly string[]): Promise
       if (item.noteId) await tx.notes.remove(item.noteId);
       if (item.recordingId) await tx.recordings.remove(item.recordingId);
       if (item.notebookId) await tx.notebooks.remove(item.notebookId);
+      if (item.deckId) {
+        for (const card of await tx.cards.list({ where: { deckId: item.deckId } })) await tx.cards.remove(card.id);
+        await tx.decks.remove(item.deckId);
+      }
+      if (item.quizId) await tx.quizzes.remove(item.quizId);
       if (item.fileId) fileIds.add(item.fileId);
     }
     const inUse = usage(tx);
@@ -105,11 +114,18 @@ export async function restoreItems(db: Database, ids: readonly string[]): Promis
   await db.write(async (tx) => {
     for (const id of ids) {
       const item = await tx.items.get(id, { deleted: 'include' });
-      if (!item || item.purgedAt) continue;
+      if (!item?.deletedAt || item.purgedAt) continue;
       await tx.items.restore(id);
       if (item.noteId) await tx.notes.restore(item.noteId);
       if (item.recordingId) await tx.recordings.restore(item.recordingId);
       if (item.notebookId) await tx.notebooks.restore(item.notebookId);
+      if (item.deckId) {
+        const at = hlcTime(item.deletedAt).getTime();
+        // Not the cards that were deleted one by one before.
+        for (const card of await tx.cards.list({ where: { deckId: item.deckId }, deleted: 'only' })) if (Math.abs(hlcTime(card.deletedAt!).getTime() - at) < 5000) await tx.cards.restore(card.id);
+        await tx.decks.restore(item.deckId);
+      }
+      if (item.quizId) await tx.quizzes.restore(item.quizId);
       if (item.fileId) await tx.files.restore(item.fileId);
     }
   });

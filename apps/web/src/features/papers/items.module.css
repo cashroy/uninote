@@ -1,4 +1,4 @@
-.list { display: grid; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .row { position: relative; border-radius: var(--r-md); scroll-margin: 120px; }
 .row > :global(.u-row) { transition: padding var(--fast) var(--ease); }
 .selected { background: var(--accent-tint); }

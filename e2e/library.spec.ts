@@ -232,16 +232,16 @@ test('search finds words inside files, forgives typing, and opens the right page
   await closeTray(page);
   const search = async (text: string) => {
     if (isPhone(page)) await page.getByRole('button', { name: 'Search' }).click();
-    const box = page.getByRole('combobox', { name: 'Find or drop a file' }).last();
+    const box = page.getByRole('combobox', { name: 'Ask, find or drop a file' }).last();
     await box.fill(text);
   };
   // Reading the files takes a moment after they are added.
   await expect(async () => {
     await page.keyboard.press('Escape');
     await search('zeugma');
-    await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option')).toHaveCount(1, { timeout: 1000 });
+    await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option')).toHaveText([/zeugma/, /^Ask/], { timeout: 1000 });
   }).toPass();
-  await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option')).toContainText('page 29');
+  await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option').first()).toContainText('page 29');
   await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option').locator('mark')).toHaveText('zeugma');
   await page.keyboard.press('Enter');
   await expect(page.locator('.textLayer .highlight').first()).toHaveText('zeugma');

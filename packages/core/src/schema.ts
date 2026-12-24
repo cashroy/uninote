@@ -45,6 +45,8 @@ export interface Paper extends RecordBase {
   archivedAt: Millis | null;
   /** Set when "Recently deleted" was emptied, on a paper already deleted. */
   purgedAt: Millis | null;
+  /** The final mark the student is aiming for, in percent. */
+  targetGrade: number | null;
 }
 
 export interface Break {
@@ -65,7 +67,7 @@ export interface Term extends RecordBase {
   archivedAt: Millis | null;
 }
 
-export type ItemType = 'file' | 'note' | 'recording' | 'link' | 'notebook';
+export type ItemType = 'file' | 'note' | 'recording' | 'link' | 'notebook' | 'deck' | 'quiz';
 export type ItemKind =
   | 'slides' | 'lecture' | 'lab' | 'tutorial' | 'assignment' | 'reading' | 'past-paper' | 'outline' | 'note' | 'other';
 
@@ -83,6 +85,10 @@ export interface Item extends RecordBase {
   recordingId: string | null;
   /** Set when `type` is `notebook`. */
   notebookId: string | null;
+  /** Set when `type` is `deck`: flashcards. */
+  deckId: string | null;
+  /** Set when `type` is `quiz`: practice questions. */
+  quizId: string | null;
   url: string | null;
   /** Set when "Recently deleted" was emptied, on something already deleted. It can no longer be restored. */
   purgedAt: Millis | null;
@@ -123,10 +129,40 @@ export interface Summary extends RecordBase {
   sources: SourceRef[];
   /** Which engine wrote it, e.g. `builtin`, `gemini`, `claude`. */
   engine: string;
+  /** The note that holds the text. When set, `body` is empty, and the note may have been edited since. */
+  noteId: string | null;
 }
 
 export type TaskKind = 'assignment' | 'test' | 'exam' | 'todo';
 export type ExternalSource = 'manual' | 'moodle' | 'outline' | 'timetable' | 'v1';
+
+export interface Repeat {
+  every: 'day' | 'week' | 'month';
+  /** Every 2 weeks is 2. */
+  interval: number;
+  /** For weeks: the days it falls on, 1 for Monday to 7 for Sunday. Empty means the day it started on. */
+  days: number[];
+  /** For months: the day wanted, so that the 31st comes back after a short month. */
+  monthDay: number | null;
+  /** The last day it may fall on. */
+  until: DateString | null;
+}
+
+/**
+ * What a calendar said last time, next to what is shown. A field that still matches has not been touched by
+ * the student, so the next import may change it. One that differs is theirs, and stays.
+ */
+export interface Imported<F> {
+  /** The site it came from, or empty for a file. Never the link, which holds a secret. */
+  feed: string;
+  /** The course name in the calendar. */
+  course: string;
+  /** The paper the import put it in. If it is somewhere else now, the student moved it. */
+  paperId: string | null;
+  /** It should have been in the last import, and was not. */
+  missing: boolean;
+  fields: F;
+}
 
 export interface Task extends RecordBase {
   paperId: string | null;
@@ -142,6 +178,11 @@ export interface Task extends RecordBase {
   source: ExternalSource;
   /** Id in the source, so importing twice updates instead of duplicating. */
   externalId: string | null;
+  /** Ticking a task that repeats makes the next one. */
+  repeat: Repeat | null;
+  /** The first task of the series this one came from. */
+  seriesId: string | null;
+  imported: Imported<Pick<Task, 'title' | 'dueDate' | 'dueTime' | 'details'>> | null;
 }
 
 export interface EventRecord extends RecordBase {
@@ -155,6 +196,7 @@ export interface EventRecord extends RecordBase {
   details: string;
   source: ExternalSource;
   externalId: string | null;
+  imported: Imported<Pick<EventRecord, 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'location' | 'details'>> | null;
 }
 
 /** A weekly timetable slot. */
@@ -368,7 +410,7 @@ const table =
 export const TABLES = {
   papers: table<'papers'>()({
     indexes: ['termId'],
-    defaults: { title: '', colour: 'blue' as PaperColour, position: 0, termId: null, archivedAt: null, purgedAt: null },
+    defaults: { title: '', colour: 'blue' as PaperColour, position: 0, termId: null, archivedAt: null, purgedAt: null, targetGrade: null },
   }),
   terms: table<'terms'>()({
     indexes: [],
@@ -377,7 +419,7 @@ export const TABLES = {
   items: table<'items'>()({
     indexes: ['paperId', 'fileId', 'noteId', 'recordingId'],
     defaults: {
-      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, notebookId: null, url: null,
+      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, notebookId: null, deckId: null, quizId: null, url: null,
       purgedAt: null,
     },
   }),
@@ -389,20 +431,20 @@ export const TABLES = {
   files: table<'files'>()({ indexes: [], defaults: { mime: 'application/octet-stream', driveId: null } }),
   summaries: table<'summaries'>()({
     indexes: ['paperId'],
-    defaults: { body: '', sources: [] as SourceRef[], engine: '' },
+    defaults: { body: '', sources: [] as SourceRef[], engine: '', noteId: null },
   }),
   tasks: table<'tasks'>()({
     indexes: ['paperId', 'dueDate', 'externalId'],
     defaults: {
       paperId: null, kind: 'todo' as TaskKind, dueDate: null, dueTime: null, week: null, doneAt: null, details: '',
-      coverage: [] as string[], source: 'manual' as ExternalSource, externalId: null,
+      coverage: [] as string[], source: 'manual' as ExternalSource, externalId: null, repeat: null, seriesId: null, imported: null,
     },
   }),
   events: table<'events'>()({
     indexes: ['paperId', 'startDate', 'externalId'],
     defaults: {
       paperId: null, startTime: null, endTime: null, location: '', details: '',
-      source: 'manual' as ExternalSource, externalId: null,
+      source: 'manual' as ExternalSource, externalId: null, imported: null,
     },
   }),
   classes: table<'classes'>()({

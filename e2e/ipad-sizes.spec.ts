@@ -22,7 +22,7 @@ test('every screen fits every iPad window size, with room for a finger', async (
   await page.getByRole('button', { name: 'Start writing' }).click();
   await expect(page.getByRole('toolbar', { name: 'Writing tools' })).toBeVisible();
   const notebook = page.url();
-  for (const url of ['/app/', paper, `${paper}/files`, '/app/papers/all', '/app/plan', '/app/study', '/app/settings', notebook]) {
+  for (const url of ['/app/', paper, `${paper}/files`, '/app/papers/all', '/app/plan', '/app/plan?view=week', '/app/plan?view=month', `${paper}/grades`, '/app/focus', '/app/study', '/app/settings', notebook]) {
     await page.goto(url);
     await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
     for (const [width, height] of SIZES) {

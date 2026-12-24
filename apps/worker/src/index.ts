@@ -33,4 +33,6 @@ app.onError((error, c) => {
   return c.json({ error: 'server_error' }, 500);
 });
 
+/** Cloudflare looks for it here, by the name in wrangler.jsonc. */
+export { AiAllowance } from './ai/allowance';
 export default app;

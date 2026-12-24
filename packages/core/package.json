@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
     "./demo": "./src/demo.ts"
   },
   "dependencies": {
