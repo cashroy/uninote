@@ -142,7 +142,18 @@ test('adds text and pages, shows thumbnails, and exports a PDF', async ({ page }
   else await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await expect(page.getByRole('list').getByRole('button', { name: /^Page \d/ })).toHaveCount(2);
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Close pages' }).click();
+  // Turned a quarter, the first page's text runs down the page instead of along it.
+  await page.getByRole('button', { name: 'Page 1', exact: true }).click();
+  const along = { x: 110, y: 250, width: 200, height: 40 };
+  if (!isPhone(page)) {
+    await page.getByRole('button', { name: 'Close pages' }).click();
+    await expect.poll(() => dark(page, along)).toBeGreaterThan(20);
+    await page.getByRole('button', { name: 'Pages', exact: true }).click();
+    await page.getByRole('button', { name: /for page 1$/ }).click();
+    await page.getByRole('menuitem', { name: 'Turn page' }).click();
+    await page.getByRole('button', { name: 'Close pages' }).click();
+    await expect.poll(() => dark(page, along)).toBe(0);
+  } else await page.getByRole('button', { name: 'Close pages' }).click();
 
   await more(page, 'Export to PDF');
   await expect(page.getByText(/^Ready: 2 pages/)).toBeVisible();

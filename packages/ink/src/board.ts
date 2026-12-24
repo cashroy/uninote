@@ -186,7 +186,10 @@ export class Board {
     }
     if (next.pages && next.pages !== was.pages) {
       const old = new Map(this.placed.map((p) => [p.id, p]));
+      const wasFit = Math.abs(this.view.scale - this.fitScale) < 0.01;
       this.lay();
+      // A page turned on its side can change what fits.
+      if (wasFit) this.view.scale = this.sharp = this.fitScale;
       for (const p of this.placed) {
         const o = old.get(p.id);
         if (o && (o.template !== p.template || o.colour !== p.colour || o.width !== p.width || o.height !== p.height)) this.stale(p.id, null);
@@ -194,6 +197,7 @@ export class Board {
       for (const id of [...this.docs.keys()]) if (!this.placed.some((p) => p.id === id)) void this.closePage(id);
       if (this.chosen && !this.placed.some((p) => p.id === this.chosen!.pageId)) this.select(null);
       this.hold();
+      this.draw();
       this.changed();
     }
   }
@@ -209,6 +213,7 @@ export class Board {
 
   private lay() {
     let y = GAP;
+    const before = new Map(this.placed.map((p) => [p.id, p.height]));
     const widest = Math.max(1, ...this.options.pages.map((p) => (p.turned % 180 ? p.height : p.width)));
     this.placed = this.options.pages.map((p) => {
       const height = this.options.layout === 'endless' ? Math.max(p.height, this.reach(p.id) + ROOM) : p.height;
@@ -218,6 +223,11 @@ export class Board {
       y += h + GAP;
       return at;
     });
+    // An endless page that grew needs its lines where the page used to stop.
+    for (const p of this.placed) {
+      const was = before.get(p.id);
+      if (was !== undefined && was !== p.height) this.stale(p.id, { x: 0, y: Math.min(was, p.height) - 80, width: p.width, height: Math.abs(p.height - was) + 80 });
+    }
   }
   private reach(id: string) {
     const all = this.docs.get(id)?.session?.doc.extent();
