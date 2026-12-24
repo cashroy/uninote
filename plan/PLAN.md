@@ -1,7 +1,7 @@
 # UniNote 2: the plan
 
 A free study app for uni students worldwide. One codebase: Mac, Windows, and a full
-web app that installs on iPhone and iPad. Hosted at `uninote.cashroy.uk`.
+web app that installs on iPhone, iPad and Android. Hosted at `uninote.cashroy.uk`.
 
 Read with [DESIGN.md](DESIGN.md) (look and layout), [HANDWRITING.md](HANDWRITING.md) (iPad and Apple Pencil) and
 [SETUP.md](SETUP.md) (what the owner sets up).
@@ -16,6 +16,7 @@ Read with [DESIGN.md](DESIGN.md) (look and layout), [HANDWRITING.md](HANDWRITING
 | Audience | Uni students worldwide, 18+. Wording switches: papers, modules, courses, units |
 | iPhone | The full app as an installable web app, not a cut-down companion |
 | iPad | The same web app, offline and online, with first-class handwriting. See HANDWRITING.md |
+| Android | The same web app, on phones and tablets, installed from the browser. Asked for 25 Dec 2026. Google Play is not planned unless the owner chooses it: see below |
 | Layout | Paper spaces: papers along the top, week-by-week contents inside |
 | App look | Apple-style white and soft grey, one red accent `#e10600`, dark mode |
 | Website | Red cashroy hero with the logo gliding into the header, then Apple-style full-width sections |
@@ -44,6 +45,10 @@ Read with [DESIGN.md](DESIGN.md) (look and layout), [HANDWRITING.md](HANDWRITING
   Workers AI 10k neurons a day **shared by all users**, KV 1 GB and 1k writes a day, D1 5 GB.
 - **Drive scopes** `drive.file` and `drive.appdata` are non-sensitive: basic app verification only.
   Do not request any broader Drive scope.
+- **Google Play** (checked 25 Dec 2026): a one-time US$25 fee and an ID check. A new personal account must first run a
+  test with [at least 12 people for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465).
+  The app itself would be a thin wrapper that opens the same web app. Needs the live address first, so it can only come
+  after launch. Nothing to build now; do not add native Android code.
 - **Waikato Moodle** (`elearn.waikato.ac.nz`) is offline until 5 Jan 2027. Its calendar export is documented;
   app access to files is unconfirmed.
 
@@ -140,7 +145,7 @@ Each is one session, on its own branch from `v2`, ending in a pull request **int
 | 9 | Desktop: v1 import, updater, Claude engine, Connect Moodle | 2, 3, 5 | `apps/desktop` |
 | 12a | Handwriting engine and notebooks | 1 | `packages/ink`, `features/ink` |
 | 12b | Writing on slides, handwriting search and conversion, ink with audio, tape to cards | 3, 5, 7, 8, 12a | the same |
-| 10 | Sharing, iPhone, iPad and offline polish, accessibility, full test pass | 2 to 9, 12 | cross-cutting |
+| 10 | Sharing, iPhone, iPad, Android and offline polish (with an install button on Android and an Android section on the site), accessibility, full test pass | 2 to 9, 12 | cross-cutting |
 | 11 | Launch: domain, Google verification, v2.0.0, old site redirect | 10 + owner's OK | release files |
 
 Order: **1**, then **2, 3, 4** together, with **12a** starting as soon as 4 ends, then **5, 6**, then **7, 8, 9**, then
@@ -153,7 +158,7 @@ Order: **1**, then **2, 3, 4** together, with **12a** starting as soon as 4 ends
 2. Never push to `main`, deploy, publish a release or tag. `main` feeds the live site and existing users' updates.
 3. No secrets, personal details or real student files in the repo. It is public.
 4. Done means: `npm run check` passes (types, lint, unit tests, build), new logic has tests, and the screens were
-   used in a browser at 390x844, 820x1180, 1180x820 and 1440x900, in light and dark, by mouse and keyboard.
+   used in a browser at 390x844 (and 360x800, a common Android size), 820x1180, 1180x820 and 1440x900, in light and dark, by mouse and keyboard.
 5. Report what was not finished or not tested. Never fake a working feature; hide it or label it.
 6. Commit in small steps, push your branch, open a pull request into `v2`. The lead session reviews and merges.
 7. Decide small things yourself. Message the lead session if something here is wrong or blocks you.
