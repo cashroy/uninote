@@ -9,7 +9,10 @@ export const visible = (text: string): string =>
   text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/gu, '');
 
 /** Addresses lose the part that makes them a link: `https://x.org/a` becomes `x.org/a`. */
-export const withoutAddresses = (text: string): string => text.replace(/\b(?:https?|ftp|mailto|uninote|javascript|data|file|blob):(?:\/\/)?(?=\S)/gi, '');
+export function withoutAddresses(text: string): string {
+  // Again until nothing changes: taking the middle out of `hthttps://tps://x.org` would leave a new one.
+  for (let out = text; ; text = out) if ((out = text.replace(/[a-z][a-z0-9+.-]*:\/\/|\b(?:https?|ftp|mailto|uninote|javascript|data|file|blob):(?=\S)/gi, '')) === text) return out;
+}
 
 /**
  * One field written by a model, such as the front of a card. Links and pictures in it stop being links

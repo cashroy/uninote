@@ -65,7 +65,7 @@ export interface Term extends RecordBase {
   archivedAt: Millis | null;
 }
 
-export type ItemType = 'file' | 'note' | 'recording' | 'link' | 'notebook';
+export type ItemType = 'file' | 'note' | 'recording' | 'link' | 'notebook' | 'deck' | 'quiz';
 export type ItemKind =
   | 'slides' | 'lecture' | 'lab' | 'tutorial' | 'assignment' | 'reading' | 'past-paper' | 'outline' | 'note' | 'other';
 
@@ -83,6 +83,10 @@ export interface Item extends RecordBase {
   recordingId: string | null;
   /** Set when `type` is `notebook`. */
   notebookId: string | null;
+  /** Set when `type` is `deck`: flashcards. */
+  deckId: string | null;
+  /** Set when `type` is `quiz`: practice questions. */
+  quizId: string | null;
   url: string | null;
   /** Set when "Recently deleted" was emptied, on something already deleted. It can no longer be restored. */
   purgedAt: Millis | null;
@@ -123,6 +127,8 @@ export interface Summary extends RecordBase {
   sources: SourceRef[];
   /** Which engine wrote it, e.g. `builtin`, `gemini`, `claude`. */
   engine: string;
+  /** The note that holds the text. When set, `body` is empty, and the note may have been edited since. */
+  noteId: string | null;
 }
 
 export type TaskKind = 'assignment' | 'test' | 'exam' | 'todo';
@@ -377,7 +383,7 @@ export const TABLES = {
   items: table<'items'>()({
     indexes: ['paperId', 'fileId', 'noteId', 'recordingId'],
     defaults: {
-      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, notebookId: null, url: null,
+      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, notebookId: null, deckId: null, quizId: null, url: null,
       purgedAt: null,
     },
   }),
@@ -389,7 +395,7 @@ export const TABLES = {
   files: table<'files'>()({ indexes: [], defaults: { mime: 'application/octet-stream', driveId: null } }),
   summaries: table<'summaries'>()({
     indexes: ['paperId'],
-    defaults: { body: '', sources: [] as SourceRef[], engine: '' },
+    defaults: { body: '', sources: [] as SourceRef[], engine: '', noteId: null },
   }),
   tasks: table<'tasks'>()({
     indexes: ['paperId', 'dueDate', 'externalId'],
