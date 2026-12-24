@@ -1,10 +1,27 @@
 import type { Browser, Page } from '@playwright/test';
-import { expect as within, expectAccessible, expectNoSideScroll, isPhone, test } from './helpers';
+import { expect as within, expectAccessible, expectNoSideScroll, isPhone, test as base } from './helpers';
 
 // Everything here talks to the pretend Google in packages/sync/dev/serve.mjs, never the real one.
 const SITE = 'http://localhost:5182';
 /** The same, from the live source, where the tests can reach the database. For what has no screen yet. */
 const LIVE = 'http://localhost:5184';
+
+/**
+ * Leaving a page while it is uploading is normal. The next page sends the same file again, and Drive answers
+ * 409 because it already has it. The browser logs that as an error, though the app expects it.
+ */
+const test = base.extend({
+  noErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && !m.text().includes('status of 409') && errors.push(m.text()));
+      await use();
+      within(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 // Playwright's WebKit on Windows takes seconds over each click once a second window is open, even a blank one.
 const expect = within.configure({ timeout: 15_000 });
@@ -95,6 +112,27 @@ test('two browsers end up with the same papers, including changes made offline',
     await expectPapers(p, ['COMPX101', 'STATS111']);
     await expect(p.getByText('Introduction to Programming')).toBeVisible();
   }
+});
+
+test('an upload cut off by closing the page is finished later, once', async ({ page }) => {
+  const email = someone();
+  await start(page, ['COMPX101']);
+  await signIn(page, email);
+  await synced(page);
+  const before = (await control(page, { email })).hidden.length;
+  await page.goto(`${SITE}/app/`);
+  // Drive gets the upload, but the answer never reaches the page.
+  let arrived!: () => void;
+  const sent = new Promise<void>((resolve) => (arrived = resolve));
+  await page.route('**/upload/**', async (route) => {
+    await route.fetch();
+    arrived();
+  });
+  await addPaper(page, 'STATS111');
+  await sent;
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await sync(page);
+  expect((await control(page, { email })).hidden).toHaveLength(before + 1);
 });
 
 for (const scheme of ['light', 'dark'] as const) {

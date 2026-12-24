@@ -14,7 +14,7 @@ export interface GoogleSignIn extends TokenSource {
   signOut(): Promise<{ revoked: boolean }>;
   /** Back out of a sign-in on this device only. */
   forget(): Promise<void>;
-  /** Tests and local development only: where the pretend Google is. */
+  /** Tests and local development on the web only: where the pretend Google is. */
   readonly driveUrl: string | undefined;
 }
 

@@ -162,10 +162,7 @@ export function registerGoogle(isOurs: (event: IpcMainInvokeEvent) => boolean, f
     }
     if (status !== 200 || typeof body.access_token !== 'string') return { ok: false, reason: status >= 500 || status === 429 ? 'offline' : 'failed' };
     if (typeof body.refresh_token === 'string' && saved === current) await store({ ...current, refreshToken: body.refresh_token });
-    return {
-      ok: true, token: body.access_token, expiresAt: Date.now() + (Number(body.expires_in) || 3600) * 1000, account: current.account,
-      ...(fake ? { driveUrl: fake } : {}),
-    };
+    return { ok: true, token: body.access_token, expiresAt: Date.now() + (Number(body.expires_in) || 3600) * 1000, account: current.account };
   }
 
   async function signOut(revoke: boolean): Promise<{ revoked: boolean }> {

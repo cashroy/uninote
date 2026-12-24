@@ -11,7 +11,7 @@ export type DesktopSignInResult =
   | { ok: false; reason: 'cancelled' | 'timeout' | 'drive' | 'offline' | 'not-configured' | 'failed' };
 
 export type DesktopTokenResult =
-  | { ok: true; token: string; expiresAt: number; account: GoogleAccount; /** Tests only. */ driveUrl?: string }
+  | { ok: true; token: string; expiresAt: number; account: GoogleAccount }
   | { ok: false; reason: 'signed-out' | 'offline' | 'failed' };
 
 export interface DesktopGoogle {
