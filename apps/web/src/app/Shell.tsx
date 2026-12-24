@@ -10,7 +10,7 @@ import { AddSheet } from './AddSheet';
 import { AskBar, fileTaker } from './AskBar';
 import type { AddAction } from './feature';
 import { BACKGROUND, HEADER_STATUS } from './features';
-import { Loaded } from './lazy';
+import { Extra, Loaded } from './lazy';
 import { paths } from './paths';
 import styles from './Shell.module.css';
 import { UpdatePrompt } from './UpdatePrompt';
@@ -108,7 +108,7 @@ export function Shell() {
         <PaperRow current={paperId} label={Many} />
         <IconButton icon={IconAdd} label={`New ${one}`} className={styles.addPaper} onClick={() => setAddingPaper(true)} />
         <div className={styles.tools}>
-          {HEADER_STATUS.map((load, i) => <Loaded key={i} load={load} props={{}} />)}
+          {HEADER_STATUS.map((load, i) => <Extra key={i} load={load} />)}
           <span className={styles.phoneOnly}><IconButton icon={IconSearch} label="Search" onClick={() => setFinding(true)} /></span>
           <IconButton icon={IconSettings} label="Settings" onClick={() => void navigate(paths.settings())} />
         </div>
@@ -148,7 +148,7 @@ export function Shell() {
       <PaperDialog open={addingPaper} onClose={() => setAddingPaper(false)} onSaved={(paper) => void navigate(paths.paper(paper.id))} />
       {action?.load && <Loaded load={action.load} props={{ paperId, onClose: () => setAction(null) }} />}
       {files && fileTaker && <Loaded load={fileTaker} props={{ files, context, onClose: () => setFiles(null) }} />}
-      {BACKGROUND.map((load, i) => <Loaded key={i} load={load} props={{}} />)}
+      {BACKGROUND.map((load, i) => <Extra key={i} load={load} />)}
       {dropping && <div className={styles.drop} aria-hidden><span>Drop to add</span></div>}
       <ScrollRestoration />
     </div>
@@ -160,7 +160,7 @@ export function FullWindow() {
   return (
     <main>
       <Outlet />
-      {BACKGROUND.map((load, i) => <Loaded key={i} load={load} props={{}} />)}
+      {BACKGROUND.map((load, i) => <Extra key={i} load={load} />)}
     </main>
   );
 }

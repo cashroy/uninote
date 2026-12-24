@@ -84,6 +84,20 @@ test('opens and still works with no network', async ({ page, context }) => {
   expect(await page.evaluate(async () => (await document.fonts.load('700 15px "LT Superior"')).length)).toBe(1);
 });
 
+test('sync and the header icon failing to load does not stop the app', async ({ browser }) => {
+  // Its own window, because browsers log every file that will not load, and that is the point here.
+  const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' })).newPage();
+  let refused = 0;
+  await page.route(/assets\/(Background|HeaderStatus)-/, (route) => {
+    refused++;
+    return route.abort();
+  });
+  await firstRun(page, ['COMPX101']);
+  await expect.poll(() => refused).toBeGreaterThan(1);
+  await page.getByRole('link', { name: 'Today' }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
 test('settings change the theme and wording, and stay changed', async ({ page }) => {
   await firstRun(page, ['COMPX101']);
   await page.goto('/app/settings');
