@@ -12,6 +12,18 @@ function permutations<T>(list: T[]): T[][] {
   return list.length < 2 ? [list] : list.flatMap((x, i) => permutations(list.toSpliced(i, 1)).map((rest) => [x, ...rest]));
 }
 
+describe('the same write, described twice', () => {
+  it('ends up knowing everything either side had seen', () => {
+    const body = (seen: Record<string, string>) =>
+      change(5, 'a', { body: 'text' }, { table: 'notes', seen: { body: { a: at(5, 'a'), ...seen } } });
+    const [x, y] = [body({ b: at(2, 'b') }), body({ c: at(3, 'c') })];
+    const [one, two] = [apply([x, y]), apply([y, x])];
+    expect(one._v).toEqual({ body: { a: at(5, 'a'), b: at(2, 'b'), c: at(3, 'c') } });
+    expect(two).toEqual(one);
+    expect(mergeChange(one, x).changed).toBe(false);
+  });
+});
+
 describe('merging fields', () => {
   it('ends the same whatever order changes arrive in', () => {
     const changes = [

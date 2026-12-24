@@ -10,7 +10,7 @@ export function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Saves a copy with the name shown in the app. False when the contents are not on this device. */
+/** Saves a copy with the name shown in the app. Gets the contents from Drive if they are only there. False when that did not work. */
 export async function downloadItem(db: Database, files: FileStore, item: Item): Promise<boolean> {
   const safe = item.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'File';
   if (item.noteId) {
@@ -19,7 +19,7 @@ export async function downloadItem(db: Database, files: FileStore, item: Item): 
     return true;
   }
   const record = item.fileId ? await db.files.get(item.fileId) : undefined;
-  const blob = record && (await files.read(record));
+  const blob = record && (await files.open(record).catch(() => undefined));
   if (!blob) return false;
   const ending = extension(record.name);
   // Typed as plain bytes, so that no browser opens a web page someone uploaded.

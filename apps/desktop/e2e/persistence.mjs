@@ -43,7 +43,7 @@ try {
   assert.equal(await running.evaluate(({ app }) => app.getPath('userData')), folder);
   assert.equal(await page.evaluate(() => location.origin), 'app://uninote');
   assert.equal(await page.evaluate(() => isSecureContext && !('require' in window) && !('process' in window)), true);
-  assert.deepEqual(await page.evaluate(() => Object.keys(window.uninote).sort()), ['platform', 'setTitleBar', 'version']);
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.uninote).sort()), ['google', 'platform', 'setTitleBar', 'version']);
   if (shots) await page.screenshot({ path: path.join(shots, 'desktop-welcome.png') });
 
   await page.getByRole('textbox', { name: /1$/ }).fill('COMPX101');

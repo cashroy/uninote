@@ -12,7 +12,7 @@
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
     "dev": "node build.mjs && node dev.mjs",
-    "e2e": "node build.mjs && node e2e/persistence.mjs"
+    "e2e": "node build.mjs && node e2e/persistence.mjs && node e2e/sync.mjs"
   },
   "devDependencies": {
     "electron": "^45.8.2",

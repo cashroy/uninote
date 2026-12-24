@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, protocol, session, shell } from 'electron';
 import path from 'node:path';
+import { registerGoogle } from './google';
 import { ORIGIN, SCHEME, START } from './scheme';
 import { serve } from './serve';
 
@@ -89,6 +90,14 @@ ipcMain.on('title-bar', (event, colours: unknown) => {
   win.setBackgroundColor(background);
   if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: background, symbolColor: symbols, height: HEADER - 1 });
 });
+
+registerGoogle(
+  (event) => !!win && event.sender === win.webContents && !!event.senderFrame && isOurs(event.senderFrame.url),
+  () => {
+    if (win?.isMinimized()) win.restore();
+    win?.focus();
+  },
+);
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();

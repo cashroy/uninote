@@ -3,10 +3,10 @@ import { type ReactNode, useEffect, useState } from 'react';
 import styles from './viewer.module.css';
 
 /** Instead of a document that cannot be shown. The file itself is always still there to download. */
-export function Problem({ title = 'This cannot be shown here', children, onDownload }: { title?: string; children: ReactNode; onDownload?: () => void }) {
+export function Problem({ title = 'This cannot be shown here', children, onDownload, action }: { title?: string; children: ReactNode; onDownload?: () => void; action?: ReactNode }) {
   return (
     <div className={styles.middle}>
-      <EmptyState icon={IconAlert} title={title} action={onDownload && <Button variant="primary" icon={IconDownload} onClick={onDownload}>Download</Button>}>{children}</EmptyState>
+      <EmptyState icon={IconAlert} title={title} action={action ?? (onDownload && <Button variant="primary" icon={IconDownload} onClick={onDownload}>Download</Button>)}>{children}</EmptyState>
     </div>
   );
 }
