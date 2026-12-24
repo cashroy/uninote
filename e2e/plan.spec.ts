@@ -127,6 +127,7 @@ test('grades say what is needed, let marks be tried, and use the letters chosen'
   await dialog.getByLabel('Start from').selectOption({ index: 1 });
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
   await main(page).getByLabel('Aiming for (%)').fill('80');
   await expect(main(page).getByText(/To finish on 80% \(A/)).toBeVisible();
   await page.reload();
@@ -167,40 +168,44 @@ const calendar = (...events: [uid: string, title: string, at: string][]) =>
     .map(([uid, title, at]) => `BEGIN:VEVENT\r\nUID:${uid}@moodle.example.edu\r\nSUMMARY:${title}\r\nCATEGORIES:COMPX103-27A (HAM)\r\nDTSTART:${at}\r\nDTEND:${at}\r\nEND:VEVENT\r\n`).join('')}END:VCALENDAR\r\n`;
 const LINK = 'https://moodle.example.edu/calendar/export_execute.php?userid=1&authtoken=abc&preset_what=all&preset_time=custom';
 
-test('a Moodle calendar comes in once, moves with Moodle, and keeps what the student did', async ({ page }) => {
-  let feed = calendar(['1', 'Essay is due', '20270319T040000Z'], ['2', 'Quiz 1 closes', '20270320T040000Z']);
-  await page.route('**/api/ics', (route) => route.fulfill({ contentType: 'text/calendar', body: feed }));
-  await firstRun(page, ['COMPX103'], '2');
-  await page.goto('/app/settings#calendar');
-  await main(page).getByLabel('Moodle calendar link').fill('https://moodle.example.edu/my/');
-  await main(page).getByRole('button', { name: 'Connect' }).click();
-  await expect(main(page).getByText('That is not a Moodle calendar link.')).toBeVisible();
-  await expect(main(page).getByText(/stays on this device and does not sync/)).toBeVisible();
-  await main(page).getByLabel('Moodle calendar link').fill(LINK);
-  await main(page).getByRole('button', { name: 'Connect' }).click();
-  await expect(toast(page)).toHaveText('2 added');
-  await expect(main(page).getByText('Connected to moodle.example.edu')).toBeVisible();
-  await expect(main(page)).not.toContainText('authtoken');
-  await expectAccessible(page);
-  await expectNoSideScroll(page);
+test.describe('with a pretend Moodle', () => {
+  // In Safari's engine the offline worker makes the request itself, where a test cannot answer it.
+  test.use({ serviceWorkers: 'block' });
+  test('a Moodle calendar comes in once, moves with Moodle, and keeps what the student did', async ({ page }) => {
+    let feed = calendar(['1', 'Essay is due', '20270319T040000Z'], ['2', 'Quiz 1 closes', '20270320T040000Z']);
+    await page.route('**/api/ics', (route) => route.fulfill({ contentType: 'text/calendar', body: feed }));
+    await firstRun(page, ['COMPX103'], '2');
+    await page.goto('/app/settings#calendar');
+    await main(page).getByLabel('Moodle calendar link').fill('https://moodle.example.edu/my/');
+    await main(page).getByRole('button', { name: 'Connect' }).click();
+    await expect(main(page).getByText('That is not a Moodle calendar link.')).toBeVisible();
+    await expect(main(page).getByText(/stays on this device and does not sync/)).toBeVisible();
+    await main(page).getByLabel('Moodle calendar link').fill(LINK);
+    await main(page).getByRole('button', { name: 'Connect' }).click();
+    await expect(toast(page)).toHaveText('2 added');
+    await expect(main(page).getByText('Connected to moodle.example.edu')).toBeVisible();
+    await expect(main(page)).not.toContainText('authtoken');
+    await expectAccessible(page);
+    await expectNoSideScroll(page);
 
-  await page.goto('/app/plan');
-  await expect(main(page).getByText('COMPX103').first()).toBeVisible();
-  await tick(page, 'Quiz 1').click();
-  await expect(tick(page, 'Quiz 1')).toBeHidden();
-  await main(page).getByRole('button', { name: 'Essay', exact: true }).click();
-  await page.getByLabel('What is it?').fill('History essay');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(tick(page, 'History essay')).toBeVisible();
+    await page.goto('/app/plan');
+    await expect(main(page).getByText('COMPX103').first()).toBeVisible();
+    await tick(page, 'Quiz 1').click();
+    await expect(tick(page, 'Quiz 1')).toBeHidden();
+    await main(page).getByRole('button', { name: 'Essay', exact: true }).click();
+    await page.getByLabel('What is it?').fill('History essay');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(tick(page, 'History essay')).toBeVisible();
 
-  feed = calendar(['1', 'Essay is due', '20270326T040000Z'], ['2', 'Quiz 1 closes', '20270320T040000Z']);
-  await page.goto('/app/settings#calendar');
-  await main(page).getByRole('button', { name: 'Check now' }).click();
-  await expect(toast(page)).toHaveText('1 updated');
-  await page.goto('/app/plan');
-  await expect(main(page).getByRole('checkbox')).toHaveCount(1);
-  await main(page).getByRole('button', { name: 'History essay', exact: true }).click();
-  await expect(page.getByLabel('Due date')).toHaveValue('2027-03-26');
+    feed = calendar(['1', 'Essay is due', '20270326T040000Z'], ['2', 'Quiz 1 closes', '20270320T040000Z']);
+    await page.goto('/app/settings#calendar');
+    await main(page).getByRole('button', { name: 'Check now' }).click();
+    await expect(toast(page)).toHaveText('1 updated');
+    await page.goto('/app/plan');
+    await expect(main(page).getByRole('checkbox')).toHaveCount(1);
+    await main(page).getByRole('button', { name: 'History essay', exact: true }).click();
+    await expect(page.getByLabel('Due date')).toHaveValue('2027-03-26');
+  });
 });
 
 test('a calendar file can be added and taken back, and the plan saved as one', async ({ page }) => {
