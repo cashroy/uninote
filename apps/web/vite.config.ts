@@ -55,8 +55,9 @@ export default defineConfig({
         navigateFallback: '/app/index.html',
         cleanupOutdatedCaches: true,
         // Fonts, character maps and decoders that only some PDFs need. Kept after the first use.
+        // What runs the speech models (ort-) is kept with them, by the recorder.
         runtimeCaching: [
-          { urlPattern: /\/app\/assets\/[^/]+\.(?:bcmap|pfb|ttf|wasm)$/, handler: 'CacheFirst', options: { cacheName: 'uninote-pdf-parts' } },
+          { urlPattern: /\/app\/assets\/(?!ort-)[^/]+\.(?:bcmap|pfb|ttf|wasm)$/, handler: 'CacheFirst', options: { cacheName: 'uninote-pdf-parts' } },
         ],
       },
     }),

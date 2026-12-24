@@ -12,6 +12,7 @@ import { problemWords } from '../ask/words';
 import { picturesOf, type PictureItem } from '../capture/photos';
 import { ReadPhotos } from '../capture/ReadPhotos';
 import { MarkdownView } from '../notes/MarkdownView';
+import { clockText, startOfPage } from '../search/place';
 import { onText } from '../search/text/store';
 import { inputOf, type Kind, KINDS, kindOf, lastThatFits, type Made, make, passagesOf, readSources, saveMade, type Source, withExample } from './make';
 import styles from './make.module.css';
@@ -41,7 +42,7 @@ export function MakeDialog({ paperId, items, first, like, onClose }: {
     const look = () => void readSources(db, list.current).then((s) => !stopped && setSources(s));
     look();
     void (list.current.length === 1 ? picturesOf(db, list.current[0]!) : Promise.resolve(null)).then((p) => !stopped && setPictures(p));
-    const off = onText((fileId) => list.current.some((i) => i.fileId === fileId) && look());
+    const off = onText((fileId) => list.current.some((i) => (i.recordingId ?? i.fileId) === fileId) && look());
     return () => {
       stopped = true;
       off();
@@ -83,6 +84,7 @@ function Choose({ paperId, sources, pictures, first = 'summary', like = '', onCl
   const max = ai.maxInput - 1000 - (example ? room : 0);
   const whole = useMemo(() => sizeOf(inputOf(passagesOf(readable), '')) <= max, [readable, max]);
   const pages = one?.text.pages.length ?? 0;
+  const unit = one?.text.unit ?? 'page';
   const [chosenRange, setRange] = useState<{ from: number; to: number } | null>(null);
   const range = useMemo(() => (one && !whole ? (chosenRange ?? { from: 1, to: lastThatFits(one, 1, max) }) : undefined), [one, whole, chosenRange, max]);
   const passages = useMemo(() => passagesOf(readable, range), [readable, range]);
@@ -147,7 +149,7 @@ function Choose({ paperId, sources, pictures, first = 'summary', like = '', onCl
               void start();
             }}
           >
-            {sources.filter((s) => s.text.state !== 'done').map((s) => <p key={s.item.id} className={styles.note}><strong>{s.item.title}</strong> {STATES[s.text.state] ?? STATES.failed}</p>)}
+            {sources.filter((s) => s.text.state !== 'done').map((s) => <p key={s.item.id} className={styles.note}><strong>{s.item.title}</strong> {s.item.recordingId ? 'has no transcript yet. Open it to make one.' : (STATES[s.text.state] ?? STATES.failed)}</p>)}
             <fieldset className={styles.kinds}>
               <legend>What to make</legend>
               {KINDS.map((k) => (
@@ -162,8 +164,8 @@ function Choose({ paperId, sources, pictures, first = 'summary', like = '', onCl
                 {amounts && <Select label="How many" value={String(counts[kind])} onChange={(n) => setCounts({ ...counts, [kind]: Number(n) })} options={amounts.map((n) => ({ value: String(n), label: `About ${n}` }))} />}
                 {range && one && (
                   <>
-                    <Select label={`From ${one.text.unit}`} value={String(range.from)} options={numbers(1, pages)} onChange={(n) => setRange({ from: Number(n), to: lastThatFits(one, Number(n), max) })} />
-                    <Select label={`To ${one.text.unit}`} value={String(range.to)} options={numbers(range.from, pages)} onChange={(n) => setRange({ ...range, to: Number(n) })} />
+                    <Select label={unit === 'time' ? 'From' : `From ${unit}`} value={String(range.from)} options={places(unit, 1, pages)} onChange={(n) => setRange({ from: Number(n), to: lastThatFits(one, Number(n), max) })} />
+                    <Select label={unit === 'time' ? 'To' : `To ${unit}`} value={String(range.to)} options={places(unit, range.from, pages, true)} onChange={(n) => setRange({ ...range, to: Number(n) })} />
                   </>
                 )}
               </div>
@@ -176,7 +178,7 @@ function Choose({ paperId, sources, pictures, first = 'summary', like = '', onCl
             )}
             {range && !tooLong && <p className={styles.hint}>This is longer than the AI can read at once, so it takes a part at a time.</p>}
             <TextField label="Anything to focus on?" hint="Optional" value={focus} maxLength={example ? 320 : 400} autoComplete="off" onChange={(e) => setFocus(e.target.value)} />
-            <div role="status">{tooLong && <p className={styles.note}>{one ? 'That is more than the AI can read at once. Choose fewer pages.' : 'Together these are more than the AI can read at once. Choose fewer, or do them one at a time.'}</p>}</div>
+            <div role="status">{tooLong && <p className={styles.note}>{one ? 'That is more than the AI can read at once. Choose less of it.' : 'Together these are more than the AI can read at once. Choose fewer, or do them one at a time.'}</p>}</div>
             <div className={styles.go}>
               {pictures && <Button onClick={() => setPhotos(true)}>Type out its pictures</Button>}
               <Button type="submit" variant="primary" disabled={!passages.length || tooLong}>Make {label.toLowerCase()}</Button>
@@ -203,7 +205,10 @@ function usePastPapers(paperId: string, sources: readonly Source[]): Source[] {
   return past;
 }
 
-const numbers = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => ({ value: String(from + i), label: String(from + i) }));
+/** Page numbers, or for a recording the times where each part begins or, as the last one, ends. */
+const places = (unit: string, from: number, to: number, end = false) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => ({
+  value: String(from + i), label: unit === 'time' ? clockText(startOfPage(from + i + Number(end))) : String(from + i),
+}));
 
 function Preview({ made }: { made: Made }) {
   return (

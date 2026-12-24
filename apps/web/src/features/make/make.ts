@@ -4,6 +4,7 @@ import { cleanMarkdown, sourceList } from '../ask/clean';
 import type { AiService } from '../ask/service';
 import { addItem } from '../papers/items';
 import { type ItemText, readItemText } from '../search/passages';
+import { placeWords } from '../search/place';
 
 export type TextKind = 'summary' | 'explainer' | 'formula-sheet';
 export type Kind = TextKind | 'cards' | 'quiz';
@@ -65,7 +66,7 @@ const refOf = (passages: readonly Passage[], at: number | null): SourceRef | nul
 };
 const placeOf = (sources: readonly Source[], { itemId, page }: Passage) => {
   const source = sources.find((s) => s.item.id === itemId);
-  return `${source?.item.title ?? 'Document'}${page ? `, ${source?.text.unit ?? 'page'} ${page}` : ''}`;
+  return `${source?.item.title ?? 'Document'}${page ? `, ${placeWords(source?.text.unit ?? 'page', page)}` : ''}`;
 };
 
 /** Saves what was made as an ordinary item in the paper, and returns the item's id. */

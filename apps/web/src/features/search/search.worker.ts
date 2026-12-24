@@ -44,6 +44,10 @@ export interface Status {
 }
 export type Answers = { find: { papers: Paper[]; items: FoundItem[] }; passages: FoundPassage[]; status: Status };
 export type Request = { id: number } & (FindRequest | PassagesRequest | StatusRequest);
+/** The first message: which library to search. */
+export interface OpenRequest {
+  library: string;
+}
 
 const AREA = 'search';
 const KEY = 'index';
@@ -51,18 +55,19 @@ const KEY = 'index';
 interface Library {
   papers: Map<string, Paper>;
   items: Item[];
-  /** Items by where their words are kept: `f:<file>` or `n:<note>`. */
+  /** Items by where their words are kept: `f:<file>`, `n:<note>` or `r:<recording>`. */
   bySource: Map<string, Item[]>;
   notes: Map<string, { version: string; body: string }>;
 }
 
-const sourceOf = (item: Item) => (item.fileId ? `f:${item.fileId}` : item.noteId ? `n:${item.noteId}` : '');
+const sourceOf = (item: Item) => (item.recordingId ? `r:${item.recordingId}` : item.fileId ? `f:${item.fileId}` : item.noteId ? `n:${item.noteId}` : '');
 
-const ready = open();
+let opened: (state: State | Promise<State>) => void;
+const ready = new Promise<State>((resolve) => (opened = resolve));
 let latestFind = 0;
 
-async function open() {
-  const db = await openDatabase({});
+async function open(name: string) {
+  const db = await openDatabase({ name });
   const saved = await db.local.get<SavedIndex>(AREA, KEY).catch(() => undefined);
   const index = new SearchIndex(saved?.format === INDEX_FORMAT ? saved : undefined);
   const state = { db, index, library: new Fresh(() => readLibrary(db)), busy: true };
@@ -115,6 +120,12 @@ function keepUp(state: { db: Database; index: SearchIndex; library: Fresh<Librar
           if (source.startsWith('n:')) {
             const note = library.notes.get(id);
             if (note && index.version(source) !== note.version) index.put(source, note.version, notePages(note.body));
+          } else if (source.startsWith('r:')) {
+            // Asked each time, because a transcript can be corrected or made again.
+            const meta = await readMeta(db, id);
+            const version = `${TEXT_VERSION}/${meta?.stamp}`;
+            if (meta?.state !== 'done') index.remove(source);
+            else if (index.version(source) !== version) index.put(source, version, await readPages(db, id, meta.total));
           } else if (index.version(source) !== `${TEXT_VERSION}`) {
             const meta = await readMeta(db, id);
             if (meta?.state === 'done') index.put(source, `${TEXT_VERSION}`, await readPages(db, id, meta.total));
@@ -227,7 +238,8 @@ async function passages({ query, paperIds, itemIds, limit }: PassagesRequest): P
   );
 }
 
-onmessage = async ({ data }: MessageEvent<Request>) => {
+onmessage = async ({ data }: MessageEvent<OpenRequest | Request>) => {
+  if ('library' in data) return opened(open(data.library));
   try {
     if (data.type === 'find') latestFind = data.id;
     const value =

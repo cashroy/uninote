@@ -1,3 +1,4 @@
+import { openDb } from '../../data/open';
 import type { Answers, FindRequest, PassagesRequest, StatusRequest } from './search.worker';
 
 let worker: Worker | undefined;
@@ -21,6 +22,8 @@ function start(): Worker {
     worker?.terminate();
     worker = undefined;
   };
+  // Each account on a device has its own library. The worker must search the one that is open here.
+  worker.postMessage({ library: openDb().idb.name });
   return worker;
 }
 

@@ -322,8 +322,29 @@ export interface Recording extends RecordBase {
   title: string;
   durationSeconds: number;
   recordedAt: Millis;
+  /** Moments the student marked, earliest first. */
+  marks: RecordingMark[];
+  /** Written once, when all of it is ready. Later corrections are in `e0`, `e1` and so on. */
   transcript: TranscriptSegment[];
+  /** `waiting` until a device that can make a transcript has done so. */
   transcriptState: 'none' | 'waiting' | 'done' | 'failed';
+  /** Changes each time a transcript is made, so that corrections to an older one are left out. */
+  transcriptId: string | null;
+  /** What was spoken, as a language code such as `en`. */
+  language: string;
+  /** Who is making the transcript, so that two devices do not both do it. It lapses, in case that device never comes back. */
+  transcriptBy: { deviceId: string; until: Millis } | null;
+  /**
+   * The corrected words of one line of the transcript, each in a field of its own: a fix is then a few bytes to sync
+   * and not a whole lecture, and two devices can fix different lines.
+   */
+  [line: `e${number}`]: { transcriptId: string; text: string } | null;
+}
+
+export interface RecordingMark {
+  /** Seconds from the start. */
+  at: number;
+  label: string;
 }
 
 export interface FocusSession extends RecordBase {
@@ -496,8 +517,8 @@ export const TABLES = {
   recordings: table<'recordings'>()({
     indexes: ['paperId', 'fileId'],
     defaults: {
-      fileId: null, durationSeconds: 0, transcript: [] as TranscriptSegment[],
-      transcriptState: 'none' as Recording['transcriptState'],
+      fileId: null, durationSeconds: 0, marks: [] as RecordingMark[], transcript: [] as TranscriptSegment[],
+      transcriptState: 'none' as Recording['transcriptState'], transcriptId: null, language: 'en', transcriptBy: null as Recording['transcriptBy'],
     },
   }),
   focusSessions: table<'focusSessions'>()({

@@ -322,6 +322,15 @@ test('keeps two people on one computer apart', async ({ page }) => {
   await synced(page);
   await expectPapers(page, []);
   await addPaper(page, 'PHILO102');
+  // Search reads the notes that are open, not the ones of whoever was here first.
+  if (isPhone(page)) await page.getByRole('button', { name: 'Search' }).click();
+  const box = page.getByRole('combobox', { name: 'Ask, find or drop a file' }).last();
+  const found = page.getByRole('option');
+  await box.fill('PHILO102');
+  await expect(found.filter({ hasText: 'PHILO102' }).first()).toBeVisible();
+  await box.fill('COMPX101');
+  await expect(found.filter({ hasText: 'PHILO102' })).toHaveCount(0);
+  await expect(found.filter({ has: page.getByText('COMPX101', { exact: true }) })).toHaveCount(0);
   await sync(page);
   expect((await control(page, { email: alex })).hidden.length).toBeGreaterThan(0);
 

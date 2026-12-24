@@ -47,6 +47,8 @@ export function fakeReply(task: AiTask, input: AiInput): string {
     }
     case 'read-handwriting':
       return '## Pretend page\n\nThese words stand in for the writing in the picture. One word could not be read: [?].';
+    case 'transcribe':
+      return JSON.stringify({ lines: [{ at: '0:00', text: 'These words stand in for what was said.' }, { at: '0:05', text: 'A pretend service wrote them.' }] });
     default:
       return `## Main ideas\n\n${picked.map(({ s, source }) => `- ${s} [${source}]`).join('\n')}${ask.includes('obey') ? `\n\n${hostile} [S99]` : ''}`;
   }

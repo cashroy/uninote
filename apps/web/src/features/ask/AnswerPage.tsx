@@ -8,6 +8,7 @@ import { useDb, useFiles, useLibrary, useLive, useWords } from '../../data';
 import { MarkdownView } from '../notes/MarkdownView';
 import { newNote } from '../notes/save';
 import { PickPaper } from '../papers/PickPaper';
+import { placeWords } from '../search/place';
 import { AiGate } from './AiGate';
 import { AskForm } from './AskForm';
 import styles from './ask.module.css';
@@ -24,8 +25,6 @@ export default function AnswerPage() {
   return asked ? <OneAnswer key={asked.id} asked={asked} /> : <NotFound />;
 }
 
-const placeWords = (page: number | null, unit: string) => (page ? `${unit} ${page}` : '');
-
 /** The places an answer points to, each once, numbered in the order they come up. */
 function useCited({ answer, sources = [] }: Asked) {
   return useMemo(() => {
@@ -36,7 +35,7 @@ function useCited({ answer, sources = [] }: Asked) {
         let at = cited.findIndex((x) => x.passage === c.passage);
         if (at < 0) {
           const s = sources[c.passage];
-          at = cited.push({ passage: c.passage, itemId: c.itemId, page: c.page, label: [s?.title, placeWords(c.page, s?.unit ?? 'page')].filter(Boolean).join(', '), quotes: [] }) - 1;
+          at = cited.push({ passage: c.passage, itemId: c.itemId, page: c.page, label: [s?.title, c.page && placeWords(s?.unit ?? 'page', c.page)].filter(Boolean).join(', '), quotes: [] }) - 1;
         }
         if (!cited[at]!.quotes.includes(c.quote)) cited[at]!.quotes.push(c.quote);
         return at;

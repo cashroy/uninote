@@ -31,7 +31,7 @@
 /* Fits the window, but is never blown up past its own size until someone zooms in. */
 .picture img { --fit: min(100cqw - 32px, (100cqh - 32px) * var(--w) / var(--h), var(--w) * 1px); width: calc(var(--fit) * var(--zoom)); max-width: none; margin: auto; }
 .picture img[data-ready='false'] { width: 0; }
-.media { display: grid; place-items: center; height: 100%; padding: var(--s-4); }
+.media { display: grid; place-content: center; justify-items: center; gap: var(--s-4); height: 100%; padding: var(--s-4); }
 .media audio { width: min(560px, 100%); }
 .media video { max-width: 100%; max-height: 100%; border-radius: var(--r-md); background: #000; }
 
