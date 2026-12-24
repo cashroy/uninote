@@ -68,6 +68,18 @@ async function importTalk(page: Page, seconds = 40, name = 'Biology lecture 3.wa
   await page.getByRole('link', { name: new RegExp(name.replace(/\.\w+$/, '')) }).first().click();
   await expect(page.getByRole('region', { name: 'Player' })).toBeVisible();
 }
+/** A new library with the Worker, a pretend Google and a pretend AI. See ai.spec.ts. */
+async function signedIn(page: Page) {
+  const site = `http://localhost:${process.env.UNINOTE_SYNC_PORT ?? '5182'}`;
+  await firstRun(page, ['BIOL101'], undefined, site);
+  const paper = page.url();
+  await page.goto(`${site}/app/settings#account`);
+  await page.getByRole('button', { name: /^Sign in/ }).click();
+  await page.getByLabel('Email').fill(`student-${Math.random().toString(36).slice(2, 10)}@example.com`);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Up to date')).toBeVisible({ timeout: 30_000 });
+  await page.goto(paper);
+}
 const makeTranscript = async (page: Page) => {
   await page.getByRole('button', { name: /^Download \d+ MB and start/ }).click();
   await expect(page.getByRole('button', { name: 'Correct mistakes' })).toBeVisible();
@@ -320,17 +332,8 @@ test.describe('listening and reading', () => {
   test('Ask answers from a transcript, says when it was said, and opens there', async ({ page }) => {
     test.setTimeout(120_000);
     const patient = expect.configure({ timeout: 30_000 });
-    // With the Worker and its pretend AI. See ai.spec.ts.
-    const site = `http://localhost:${process.env.UNINOTE_SYNC_PORT ?? '5182'}`;
     await pretendModel(page);
-    await firstRun(page, ['BIOL101'], undefined, site);
-    const paper = page.url();
-    await page.goto(`${site}/app/settings#account`);
-    await page.getByRole('button', { name: /^Sign in/ }).click();
-    await page.getByLabel('Email').fill(`student-${Math.random().toString(36).slice(2, 10)}@example.com`);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await patient(page.getByText('Up to date')).toBeVisible();
-    await page.goto(paper);
+    await signedIn(page);
     await importTalk(page, 130);
     await makeTranscript(page);
     await page.getByRole('button', { name: 'More', exact: true }).click();
@@ -343,6 +346,34 @@ test.describe('listening and reading', () => {
     await patient(source).toBeVisible();
     await source.click();
     await patient(page.locator('[data-line][class*="found"]')).toBeInViewport();
+  });
+
+  test('a recording becomes flashcards that lead back to the moment it was said', async ({ page }) => {
+    test.setTimeout(120_000);
+    const patient = expect.configure({ timeout: 30_000 });
+    const shot = async (name: string) => void (process.env.SHOTS && (await page.screenshot({ path: `${process.env.SHOTS}/${name}-${isPhone(page) ? 'phone' : 'computer'}.png` })));
+    await pretendModel(page);
+    await signedIn(page);
+    await importTalk(page, 130);
+    await makeTranscript(page);
+    await shot('recording');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Make study material' }).click();
+    await patient(page.getByRole('button', { name: 'Agree and continue' })).toBeVisible();
+    await page.getByRole('button', { name: 'Agree and continue' }).click();
+    await dialog(page).getByRole('radio', { name: 'Flashcards' }).check();
+    await dialog(page).getByRole('button', { name: 'Make flashcards' }).click();
+    await patient(dialog(page).getByRole('button', { name: 'Save' })).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await patient(page.getByRole('heading', { level: 1, name: /^Flashcards/ })).toBeVisible();
+    await page.goto(`${new URL(page.url()).origin}/app/study/cards`);
+    await page.getByRole('button', { name: /^Show answer/ }).click();
+    await shot('card');
+    await page.getByRole('link', { name: /Biology lecture 3, from \d:\d\d/ }).click();
+    // A card knows the part of the lecture it came from, not the line.
+    await patient(page).toHaveURL(/page=\d/);
+    await patient(page.getByRole('region', { name: 'Player' })).toBeVisible();
+    await expect(page.getByText('Welcome to the lecture on photosynthesis.').first()).toBeVisible();
   });
 
   test('keeps and removes what makes transcripts, in settings', async ({ page }) => {
