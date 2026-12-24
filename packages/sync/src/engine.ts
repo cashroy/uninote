@@ -40,6 +40,8 @@ export interface SyncOptions {
   /** Milliseconds. Shorter in tests. */
   timing?: Partial<Timing>;
   compactAfter?: number;
+  /** Smaller snapshot parts, for tests. */
+  partScale?: number;
 }
 
 interface Timing {
@@ -50,9 +52,10 @@ interface Timing {
   /** Between full checks of the visible folder when nothing changed here. */
   filesEvery: number;
   missingGrace: number;
+  partGrace: number;
   binAfter: number;
 }
-const TIMING: Timing = { settle: 4000, poll: 60_000, filesEvery: 15 * 60_000, missingGrace: 45_000, binAfter: 10 * 60_000 };
+const TIMING: Timing = { settle: 4000, poll: 60_000, filesEvery: 15 * 60_000, missingGrace: 45_000, partGrace: 10 * 60_000, binAfter: 10 * 60_000 };
 /** Waits between automatic tries after a failure. */
 const RETRY = [15_000, 60_000, 5 * 60_000, 15 * 60_000];
 
@@ -91,14 +94,14 @@ function defaultLock(name: string) {
 }
 
 export function createSyncEngine(options: SyncOptions): SyncEngine {
-  const { db, files, tokens, accountId, now = Date.now, compactAfter = 20 } = options;
+  const { db, files, tokens, accountId, now = Date.now, compactAfter = 20, partScale = 1 } = options;
   const isOnline = options.isOnline ?? (() => typeof navigator === 'undefined' || navigator.onLine !== false);
   const timing = { ...TIMING, ...options.timing };
   const lock = options.lock ?? defaultLock(`uninote-sync:${db.idb.name}`);
   const stopping = new AbortController();
   const drive = new Drive({ ...options.drive, tokens, accountId, signal: stopping.signal });
   const save = (s: State) => writeState(db, s);
-  const records = new Records({ db, drive, now, missingGrace: timing.missingGrace, compactAfter, save });
+  const records = new Records({ db, drive, now, missingGrace: timing.missingGrace, partGrace: timing.partGrace, partScale, compactAfter, save });
   const visible = new VisibleFiles({
     db, drive, files, now, binAfter: timing.binAfter,
     onProgress: (done, total) => state.status === 'syncing' && show({ ...state, done, total }),
@@ -316,7 +319,14 @@ export async function mergeLibraries(from: { db: Database; files: FileStore }, t
     const blob = await from.files.read(file);
     if (blob) await to.files.receive(file.id, blob);
   }
-  await to.db.applySnapshot(await from.db.log.snapshot());
+  for (const table of from.db.log.tables()) {
+    for (let after: string | null = null; ; ) {
+      const page = await from.db.log.page(table, after, 100);
+      if (!page.length) break;
+      await to.db.applySnapshot({ tables: { [table]: page } });
+      after = page.at(-1)!.id;
+    }
+  }
   // Merged records are not in this device's log, so send everything.
   await writeState(to.db, { ...(await readState(to.db)), snapshotDue: true });
 }

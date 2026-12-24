@@ -170,8 +170,17 @@ export class AccountService {
 
   /** Whether there is nothing here to lose. Every table counts, including ones added later. Settings alone do not. */
   private async isEmpty(): Promise<boolean> {
-    const { tables } = await this.db.log.snapshot();
-    return Object.entries(tables).every(([table, all]) => table === 'settings' || !all.some((r) => !r.deletedAt));
+    const { log } = this.db;
+    for (const table of log.tables()) {
+      if (table === 'settings') continue;
+      for (let after: string | null = null; ; ) {
+        const page = await log.page(table, after, 100);
+        if (page.some((r) => !r.deletedAt)) return false;
+        if (!page.length) break;
+        after = page.at(-1)!.id;
+      }
+    }
+    return true;
   }
 
   /** This library is this account's from now on. */

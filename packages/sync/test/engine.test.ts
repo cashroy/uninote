@@ -6,6 +6,8 @@ import { clone, contents, device, ME, settle, world } from './helpers';
 
 const titles = async (d: { db: Awaited<ReturnType<typeof device>>['db'] }) => (await d.db.notes.list()).map((n) => n.title).sort();
 const hidden = (w: ReturnType<typeof world>, email = ME) => [...w.google.user(email).files.values()].filter((f) => f.space === 'appDataFolder');
+/** Without the parts that snapshots are made of. */
+const records = (w: ReturnType<typeof world>) => hidden(w).filter((f) => f.appProperties.uninote === 'records');
 
 describe('records', () => {
   it('sends notes made before signing in, and joins them with what a second device had', async () => {
@@ -53,7 +55,8 @@ describe('records', () => {
     expect(await contents(fresh.db)).toEqual(await contents(a.db));
   });
 
-  it('carries on from a lost answer without sending twice', async () => {
+  it.each([1, 2])('carries on from a lost answer without sending twice, upload %i', async (which) => {
+    let uploads = 0;
     const w = world();
     const d = await device(w);
     await d.db.notes.create({ title: 'One' });
@@ -61,16 +64,17 @@ describe('records', () => {
     // The upload works, then the network goes before anyone hears about it.
     w.google.fault = ({ path }): Fault | undefined => {
       if (arrived) return { kind: 'cut', when: 'before' };
-      if (!path.startsWith('/upload')) return undefined;
+      if (!path.startsWith('/upload') || ++uploads < which) return undefined;
       arrived = true;
       return { kind: 'cut', when: 'after' };
     };
     expect((await d.sync()).status).toBe('offline');
-    expect(hidden(w)).toHaveLength(1);
+    expect(hidden(w)).toHaveLength(which);
     w.google.fault = undefined;
     await d.restart();
     expect((await d.sync()).status).toBe('idle');
-    expect(hidden(w)).toHaveLength(1);
+    // One part, and the list that points to it.
+    expect(hidden(w)).toHaveLength(2);
   });
 
   it('sends everything again when the hidden files were deleted by hand, but not at once', async () => {
@@ -84,7 +88,7 @@ describe('records', () => {
     expect(await titles(d)).toEqual(['Keep me']);
     w.forward(60_000);
     await d.sync();
-    expect(hidden(w)).toHaveLength(1);
+    expect(records(w)).toHaveLength(1);
     const other = await device(w);
     await other.sync();
     expect(await titles(other)).toEqual(['Keep me']);
@@ -132,11 +136,12 @@ describe('records', () => {
     const newer = await device(w);
     await newer.db.notes.create({ title: 'Known' });
     // As a later version of the app would: a table this one has never heard of.
-    const real = newer.db.log.snapshot.bind(newer.db.log);
-    newer.db.log.snapshot = async () => {
-      const s = await real();
-      return { ...s, schema: s.schema + 1, tables: { ...s.tables, stickers: [{ id: 'x', _s: {} }] } as never };
-    };
+    const { log } = newer.db;
+    const [tables, page, read] = [log.tables(), log.page.bind(log), log.read.bind(log)];
+    const sticker = { id: 'x', _s: {} } as never;
+    log.tables = () => [...tables, 'stickers' as never];
+    log.page = async (table, ...rest) => ((table as string) === 'stickers' ? [sticker] : page(table, ...rest));
+    log.read = async (wanted) => Promise.all(wanted.map(async (one) => ((one.table as string) === 'stickers' ? sticker : (await read([one]))[0])));
     (newer.db as { schema: number }).schema++;
     await newer.sync();
     const older = await device(w);

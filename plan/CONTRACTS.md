@@ -119,7 +119,9 @@ Every local write adds a line to this device's log, in the same transaction. Syn
 | | |
 |---|---|
 | `db.log.since(seq)` | This device's changes, oldest first. `seq` is the cursor. Changes merged from elsewhere are not in it |
-| `db.log.snapshot()` | Every record with its stamps, and the `seq` it includes |
+| `db.log.position()` | How far the log has got, and the latest stamp |
+| `db.log.tables()`, `page(table, after, limit)`, `read([{ table, id }])` | Records with their stamps, a few at a time |
+| `db.log.snapshot()` | Every record at once. For tests: a library with handwriting may not fit in memory |
 | `db.log.trim(seq)` | Forget the log up to there, once a snapshot is safely stored |
 | `db.applyChanges(changes)` | Merge changes from another device. Safe to repeat, in any order |
 | `db.applySnapshot(snapshot)` | Merge a whole snapshot. Never removes anything |
@@ -140,7 +142,13 @@ Every local write adds a line to this device's log, in the same transaction. Syn
 
 - **Notes, tasks and grades** are in the hidden app folder: `log-<device>-<n>.json.gz` and `snapshot-<device>-<n>.json.gz`.
   A file is written once and never changed, and only by the device in its name, so two devices can never overwrite each
-  other. After 20 logs a device writes a snapshot and then removes its own older files.
+  other. Now and then a device writes a snapshot and then removes its own older files.
+- **A snapshot is a short list of parts** (`part-<device>-<hash>.json.gz`, up to 2 MB before compression), sent after
+  them. A part whose records have not changed is not sent again, and devices share parts with the same contents. Only
+  the device that wrote a part deletes it, ten minutes after the last list stopped pointing to it.
+- **What that asks of a new table**: nothing, it syncs by itself. Records of 4 KB or more are kept in parts of their
+  own, in the order they were made. So large data that is finished should stay finished: put things that change often,
+  such as a last-opened time, in another record.
 - **Files** are in the visible `UniNote/<Paper>/Week N/` folder, one per file, found again by hash. Names come from
   `items.title`, and folders from the paper and `items.week`. A file the student moved or renamed in Drive is left there.
 - A copied or restored device notices that files it did not write carry its name, and becomes a new device

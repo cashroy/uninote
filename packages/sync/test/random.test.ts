@@ -35,7 +35,8 @@ async function run(seed: number) {
   const r = w.random;
   const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(r() * list.length)];
   // Clocks that disagree by up to ten minutes.
-  const engine = { compactAfter: 4 };
+  // Parts of a few records each, so that snapshots have many, and they are cleared away while others still read.
+  const engine = { compactAfter: 4, partScale: 1 / 256, timing: { partGrace: 40_000 } };
   const make = (name: string, database?: string) => device(w, { name, skew: Math.floor((r() - 0.5) * 1_200_000), engine, ...(database ? { database } : {}) });
   const devices: Device[] = [];
   for (let i = 0; i < 3 + Math.floor(r() * 2); i++) devices.push(await make(`d${i}`));
@@ -126,6 +127,11 @@ async function run(seed: number) {
     for (const d of devices) process.stdout.write(`${d.name} ${JSON.stringify(await d.db.local.get('sync', 'state'))}\n`);
   }
   for (const [i, other] of rest.entries()) expect(other, `${devices[i + 1]!.name} differs from ${devices[0]!.name}, seed ${seed}`).toEqual(first);
+  // Every snapshot is complete, and what nothing points to has been cleared away.
+  const hiddenFiles = [...w.google.user('alex@example.com').files.values()].filter((f) => f.space === 'appDataFolder');
+  const states = await Promise.all(devices.map(async (d) => (await d.db.local.get<{ own: { id: string; parts?: { id: string }[] }[]; refs: Record<string, string[]> }>('sync', 'state'))!));
+  const pointedTo = new Set(states.flatMap((s) => s.own.flatMap((f) => (f.parts ?? []).map((p) => p.id))));
+  for (const id of pointedTo) expect(hiddenFiles.some((f) => f.id === id), `part ${id} is missing, seed ${seed}`).toBe(true);
   const kept = new Set(first!.notes!.flatMap((n) => String(n.body).split(' ')));
   expect([...words].filter((word) => !kept.has(word)), `lost words, seed ${seed}`).toEqual([]);
   expect(new Set(devices.map((d) => d.db.deviceId)).size, 'every copy ends with an id of its own').toBe(devices.length);
@@ -144,7 +150,7 @@ async function run(seed: number) {
     d.engine.stop();
     d.db.close();
   }
-  return { devices: devices.length, words: words_, conflicts, faults: faults.count, requests: w.google.requests.length, clones };
+  return { devices: devices.length, words: words_, conflicts, faults: faults.count, requests: w.google.requests.length, clones, parts: hiddenFiles.filter((f) => f.appProperties.uninote === 'part').length, used: pointedTo.size };
 }
 
 describe('many devices at once', () => {

@@ -1,12 +1,16 @@
-import type { Database } from '@uninote/core';
+import type { Database, Hlc } from '@uninote/core';
 import type { Written } from './format';
+import type { PartRef } from './parts';
 
 /** One file of this device's in Drive. */
 export interface OwnFile {
   id: string;
   kind: 'log' | 'snapshot';
   to: number;
+  /** For a snapshot, its parts as well. */
   bytes: number;
+  /** What a snapshot points to. */
+  parts?: PartRef[];
 }
 
 /** Everything sync remembers, kept as one entry so that it can never be half saved. */
@@ -21,13 +25,33 @@ export interface State {
   /** Send everything next time, rather than only what changed. */
   snapshotDue: boolean;
   /** An upload that was started. Its answer may have been lost. */
-  outbox: { id: string; nonce: string; kind: 'log' | 'snapshot'; from: number; to: number } | null;
+  outbox: {
+    id: string; nonce: string; kind: 'log' | 'snapshot'; from: number; to: number;
+    /** What the snapshot says, so that sending it again sends exactly the same. */
+    snapshot?: { last: Hlc | null; parts: PartRef[]; tables: string[] };
+  } | null;
+  /** Parts are being sent for a snapshot that is not finished. */
+  building: boolean;
+  /** Parts this device has written, by hash. `sent` is false until Drive has said yes. */
+  parts: Record<string, { id: string; bytes: number; sent: boolean }>;
+  /** Hashes of parts whose contents are in this library, and when each was last listed. */
+  have: Record<string, number>;
+  /** The ones of those with something this version of the app could not keep. */
+  partly: string[];
+  /** Which part files each other snapshot points to. Those must not be deleted. */
+  refs: Record<string, string[]>;
+  /** This device's parts that nothing points to, and since when. */
+  idle: Record<string, number>;
+  /** Snapshots with a part that is missing from Drive, and since when. */
+  gaps: Record<string, number>;
   /** Files of this device's that a newer snapshot replaces. */
   discard: string[];
   /** Other devices' files that have been merged, and when each was last listed. */
   seen: Record<string, number>;
   /** Files to read again once this device's next snapshot is in Drive. See `partFromCopy`. */
   reread: string[];
+  /** The same for parts, by hash. */
+  rereadParts: string[];
   /** Database version they were merged with. */
   schema: number;
   /** The latest "delete everything" this device knows about and has accepted. */
@@ -43,7 +67,8 @@ export interface State {
 }
 
 export const freshState = (account: string | null): State => ({
-  account, own: [], history: [], pushed: 0, snapshotDue: true, outbox: null, discard: [], seen: {}, reread: [], schema: 0, erased: null, blockedBy: null,
+  account, own: [], history: [], pushed: 0, snapshotDue: true, outbox: null, building: false, parts: {}, have: {}, partly: [], refs: {}, idle: {}, gaps: {},
+  discard: [], seen: {}, reread: [], rereadParts: [], schema: 0, erased: null, blockedBy: null,
   missingSince: null, lastSyncedAt: null, filesDone: null, filesAt: 0,
 });
 

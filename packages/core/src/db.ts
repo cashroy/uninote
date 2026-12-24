@@ -375,21 +375,32 @@ export class Database {
       const vectors = (all: Record<string, VersionVector>) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, vector(v)]));
       for (const table of TABLE_NAMES) {
         const store = tx.objectStore(table);
-        for (const record of (await store.getAll()) as StoredRecord[]) {
-          if (!Object.values(record._s).some(mine) && !Object.values(record._v ?? {}).some((v) => v[old] && mine(v[old]))) continue;
-          const updatedAt = restamp(record.updatedAt);
-          await store.put({
-            ...record,
-            updatedAt,
-            deviceId: isHlc(updatedAt) ? parseHlc(updatedAt).deviceId : record.deviceId,
-            _s: Object.fromEntries(Object.entries(record._s).map(([k, v]) => [k, restamp(v)])),
-            ...(record._v ? { _v: vectors(record._v) } : {}),
-          });
+        // A page at a time: a library with a lot of handwriting may not fit in memory at once.
+        for (let after: string | null = null; ; ) {
+          const page = (await store.getAll(after === null ? null : IDBKeyRange.lowerBound(after, true), 100)) as StoredRecord[];
+          for (const record of page) {
+            if (!Object.values(record._s).some(mine) && !Object.values(record._v ?? {}).some((v) => v[old] && mine(v[old]))) continue;
+            const updatedAt = restamp(record.updatedAt);
+            await store.put({
+              ...record,
+              updatedAt,
+              deviceId: isHlc(updatedAt) ? parseHlc(updatedAt).deviceId : record.deviceId,
+              _s: Object.fromEntries(Object.entries(record._s).map(([k, v]) => [k, restamp(v)])),
+              ...(record._v ? { _v: vectors(record._v) } : {}),
+            });
+          }
+          if (page.length < 100) break;
+          after = page.at(-1)!.id;
         }
       }
       const log = tx.objectStore('_changes');
-      for (const change of (await log.getAll()) as LoggedChange[]) {
-        await log.put({ ...change, at: restamp(change.at), ...(change.seen ? { seen: vectors(change.seen) } : {}) });
+      for (let after = 0; ; ) {
+        const page = (await log.getAll(IDBKeyRange.lowerBound(after, true), 100)) as LoggedChange[];
+        for (const change of page) {
+          await log.put({ ...change, at: restamp(change.at), ...(change.seen ? { seen: vectors(change.seen) } : {}) });
+        }
+        if (page.length < 100) break;
+        after = page.at(-1)!.seq;
       }
       await tx.objectStore('_meta').put(fresh, 'deviceId');
       this.currentDevice = fresh;
@@ -508,6 +519,31 @@ class ChangeLog {
       clock: ((await tx.objectStore('_meta').get('clock')) as Hlc | undefined) ?? null,
       tables,
     };
+  }
+
+  /** Where the log has got to, and the latest stamp seen. */
+  async position(): Promise<Pick<Snapshot, 'seq' | 'clock'>> {
+    const tx = this.db.idb.transaction(['_changes', '_meta']);
+    const cursor = await tx.objectStore('_changes').openKeyCursor(null, 'prev');
+    const trimmed = ((await tx.objectStore('_meta').get('trimmed')) as number | undefined) ?? 0;
+    return { seq: Math.max(cursor ? Number(cursor.key) : 0, trimmed), clock: ((await tx.objectStore('_meta').get('clock')) as Hlc | undefined) ?? null };
+  }
+
+  /** Every table that syncs. */
+  tables(): readonly TableName[] {
+    return TABLE_NAMES;
+  }
+
+  /** Records with their stamps, deleted ones too, in order of id. For reading a library that may not fit in memory. */
+  async page(table: TableName, after: string | null, limit: number): Promise<StoredRecord[]> {
+    return (await this.db.idb.getAll(table, after === null ? null : IDBKeyRange.lowerBound(after, true), limit)) as StoredRecord[];
+  }
+
+  /** The same, for chosen records, in the order asked. */
+  async read(wanted: readonly { table: TableName; id: string }[]): Promise<(StoredRecord | undefined)[]> {
+    if (!wanted.length) return [];
+    const tx = this.db.idb.transaction([...new Set(wanted.map((w) => w.table))]);
+    return Promise.all(wanted.map(({ table, id }) => tx.objectStore(table).get(id) as Promise<StoredRecord | undefined>));
   }
 
   /** Forget changes up to `seq`. Only once a snapshot that includes them is safely stored elsewhere. */

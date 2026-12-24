@@ -1,4 +1,5 @@
-import { type Change, type Hlc, isHlc, isTableName, newId, type Snapshot } from '@uninote/core';
+import { type Change, type Hlc, isHlc, newId } from '@uninote/core';
+import type { PartRef } from './parts';
 
 /** Goes up only when an older app could not make sense of the file. New tables and fields do not need it. */
 export const FORMAT = 1;
@@ -21,14 +22,17 @@ interface Header {
   history: Written[];
 }
 
-export type RecordFile = Header & ({ kind: 'log'; changes: Change[] } | { kind: 'snapshot'; tables: Snapshot['tables'] });
+export type LogFile = Header & { kind: 'log'; changes: Change[] };
+/** Points to the parts that together hold everything. Sent only once every one of them is in Drive. */
+export type Manifest = Header & { kind: 'snapshot'; parts: PartRef[]; /** Tables with something in them. */ tables: string[] };
+export type RecordFile = LogFile | Manifest;
 
-const squeeze = (stream: ReadableStream<Uint8Array>, how: CompressionStream | DecompressionStream) =>
+export const squeeze = (stream: ReadableStream<Uint8Array>, how: CompressionStream | DecompressionStream) =>
   new Response(stream.pipeThrough(how as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).blob();
 
 /** Compressed, which also carries a checksum: a damaged file fails to open instead of being half read. */
-export async function pack(file: RecordFile): Promise<Blob> {
-  return squeeze(new Blob([JSON.stringify(file)]).stream(), new CompressionStream('gzip'));
+export async function pack(text: string): Promise<Blob> {
+  return squeeze(new Blob([text]).stream(), new CompressionStream('gzip'));
 }
 
 export class UnreadableFileError extends Error {
@@ -61,13 +65,9 @@ export async function unpack(blob: Blob): Promise<RecordFile> {
     if (!header.changes.every(good)) throw new UnreadableFileError('unexpected changes');
     return header;
   }
-  if (header.kind === 'snapshot' && isObject(header.tables)) {
-    for (const [table, records] of Object.entries(header.tables)) {
-      if (!Array.isArray(records)) throw new UnreadableFileError('unexpected tables');
-      if (isTableName(table) && !records.every((r) => isObject(r) && typeof r.id === 'string' && isObject(r._s))) {
-        throw new UnreadableFileError('unexpected records');
-      }
-    }
+  if (header.kind === 'snapshot' && Array.isArray(header.parts) && Array.isArray(header.tables)) {
+    const good = (p: unknown) => isObject(p) && typeof p.id === 'string' && typeof p.hash === 'string' && typeof p.bytes === 'number';
+    if (!header.parts.every(good)) throw new UnreadableFileError('unexpected parts');
     return header;
   }
   throw new UnreadableFileError('unexpected kind');
