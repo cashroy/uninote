@@ -13,7 +13,7 @@
 .switcher { display: none; }
 .tabs { margin-bottom: var(--s-4); }
 
-.weeks { display: grid; gap: var(--s-2); margin: 0 calc(-1 * var(--s-3)); }
+.weeks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); margin: 0 calc(-1 * var(--s-3)); }
 .week { border-top: 1px solid var(--line); padding-top: var(--s-2); }
 .week:first-child { border-top: 0; padding-top: 0; }
 .weekHead { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-md); text-align: left; font-size: var(--text-lg); font-weight: 700; }

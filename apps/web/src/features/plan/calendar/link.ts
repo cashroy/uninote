@@ -41,7 +41,12 @@ async function save(db: Database, next: SavedLink | null) {
   else await db.local.remove(AREA, 'link');
   set(next);
 }
-export const forgetLink = (db: Database) => save(db, null);
+/** How often a link was removed, so that one being read at the time is not saved again. */
+let removed = 0;
+export const forgetLink = (db: Database) => {
+  removed++;
+  return save(db, null);
+};
 export const setCourses = async (db: Database, courses: string[]) => state && save(db, { ...state, courses });
 
 /** A sentence about why it failed. `lasting` means trying the same link again will not help. */
@@ -130,12 +135,18 @@ let running: Promise<{ result: ImportResult; notes: string[] }> | null = null;
  */
 export function refreshLink(db: Database, link: string, ready: () => Promise<unknown>) {
   running ??= (async () => {
+    const before = removed;
+    const stillWanted = () => {
+      if (removed !== before) throw new LinkError('The link was removed.');
+    };
     try {
       const site = siteOf(link);
       if (!site) throw new LinkError(NOT_A_LINK, true);
       const text = await download(link);
       await Promise.race([ready().catch(() => undefined), new Promise((done) => setTimeout(done, 15_000))]);
+      stillWanted();
       const taken = await take(db, text, site);
+      stillWanted();
       await save(db, { link, checkedAt: Date.now(), problem: null, courses: taken.result.courses });
       return taken;
     } catch (error) {

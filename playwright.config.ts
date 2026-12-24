@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Several checkouts can test at once when each has its own ports.
 const PREVIEW = process.env.UNINOTE_PREVIEW_PORT ?? '4173';
+/** For the tests that need the Worker: sync and AI. */
+const BUILT = process.env.UNINOTE_SYNC_PORT ?? '5182';
+const LIVE = process.env.UNINOTE_SYNC_DEV_PORT ?? '5184';
 const DEV = process.env.UNINOTE_DEV_PORT ?? '5173';
 
 /**
@@ -30,7 +33,7 @@ export default defineConfig({
     { command: `npm run preview -w @uninote/web -- --port ${PREVIEW}`, url: `http://localhost:${PREVIEW}/app/`, reuseExistingServer: !process.env.CI },
     { command: `npm run dev -w @uninote/web -- --port ${DEV}`, url: `http://localhost:${DEV}/app/`, reuseExistingServer: !process.env.CI },
     // Sync: the app, the Worker's sign-in and a pretend Google together. The build, then the live source.
-    { command: 'node packages/sync/dev/serve.mjs --built --port=5182', url: 'http://localhost:5182/app/', reuseExistingServer: !process.env.CI },
-    { command: 'node packages/sync/dev/serve.mjs --port=5184', url: 'http://localhost:5184/app/', reuseExistingServer: !process.env.CI },
+    { command: `node packages/sync/dev/serve.mjs --built --port=${BUILT}`, url: `http://localhost:${BUILT}/app/`, reuseExistingServer: !process.env.CI },
+    { command: `node packages/sync/dev/serve.mjs --port=${LIVE}`, url: `http://localhost:${LIVE}/app/`, reuseExistingServer: !process.env.CI },
   ],
 });

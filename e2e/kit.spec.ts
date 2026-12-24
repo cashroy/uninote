@@ -88,7 +88,7 @@ test('finds things from the keyboard', async ({ page }) => {
   await seedDemo(page);
   await page.keyboard.press('Control+k');
   await page.keyboard.type('norm dist');
-  const box = page.getByRole('combobox', { name: /Find/ }).filter({ visible: true });
+  const box = page.getByRole('combobox', { name: /find/ }).filter({ visible: true });
   await expect(box).toBeFocused();
   await expect(page.getByRole('option', { name: /The normal distribution/ })).toBeVisible();
   await page.keyboard.press('Enter');

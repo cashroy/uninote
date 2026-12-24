@@ -40,6 +40,14 @@ it('sends the link only in the body, syncs first, and keeps it out of everything
   expect(await db.local.get('calendar', 'link')).toBeUndefined();
 });
 
+it('a link removed while it is being read stays removed', async () => {
+  vi.stubGlobal('fetch', answer(file(essay)));
+  await refreshLink(db, LINK, async () => undefined);
+  await expect(refreshLink(db, LINK, () => forgetLink(db))).rejects.toThrow('removed');
+  expect(linkStore.get()).toBeNull();
+  expect(await db.local.get('calendar', 'link')).toBeUndefined();
+});
+
 it('says what went wrong without the link, and keeps the plan as it was', async () => {
   vi.stubGlobal('fetch', answer(file(essay)));
   await refreshLink(db, LINK, async () => undefined);

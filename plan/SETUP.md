@@ -88,6 +88,22 @@ for 30 days after.
 `cashroy.uk` already uses Cloudflare name servers. Run `npx wrangler login`, then the launch session sets up the
 Worker, its secrets and the `uninote.cashroy.uk` domain after you say go.
 
+**The free AI.** It uses Cloudflare Workers AI, which gives your account 10,000 "neurons" a day for free, shared by
+everyone who uses UniNote. It is off until launch.
+1. **Stay on the Workers Free plan if you can.** There, going past the free amount only gives an error. On Workers Paid it
+   would cost money. UniNote stops itself at 9,000 a day on either plan, but that only counts UniNote: anything else on the
+   account that uses Workers AI comes out of the same 10,000.
+2. To turn it on, the launch session removes the `//` before `"ai"` in `apps/worker/wrangler.jsonc`. Do not do this on
+   your computer just to try it: even a local test then uses the real free amount.
+3. Before launch, ask one question, scan one page and read one outline with it on. No real model has been tried yet.
+4. To turn it off for everyone at any time: Cloudflare dashboard > the `uninote` Worker > **Settings** > **Variables**, add
+   `AI_OFF` with the value `1`. `AI_PERSON_DAILY` (400) and `AI_TOTAL_DAILY` (9000) change the limits the same way.
+
+**Decide about Gemini.** Students over 18 can add their own Gemini key. Google's terms say its API is "for professional or
+business purposes, not for consumer use", and do not say if this is fine. Read https://ai.google.dev/gemini-api/terms and
+decide before launch. If you would rather not, ask any session to set `GEMINI_OFFERED` to `false`. You never need a
+Gemini key of your own, and must never put one in UniNote's code.
+
 ## 3. After 5 January 2027: Moodle
 Waikato's Moodle comes back online. Test Connect Moodle with your own login.
 

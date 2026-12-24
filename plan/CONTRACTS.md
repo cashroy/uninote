@@ -10,9 +10,10 @@ Each folder in `apps/web/src/features` also has a README with its own contract.
 | `npm run dev` | The app at http://localhost:5173/app/. In the console, `uninoteDev.seed()` adds demo data and `uninoteDev.wipe()` clears it |
 | `npm run dev:desktop` | The same in Electron, with live reload |
 | `npm run dev:worker` | Builds everything, then the Worker at http://localhost:8787 |
-| `npm run dev:sync` | The app with sync, at http://localhost:5182/app/, against a pretend Google. Sign in as anyone. No setup or account needed |
+| `npm run dev:sync` | The app with sync, at http://localhost:5182/app/, against a pretend Google. Sign in as anyone. The AI is pretend too. No setup or account needed |
 | `npm run check` | Types, lint, unit tests and builds, all at once. Must pass before a pull request |
 | `npm run e2e` | Browser tests: computer, phone, and Safari's engine. Needs `npm run build -w @uninote/web` and, once, `npx playwright install chromium webkit` |
+| | Several checkouts can test at once: give each its own `UNINOTE_PREVIEW_PORT`, `UNINOTE_DEV_PORT`, `UNINOTE_SYNC_PORT` and `UNINOTE_SYNC_DEV_PORT` |
 | `npm run e2e:desktop` | Proves the desktop app keeps its data across restarts, and that it can sign in and sync |
 
 The UI kit is at `/app/dev/ui`, in development only.
@@ -38,7 +39,7 @@ change in the pull request. When two milestones run together, whoever merges sec
 running `npm install` again, never by hand.
 
 Install a dependency in the workspace that uses it: `npm i <name> -w @uninote/web`. Load anything large with
-`import()`: the build fails when the first load passes 200 KB (it is 134 KB now).
+`import()`: the build fails when the first load passes 200 KB (it is 135 KB now).
 
 ## Add a feature
 
@@ -122,6 +123,17 @@ To put files in a paper use `features/papers/add.ts`, which also guesses the typ
 - `features/notes/MarkdownView.tsx` shows Markdown safely, with maths.
 - `pageOverlays` in a feature's description draws on the pages of PDFs and slides. The types are in
   `features/viewer/overlay.ts`.
+
+### AI (milestone 5)
+
+- `<AiGate>` and `useAi()` in `features/ask` are the only way to use AI. They handle consent, limits and being offline.
+  Clean every answer with `cleanMarkdown`. How to is in `features/ask/README.md`.
+- `items.type` can also be `deck` (with `deckId`) or `quiz` (with `quizId`). `features/make/README.md` has the shapes. Move,
+  rename and delete them with the functions in `papers/items.ts`, which take the cards along.
+- `summaries.noteId` is the note that holds the text. `body` is then empty.
+- `paths.ask(id?)` opens a question, and `paths.outline(item)` the outline reader. It saves `tasks` with `source: 'outline'`
+  and `assessments` linked by `taskId`.
+- The Worker counts what the built-in AI uses in a Durable Object, so the free amount cannot be passed.
 
 ### Change the data model
 

@@ -4,9 +4,9 @@ import { lecturePdf } from './samples';
 import { dark, draw, line, saved, startWriting } from './writing';
 
 // Everything here talks to the pretend Google in packages/sync/dev/serve.mjs, never the real one.
-const SITE = 'http://localhost:5182';
+const SITE = `http://localhost:${process.env.UNINOTE_SYNC_PORT ?? '5182'}`;
 /** The same, from the live source, where the tests can reach the database. For what has no screen yet. */
-const LIVE = 'http://localhost:5184';
+const LIVE = `http://localhost:${process.env.UNINOTE_SYNC_DEV_PORT ?? '5184'}`;
 
 /**
  * Leaving a page while it is uploading is normal. The next page sends the same file again, and Drive answers

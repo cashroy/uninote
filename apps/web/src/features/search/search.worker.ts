@@ -139,6 +139,8 @@ function keepUp(state: { db: Database; index: SearchIndex; library: Fresh<Librar
     }
   };
   return (wait: number) => {
+    // Something has changed, so it is behind from now, not from when it starts.
+    state.busy = true;
     clearTimeout(timer);
     timer = self.setTimeout(() => void run(), wait);
   };

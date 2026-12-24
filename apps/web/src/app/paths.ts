@@ -22,6 +22,10 @@ export const paths = {
     const query = new URLSearchParams({ ...(page ? { page: String(page) } : {}), ...(passage ? { text: passage.slice(0, 200) } : {}) }).toString();
     return `/items/${item.id}${query && `?${query}`}`;
   },
+  /** A question that was asked, or without one, the page for asking. */
+  ask: (id = '') => `/ask${id && `/${id}`}`,
+  /** Reads the assessments out of a paper outline. */
+  outline: (item: Pick<Item, 'id'>) => `/outline/${item.id}`,
   settings: (section?: string) => `/settings${section ? `#${section}` : ''}`,
   welcome: '/welcome',
 };
