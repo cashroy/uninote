@@ -23,8 +23,8 @@ async function writeCards(page: Page, text: string, name: string) {
 /** Shows the answer and gives it, by tapping on a phone and with the keyboard on a computer. */
 async function answer(page: Page, rating: 'Forgot' | 'Good' | 'Easy') {
   if (isPhone(page)) {
-    await button(page, /^Show answer/).click();
-    await button(page, new RegExp(`^${rating}\\s*, back in`)).click();
+    await button(page, /^Show answer/).tap();
+    await button(page, new RegExp(`^${rating}\\s*, back in`)).tap();
   } else {
     await expect(button(page, /^Show answer/)).toBeVisible();
     await page.keyboard.press('Space');
@@ -266,6 +266,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectAccessible(page);
     await page.goto('/app/settings#study');
     await page.getByRole('combobox', { name: 'New cards a day' }).selectOption('0');
+    // The choice shows at once and is saved a moment later. After a second it would go back if it was not.
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole('combobox', { name: 'New cards a day' })).toHaveValue('0');
     await page.goto('/app/study/cards');
     await expect(main(page)).toContainText('2 new cards are kept for later days');
     await button(page, 'Start 2 more new cards').click();

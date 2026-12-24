@@ -60,8 +60,8 @@ export default defineFeature({
 
 `load` returns a module whose default export is the component. The types and what each slot is given are in
 `app/feature.ts`: `routes`, `paperTabs`, `addActions` (the + menu), `itemActions` (the menu on each item), `itemViews`
-(a screen of its own for one kind of item), `settings`, `ask` (`find`, `answer`, `files`), `pageOverlays`, `background`
-and `headerStatus`.
+(a screen of its own for one kind of item), `settings`, `ask` (`find`, `answer`, `files`), `pageOverlays`, `today`
+(a section on the home screen), `background` and `headerStatus`.
 
 - Keep `index.ts` tiny: it is in the first download. Screens go behind `load`.
 - An `addActions` entry without `load` shows as "Not built yet". Add `load` when it works.
@@ -134,6 +134,15 @@ To put files in a paper use `features/papers/add.ts`, which also guesses the typ
 - `paths.ask(id?)` opens a question, and `paths.outline(item)` the outline reader. It saves `tasks` with `source: 'outline'`
   and `assessments` linked by `taskId`.
 - The Worker counts what the built-in AI uses in a Durable Object, so the free amount cannot be passed.
+
+### Study (milestone 7)
+
+- Scheduling, attempts, mastery and test plans are in `@uninote/core/study`, which is not part of `@uninote/core` so that
+  the first load stays small. `features/study/README.md` explains the rules.
+- Only `answerCard`, `undoAnswer` and `settleCards` write a card's scheduling, or `reviews`. To add cards, create them with
+  `front`, `back`, `position` and `source` and leave the rest.
+- Set `sources` on a deck or quiz when it is about a document. That is how it counts toward a test that covers it.
+- `paths.studyCards(scope)`, `paths.attempt(id)` and `paths.testPrep(taskId)` open the study screens.
 
 ### Change the data model
 
