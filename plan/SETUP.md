@@ -3,25 +3,93 @@
 Things only the account owner can do. Nothing here is needed until the milestone named.
 Never put secrets in the repo or in a chat; enter them where the step says.
 
-## Before milestone 2 can be tested with a real account: Google
-1. At https://console.cloud.google.com create a project called `UniNote`. No billing needed.
-2. Enable the **Google Drive API**.
-3. Google Auth Platform: external app, name UniNote, scopes `openid`, `email`, `profile`, `drive.file`, `drive.appdata`.
-   Add yourself as a test user.
-4. Create a **Web application** client. Redirect addresses:
-   `https://uninote.cashroy.uk/api/auth/callback` and `http://localhost:8787/api/auth/callback`.
-5. Create a **Desktop app** client.
-6. Put the values in `apps/worker/.dev.vars` and the desktop env file, using the example files milestone 2 adds.
+## 1. Before sync can be tested with a real account: Google
 
-While the Google app is in testing mode, only listed test users can sign in and sign-ins expire after about a week.
-Publishing it is part of launch, and needs the live privacy page and domain.
+About half an hour, free, and no billing or card is needed. Checked against Google's documentation in December 2026;
+Google renames buttons now and then, so look for the closest match. Use the Google account that should own UniNote.
 
-## Before milestone 11: Cloudflare
+**Step 1. Make the project.** Open https://console.cloud.google.com. In the project picker at the top choose
+**New project**, name it `UniNote`, press **Create**, and then make sure `UniNote` is the project shown at the top.
+If Google asks you to turn on 2-step verification or accept its terms, do that first.
+
+**Step 2. Turn on Google Drive.** Menu (three lines) > **APIs & Services** > **Library**. Search for
+`Google Drive API`, open it and press **Enable**. Do this before step 4, or the Drive permissions are not listed there.
+
+**Step 3. Describe the app.** Menu > **Google Auth Platform** > **Branding** > **Get started**.
+1. App name: `UniNote`. User support email: yours. Students see both. **Next**.
+2. Audience: **External**. **Next**.
+3. Contact information: your email, where Google writes to you. **Next**.
+4. Agree to the user data policy, **Continue**, then **Create**.
+
+**Step 4. Choose who can sign in, and what UniNote may ask for.**
+1. **Audience** > **Test users** > **Add users**. Add every Google account you will test with, including your own, and
+   press **Save**. Only these can sign in for now. There is room for 100. Leave the publishing status on **Testing**.
+2. **Data Access** > **Add or remove scopes**. Tick these five, then **Update** and **Save**. If one is not in the
+   list, paste it under **Manually add scopes**:
+
+   ```
+   openid
+   https://www.googleapis.com/auth/userinfo.email
+   https://www.googleapis.com/auth/userinfo.profile
+   https://www.googleapis.com/auth/drive.file
+   https://www.googleapis.com/auth/drive.appdata
+   ```
+
+   Do not add any other Drive permission. The others would let UniNote see the rest of a student's Drive, and need a
+   security review before launch.
+
+**Step 5. Make the client for the website.** **Clients** > **Create client**.
+1. Application type: **Web application**. Name: `UniNote web`.
+2. Under **Authorized redirect URIs** (not "JavaScript origins") press **Add URI** and add both, exactly:
+
+   ```
+   https://uninote.cashroy.uk/api/auth/callback
+   http://localhost:8787/api/auth/callback
+   ```
+3. **Create**. Copy the **Client ID** and the **Client secret** to a password manager **now**: Google shows the secret
+   only this once. If you lose it, open the client and add a new secret.
+
+**Step 6. Make the client for the Mac and Windows app.** **Clients** > **Create client** > Application type:
+**Desktop app**. Name: `UniNote desktop`. **Create**, and copy its ID and secret as well. It needs no addresses.
+
+**Step 7. Put the values on this computer.** In the project folder:
+1. Copy `apps/worker/.dev.vars.example` to `apps/worker/.dev.vars`, and fill in the ID and secret from step 5.
+2. Make the key that encrypts the sign-in cookie, and put the whole line it prints, from `k1:` on, after `AUTH_KEYS=`:
+
+   ```
+   node -e "console.log('k1:' + crypto.randomBytes(32).toString('base64'))"
+   ```
+3. Copy `apps/desktop/.env.example` to `apps/desktop/.env`, and fill in the ID and secret from step 6.
+
+Git ignores both files. Never send them to anyone or paste them in a chat. The live website gets its own `AUTH_KEYS`
+at launch: do not reuse this one.
+
+**Step 8. Try it.** Changes at Google can take from five minutes to a few hours to work.
+1. `npm run dev:worker`, then open http://localhost:8787/app/ and go to Settings > **Sign in with Google**.
+2. Google warns that it has not verified the app. That is expected while testing: press **Continue**. Then leave the
+   two Google Drive boxes ticked.
+3. Settings should say **Up to date**. Add a file, and a `UniNote` folder should appear in your Google Drive.
+4. `npm run dev:desktop`, sign in with the same account, and your papers should appear there too.
+
+| If you see | Then |
+|---|---|
+| `redirect_uri_mismatch` | The address in step 5 is not exactly right, or has not taken effect yet |
+| `access_denied`, or "has not completed the verification process" | That account is not in the test users from step 4 |
+| "Sign-in is not set up in this version" | A value from step 7 is missing. Restart the command after changing a file |
+| "UniNote needs the Google Drive boxes ticked" | Sign in again and leave them ticked |
+| Sync says Google Drive is not working, straight after setup | Step 2 was missed, or has not taken effect yet |
+
+**While the app is in testing mode, every sign-in ends after seven days** and UniNote asks to sign in again. Nothing is
+lost. Publishing the app ends that. It is part of launch, and needs the live privacy page and domain.
+Google deletes clients that nobody has used for six months. It emails you a month before, and they can be brought back
+for 30 days after.
+
+## 2. Before milestone 11: Cloudflare
 `cashroy.uk` already uses Cloudflare name servers. Run `npx wrangler login`, then the launch session sets up the
 Worker, its secrets and the `uninote.cashroy.uk` domain after you say go.
 
-## After 5 January 2027: Moodle
+## 3. After 5 January 2027: Moodle
 Waikato's Moodle comes back online. Test Connect Moodle with your own login.
 
-## Later, optional
+## 4. Later, optional
 Apple Developer account, to remove the Mac install warning and allow automatic Mac updates.

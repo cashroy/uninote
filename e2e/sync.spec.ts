@@ -11,16 +11,13 @@ const LIVE = 'http://localhost:5184';
  * 409 because it already has it. The browser logs that as an error, though the app expects it.
  */
 const test = base.extend({
-  noErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => m.type() === 'error' && !m.text().includes('status of 409') && errors.push(m.text()));
-      await use();
-      within(errors).toEqual([]);
-    },
-    { auto: true },
-  ],
+  noErrors: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && !m.text().includes('status of 409') && errors.push(m.text()));
+    await use();
+    within(errors).toEqual([]);
+  },
 });
 
 // Playwright's WebKit on Windows takes seconds over each click once a second window is open, even a blank one.

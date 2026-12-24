@@ -10,9 +10,10 @@ Each folder in `apps/web/src/features` also has a README with its own contract.
 | `npm run dev` | The app at http://localhost:5173/app/. In the console, `uninoteDev.seed()` adds demo data and `uninoteDev.wipe()` clears it |
 | `npm run dev:desktop` | The same in Electron, with live reload |
 | `npm run dev:worker` | Builds everything, then the Worker at http://localhost:8787 |
+| `npm run dev:sync` | The app with sync, at http://localhost:5182/app/, against a pretend Google. Sign in as anyone. No setup or account needed |
 | `npm run check` | Types, lint, unit tests and builds, all at once. Must pass before a pull request |
 | `npm run e2e` | Browser tests: computer, phone, and Safari's engine. Needs `npm run build -w @uninote/web` and, once, `npx playwright install chromium webkit` |
-| `npm run e2e:desktop` | Proves the desktop app keeps its data across restarts |
+| `npm run e2e:desktop` | Proves the desktop app keeps its data across restarts, and that it can sign in and sync |
 
 The UI kit is at `/app/dev/ui`, in development only.
 
@@ -100,7 +101,9 @@ toast({ text: 'Note deleted', undo: () => db.notes.restore(id) });
 
 `useFiles().add(blob, name)` saves the contents once and returns the record. **A file's `id` is the SHA-256 of its
 contents**, so the same file added twice, or on two devices, is one record; `items.title` holds the name shown.
-`read(record)` gives a `Blob`, or undefined when the contents are not on this device. An `items` row puts the file in a paper.
+`read(record)` gives a `Blob`, or undefined when the contents are not on this device. `open(record)` also downloads it
+from Drive when it is only there: use it when the student opens a file, and `read` for work in the background. It
+throws when the download fails, and gives undefined when nobody has the contents. An `items` row puts the file in a paper.
 
 ### Change the data model
 
@@ -130,6 +133,29 @@ Every local write adds a line to this device's log, in the same transaction. Syn
   update, read other devices' data again from the start.
 - Keep `_s` and `_v` when storing snapshots. They are the stamps.
 
+### How it is kept in Drive
+
+`@uninote/sync` does all of this. Other code only needs `useAccount()` from `features/account`, and seldom that.
+
+- **Notes, tasks and grades** are in the hidden app folder: `log-<device>-<n>.json.gz` and `snapshot-<device>-<n>.json.gz`.
+  A file is written once and never changed, and only by the device in its name, so two devices can never overwrite each
+  other. After 20 logs a device writes a snapshot and then removes its own older files.
+- **Files** are in the visible `UniNote/<Paper>/Week N/` folder, one per file, found again by hash. Names come from
+  `items.title`, and folders from the paper and `items.week`. A file the student moved or renamed in Drive is left there.
+- A copied or restored device notices that files it did not write carry its name, and becomes a new device
+  (`db.log.changeDevice`). That is why `db.deviceId` can change while the app runs: do not keep a copy of it.
+- Sync only ever adds or merges. A missing file in Drive never means "delete this here": the device that has it sends
+  it again. Only a `deletedAt` stamp deletes.
+- `packages/sync/src/fake` is the pretend Google, for tests: `import { FakeGoogle } from '@uninote/sync/fake'`. It can
+  be slow, busy, full, cut off, and late to list new files. `SYNC_RUNS=500 npx vitest run packages/sync/test/random.test.ts`
+  runs more random devices than usual.
+
+### Libraries
+
+Each Google account has its own database on a device, so two people sharing a computer are never mixed. `uninote` is the
+first. `currentLibrary()` says which one to open, and changing it needs a reload. So never open the database by name:
+use `useDb()`. Anything kept outside the database, in `localStorage` for example, is shared by everyone on the device.
+
 ## UI kit
 
 Import from `@uninote/ui`. `/app/dev/ui` shows everything. Add a shared component there too.
@@ -151,7 +177,8 @@ Import from `@uninote/ui`. `/app/dev/ui` shows everything. Add a shared componen
   are blocked. Adding a host needs a reason in the pull request.
 - The offline copy covers `/app/`, with the last slash. The router's base must keep it.
 - Worker routes go in your folder's Hono app, already mounted at `/api/auth`, `/api/ai`, `/api/ics` and `/api/share`.
-  Add your bindings to `env.ts` as optional. Local secrets go in `apps/worker/.dev.vars`, which git ignores.
+  Add your bindings to `env.ts` as optional. `whoIsAsking(c)` and `sameSiteOnly(c)` from `src/auth` say which Google
+  account is asking and whether the request came from our own pages. Local secrets go in `apps/worker/.dev.vars`, which git ignores.
 - The desktop origin is `app://uninote`. **Never change it**, or existing libraries disappear.
 - The desktop app uses the folder `UniNote 2 Dev`, even when packaged, so v1's `UniNote` folder is never touched.
   Milestone 9 decides the final folder.
