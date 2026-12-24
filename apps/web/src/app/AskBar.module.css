@@ -15,6 +15,15 @@
 .option { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 6px 12px; border-radius: var(--r-md); cursor: pointer; }
 .option[aria-selected='true'] { background: var(--hover); }
 .lead { display: grid; place-items: center; width: 20px; color: var(--ink-2); }
-.title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.found { flex: 1; min-width: 0; display: grid; }
+.snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: var(--text-sm); }
+.snippet mark { background: none; color: var(--ink); font-weight: 700; }
+.title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .detail { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: var(--text-sm); }
 .none { padding: var(--s-3); color: var(--ink-2); }
+/* On a phone the place goes under the words, so that neither is squeezed. */
+@media (max-width: 759px) {
+  .option { flex-wrap: wrap; row-gap: 0; }
+  .option .found { flex-basis: calc(100% - 40px); }
+  .option .detail { max-width: none; margin-left: 32px; }
+}

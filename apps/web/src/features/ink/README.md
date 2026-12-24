@@ -7,7 +7,7 @@ Owner: milestone 12. Handwritten notes: the screens. The engine is `packages/ink
 - A handwritten note is an `items` record with `type: 'notebook'` and a `notebookId`, so it sits in a paper and week,
   and is renamed, moved, searched and deleted like any other item.
 - It opens at `/items/:itemId?page=N` through the `itemViews` slot in `app/feature.ts`. `beside` in the same slot is
-  the small version shown next to another note. Give typed notes a `beside` view and they can be shown there too.
+  the small version shown next to another note. Typed notes can be shown there too (`NoteBeside`).
 - `joins.ts` is where reading handwriting and making cards connect.
 - Everything here loads only when a handwritten note is opened or made.
 

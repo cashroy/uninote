@@ -285,3 +285,11 @@ describe('device-only storage', () => {
     expect(await db.log.since(0)).toEqual([]);
   });
 });
+
+it('writes several local entries at once, and an undefined value removes one', async () => {
+  const db = await device();
+  await db.local.setMany([['a', 'x', 1], ['a', 'y', 2]]);
+  expect(await db.local.getMany('a', ['x', 'missing', 'y'])).toEqual([1, undefined, 2]);
+  await db.local.setMany([['a', 'x', undefined], ['a', 'y', 3]]);
+  expect(await db.local.getMany('a', ['x', 'y'])).toEqual([undefined, 3]);
+});

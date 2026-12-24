@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type * as Ink from '../packages/ink/src/index';
-import { DEV, expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, seedDemo, test } from './helpers';
+import { DEV, expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, newHandwriting, seedDemo, test } from './helpers';
 
 /** The writing as it is in the database, read by the app's own code on the development server. */
 interface Uninote {
@@ -12,7 +12,7 @@ const line = (x1: number, y1: number, x2: number, y2: number, n = 12): Xy[] => A
 const ring = (cx: number, cy: number, r: number, n = 24): Xy[] => Array.from({ length: n + 1 }, (_, i) => [cx + r * Math.cos((i / n) * 6.3), cy + r * Math.sin((i / n) * 6.3)]);
 
 async function startWriting(page: Page, title = 'Recursion, by hand') {
-  await page.getByRole('main').getByRole('button', { name: 'Handwriting' }).first().click();
+  await newHandwriting(page);
   await page.getByLabel('Title').fill(title);
   await page.getByRole('button', { name: 'Start writing' }).click();
   await expect(page.getByRole('toolbar', { name: 'Writing tools' })).toBeVisible();
@@ -192,6 +192,32 @@ test('adds text and pages, shows thumbnails, and exports a PDF', async ({ page }
   expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
+test('a typed note beside the page keeps its own keys', async ({ page }) => {
+  await firstRun(page, ['COMPX101'], '6');
+  const paper = page.url();
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Add' }).getByRole('button', { name: /^Note/ }).click();
+  } else await page.getByRole('button', { name: 'New note' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Lecture 6 typed');
+  await page.waitForTimeout(1500);
+  await page.goto(paper);
+  await startWriting(page);
+  await draw(page, line(100, 200, 300, 230));
+  await more(page, 'Show something beside');
+  await page.getByRole('dialog').getByRole('button', { name: /Lecture 6 typed/ }).click();
+  const side = page.getByRole('complementary', { name: 'Beside this' });
+  const note = side.locator('[contenteditable="true"]').last();
+  await note.click();
+  await page.keyboard.type('the eraser, the lasso and a tape');
+  await expect(note).toContainText('the eraser, the lasso and a tape');
+  // None of those letters chose a tool, and undo took back typing and not ink.
+  await expect(page.getByRole('button', { name: 'Eraser' })).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.getByRole('button', { name: 'Undo' }).first()).toBeEnabled();
+  await expectAccessible(page);
+});
+
 test('settings move the toolbar and stay, and presenting shows one page', async ({ page }) => {
   await firstRun(page, ['COMPX101'], '6');
   await startWriting(page);
@@ -216,7 +242,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`writing screens pass accessibility checks in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await firstRun(page, ['COMPX101'], '6');
-    await page.getByRole('main').getByRole('button', { name: 'Handwriting' }).first().click();
+    await newHandwriting(page);
     await expectAccessible(page);
     await page.keyboard.press('Escape');
     await startWriting(page);

@@ -63,12 +63,13 @@ A year of 200 written lectures is about 80 MB of snapshot. Sync cuts snapshots i
 changed, so a finished chunk must stay exactly as it is. Only making room rewrites one, and only when it frees 4,000
 characters or more on that page.
 
-**Deleting frees nothing yet.** A deleted notebook is only marked as deleted, and so are its pages. All its ink stays in
-the database, the change log and every snapshot: for one written hour, 730 KB, 1.0 MB and 390 KB. A student who deletes
+**Deleting frees nothing yet.** Deleting a handwritten note marks its item and notebook as deleted, and emptying Recently
+deleted does no more. All its pages and ink stay in the database, the change log and every snapshot: for one written hour, 730 KB, 1.0 MB and 390 KB. A student who deletes
 50 written lectures still carries about 36 MB on each device and 20 MB in Drive. For whoever adds real purging
 (milestone 10):
 
-- Ink belongs to a page by `pageId`, and a page to a notebook by `notebookId`. Nothing marks the chunks themselves.
+- Ink belongs to a page by `pageId`, and a page to a notebook by `notebookId`. Nothing marks the pages or chunks
+  themselves, so start from items with `purgedAt`.
 - A device that was offline may still be writing on a deleted page, and `rescuePages` brings that page back. Purging is
   safe only once every device has seen the deletion and has nothing older left to send.
 - Keep the chunk's record and set its parts to `''`. Do not remove the fields: a late copy would fill them again.

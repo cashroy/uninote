@@ -3,6 +3,7 @@ import { type Database, newId, openDatabase } from '@uninote/core';
 import { loadDoc, PageSession } from '@uninote/ink';
 import { writePages } from '@uninote/ink/sample';
 import { expect, it } from 'vitest';
+import { deleteItems, moveItems } from '../src/features/papers/items';
 import { addPage, copyPage, createNotebook, listPages, movePage, removePage, turnPage } from '../src/features/ink/notebooks';
 
 const look = { template: 'grid', colour: 'cream', landscape: true } as const;
@@ -55,4 +56,21 @@ it('adds, moves, turns, copies and removes pages', async () => {
   await undo();
   expect(await ids()).toEqual([front, first!.id, copy, last, middle]);
   expect((await loadDoc(db, first!.id)).size).toBe(a.size);
+});
+
+it('moves, goes and comes back with its item, and its writing is untouched', async () => {
+  const { db, item, notebook, pages } = await make();
+  const [page] = await pages();
+  const s = await PageSession.open(db, page!.id);
+  s.doc.change(writePages({ words: 3 })[0]!);
+  await s.close();
+  const size = (await loadDoc(db, page!.id)).size;
+  const other = await db.papers.create({ name: 'STATS111', title: '', colour: 'red', order: 2, archivedAt: null } as never);
+  await moveItems(db, [item.id], { paperId: other.id });
+  expect((await db.notebooks.get(notebook.id))!.paperId).toBe(other.id);
+  const undo = await deleteItems(db, [item.id]);
+  expect(await db.notebooks.get(notebook.id)).toBeUndefined();
+  await undo();
+  expect((await db.notebooks.get(notebook.id))!.paperId).toBe(other.id);
+  expect((await loadDoc(db, page!.id)).size).toBe(size);
 });

@@ -1,6 +1,6 @@
 import { archivePaper, type Paper, unarchivePaper } from '@uninote/core';
 import {
-  Button, IconArchive, IconButton, IconCheck, IconDown, IconEdit, IconMore, IconPapers, ListRow, Menu, PaperDot, Sheet, useToast,
+  Button, IconArchive, IconButton, IconCheck, IconDown, IconEdit, IconMore, IconNote, IconPapers, ListRow, Menu, PaperDot, Sheet, useToast,
 } from '@uninote/ui';
 import { type TouchEvent, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router';
@@ -11,6 +11,8 @@ import { Loaded } from '../../app/lazy';
 import { Page } from '../../app/Page';
 import { paths } from '../../app/paths';
 import { useCurrentWeek, useDb, useLibrary, useLive, useWords } from '../../data';
+import { newNote } from '../notes/save';
+import { FileButton } from './FileButton';
 import { rememberPaper } from './last';
 import { PaperDialog } from './PaperDialog';
 import styles from './papers.module.css';
@@ -76,7 +78,11 @@ function OnePaper({ paper }: { paper: Paper }) {
       detail={detail || undefined}
       actions={
         <>
-          {ADD_ACTIONS.filter((a) => a.inPaper && a.load).map((a) => <Button key={a.id} icon={a.icon} onClick={() => setAdding(a)}>{a.label}</Button>)}
+          <span className={styles.adding}>
+            <Button icon={IconNote} onClick={() => void newNote(db, { paperId: paper.id, week: week ?? null }).then((id) => navigate(paths.item({ id })))}>New note</Button>
+            {ADD_ACTIONS.filter((a) => a.inPaper && a.load).map((a) => <Button key={a.id} icon={a.icon} onClick={() => setAdding(a)}>{a.label}</Button>)}
+            <FileButton paperId={paper.id} variant="primary" />
+          </span>
           {paper.archivedAt && <Button size="sm" onClick={() => void unarchivePaper(db, paper.id)}>Bring back</Button>}
           <Menu
             label={`${paper.name} options`}

@@ -7,9 +7,10 @@ import { useLive } from '../../data';
 import styles from './ink.module.css';
 import { PickItem } from './PickItem';
 
-const viewFor = (item: Item) => ITEM_VIEWS.find((v) => v.appliesTo(item))?.beside;
+const typed = () => import('./NoteBeside');
+const viewFor = (item: Item) => ITEM_VIEWS.find((v) => v.appliesTo(item))?.beside ?? (item.noteId ? typed : undefined);
 
-/** Another note next to this one. Any feature that gives its items a `beside` view can be shown. */
+/** Another note next to this one: typed, or anything whose feature gives it a `beside` view. */
 export function Beside({ item, shownId, onShow, onClose }: { item: Item; shownId: string | null; onShow: (id: string) => void; onClose: () => void }) {
   const [picking, setPicking] = useState(shownId === null);
   const shown = useLive(async (db) => (shownId ? ((await db.items.get(shownId)) ?? null) : null), [shownId]);
@@ -28,7 +29,7 @@ export function Beside({ item, shownId, onShow, onClose }: { item: Item; shownId
       </div>
       {picking && (
         <PickItem
-          title="Show beside this" paperId={item.paperId} skip={item.id} can={(i) => !!viewFor(i)} empty="No other handwriting here yet. Other kinds of notes cannot sit beside this one so far."
+          title="Show beside this" paperId={item.paperId} skip={item.id} can={(i) => !!viewFor(i)} empty="No other notes here yet. Files cannot sit beside handwriting so far."
           onPick={(i) => {
             onShow(i.id);
             setPicking(false);

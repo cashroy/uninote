@@ -33,5 +33,6 @@ export const ITEM_ACTIONS = FEATURES.flatMap((f) => f.itemActions ?? []).sort(by
 export const ITEM_VIEWS = FEATURES.flatMap((f) => f.itemViews ?? []);
 export const SETTINGS_SECTIONS = FEATURES.flatMap((f) => f.settings ?? []).sort(byOrder);
 export const ASK_PROVIDERS = FEATURES.flatMap((f) => (f.ask ? [f.ask] : []));
+export const PAGE_OVERLAYS = FEATURES.flatMap((f) => f.pageOverlays ?? []);
 export const BACKGROUND = FEATURES.flatMap((f) => (f.background ? [f.background] : []));
 export const HEADER_STATUS = FEATURES.flatMap((f) => (f.headerStatus ? [f.headerStatus] : []));

@@ -43,6 +43,8 @@ export interface Paper extends RecordBase {
   position: number;
   termId: string | null;
   archivedAt: Millis | null;
+  /** Set when "Recently deleted" was emptied, on a paper already deleted. */
+  purgedAt: Millis | null;
 }
 
 export interface Break {
@@ -82,6 +84,8 @@ export interface Item extends RecordBase {
   /** Set when `type` is `notebook`. */
   notebookId: string | null;
   url: string | null;
+  /** Set when "Recently deleted" was emptied, on something already deleted. It can no longer be restored. */
+  purgedAt: Millis | null;
 }
 
 export interface Note extends RecordBase {
@@ -364,7 +368,7 @@ const table =
 export const TABLES = {
   papers: table<'papers'>()({
     indexes: ['termId'],
-    defaults: { title: '', colour: 'blue' as PaperColour, position: 0, termId: null, archivedAt: null },
+    defaults: { title: '', colour: 'blue' as PaperColour, position: 0, termId: null, archivedAt: null, purgedAt: null },
   }),
   terms: table<'terms'>()({
     indexes: [],
@@ -374,6 +378,7 @@ export const TABLES = {
     indexes: ['paperId', 'fileId', 'noteId', 'recordingId'],
     defaults: {
       kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, notebookId: null, url: null,
+      purgedAt: null,
     },
   }),
   notes: table<'notes'>()({

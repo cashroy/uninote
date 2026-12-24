@@ -1,0 +1,34 @@
+.writing { width: 100%; max-width: 760px; margin: 0 auto; padding: var(--s-5) var(--s-5) 30vh; }
+.writing.compact { padding: var(--s-4) var(--s-4) 20vh; }
+.title {
+  display: block; width: 100%; margin-bottom: var(--s-2); padding: 0; border: 0; background: none; outline: none; resize: none; overflow: hidden;
+  font-size: var(--title); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15;
+}
+.title::placeholder { color: var(--ink-2); opacity: 0.7; }
+.compact .title { font-size: 22px; }
+@media (pointer: coarse) { .compact .title { min-height: 44px; padding: 9px 0; } }
+.failed { margin-bottom: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--soft); }
+.conflict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); max-width: 712px; margin: var(--s-4) auto 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--soft); }
+.conflict.compact { margin: var(--s-3) var(--s-4) 0; }
+.conflict p { flex: 1 1 220px; }
+.conflict button { background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
+
+.versions { container-type: inline-size; max-width: 1240px; margin: 0 auto; padding: var(--s-4) var(--s-5) 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); }
+.pair > section { min-width: 0; }
+.pair header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); padding-bottom: var(--s-2); border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.pair header h2 { color: var(--ink); }
+.pair section > div { padding-left: 14px; }
+.which { display: none; margin-bottom: var(--s-4); }
+.choices { position: sticky; bottom: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-5); padding: var(--s-4) 0 calc(var(--s-4) + var(--safe-bottom)); background: var(--canvas); border-top: 1px solid var(--line); }
+@container (max-width: 700px) {
+  .which { display: block; }
+  .pair { grid-template-columns: 1fr; }
+  .pair > section:not([data-shown]) { display: none; }
+}
+@media (max-width: 759px) {
+  .writing { padding: var(--s-4) calc(var(--s-4) + var(--safe-right)) 40vh calc(var(--s-4) + var(--safe-left)); }
+  .conflict { margin: var(--s-3) var(--s-4) 0; }
+  .versions { padding-inline: var(--s-4); }
+}
+.pick { min-height: 160px; margin: var(--s-2) calc(-1 * var(--s-3)) 0; }

@@ -15,6 +15,15 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   note: 'Note',
   other: 'File',
 };
+/** Types a student can give a file, in the order they are offered. */
+export const FILE_KINDS = (Object.keys(KIND_LABELS) as ItemKind[]).filter((k) => k !== 'note');
+export const KIND_OPTIONS = FILE_KINDS.map((value) => ({ value, label: KIND_LABELS[value] }));
+
+export const ANY_WEEK = 'Any week';
+export const weekLabel = (week: number | null) => (week === null ? ANY_WEEK : `Week ${week}`);
+/** `Week 6 slides`, or `Outline` when it belongs to no week. */
+export const placeLabel = (item: Pick<Item, 'type' | 'kind' | 'week'>) =>
+  item.week === null ? itemLabel(item) : `${weekLabel(item.week)} ${itemLabel(item).toLowerCase()}`;
 
 const KIND_ICONS: Partial<Record<ItemKind, Icon>> = {
   slides: IconSlides, lab: IconLab, reading: IconReading, assignment: IconTask, note: IconNote,

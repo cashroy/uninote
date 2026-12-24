@@ -100,6 +100,7 @@ export default function AllPapers() {
           </ul>
         </section>
       )}
+      <Link to={paths.deleted} className={styles.deletedLink}><IconDelete />Recently deleted</Link>
       <PaperDialog open={adding} onClose={() => setAdding(false)} />
       <PaperDialog open={!!editing} {...(editing ? { paper: editing } : {})} onClose={() => setEditing(null)} />
     </Page>

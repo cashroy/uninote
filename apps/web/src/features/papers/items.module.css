@@ -1,0 +1,33 @@
+.list { display: grid; }
+.row { position: relative; border-radius: var(--r-md); scroll-margin: 120px; }
+.row > :global(.u-row) { transition: padding var(--fast) var(--ease); }
+.selected { background: var(--accent-tint); }
+
+/* The box sits where the icon is: on hover with a mouse, and always while choosing. */
+.check { position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; display: grid; place-items: center; width: 44px; opacity: 0; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.picking .check, .check:focus-within { opacity: 1; }
+.picking :global(.u-row__lead), .check:focus-within + :global(.u-row) :global(.u-row__lead) { visibility: hidden; }
+@media (hover: hover) {
+  .row:hover .check { opacity: 1; }
+  .row:hover :global(.u-row__lead) { visibility: hidden; }
+}
+@media (hover: none) { .row:not(.picking) .check { pointer-events: none; } }
+
+.bar {
+  position: sticky; top: calc(64px + var(--safe-top)); z-index: 8; display: flex; align-items: center; gap: var(--s-1); min-height: 48px; margin: 0 calc(-1 * var(--s-3)) var(--s-3);
+  padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--raised);
+}
+.gap { flex: 1; }
+
+.strip {
+  position: sticky; top: calc(56px + var(--safe-top)); z-index: 9; display: grid; gap: var(--s-2); margin: 0 calc(-1 * var(--s-3)) var(--s-3); padding: var(--s-3) 0;
+  background: var(--canvas); border-bottom: 1px solid var(--line); animation: appear var(--fast) var(--ease);
+}
+.strip > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.strip span { padding: 8px 12px; border: 1px dashed var(--control-line); border-radius: var(--r-full); font-size: var(--text-sm); font-weight: 600; }
+.strip span[data-over], .target[data-over] { border-color: var(--accent-text); background: var(--accent-tint); }
+.target { border-radius: var(--r-md); }
+.target[data-over] { box-shadow: 0 0 0 2px var(--accent-text); }
+:global([data-item-over]) { box-shadow: 0 0 0 2px var(--accent-text); }
+@keyframes appear { from { opacity: 0; } }

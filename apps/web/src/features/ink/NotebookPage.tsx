@@ -31,6 +31,9 @@ import { useNotebook } from './useNotebook';
 import { WritingSettings } from './WritingSettings';
 import { ZoomBox, ZoomMark, type ZoomSpot } from './ZoomBox';
 
+/** Where keys and pasting belong to what is being typed. `data-typed` is a typed note beside the page. */
+const TYPING = 'input, textarea, select, [contenteditable="true"], [data-typed]';
+
 export default function NotebookPage({ item }: { item: Item }) {
   const found = useNotebook(item);
   const stored = useStoredPrefs();
@@ -183,7 +186,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   // Paste and drop, as well as the buttons.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if ((e.target as Element | null)?.closest?.('input, textarea') || document.querySelector('dialog[open]')) return;
+      if ((e.target as Element | null)?.closest?.(TYPING) || document.querySelector('dialog[open]')) return;
       const image = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
       e.preventDefault();
       if (image) void place(image);
@@ -217,7 +220,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     const board = store.board;
     if (!board || presenting || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open], [role=menu]')) return;
     const target = e.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select')) return;
+    if (target?.closest(TYPING)) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const run = (work: () => void) => {
