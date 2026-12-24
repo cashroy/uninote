@@ -1,5 +1,5 @@
 .when { margin-bottom: var(--s-3); color: var(--ink-2); }
-.week { --hour: 60px; --gutter: 60px; display: grid; grid-template-columns: var(--gutter) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto auto; }
+.week { --hour: 68px; --gutter: 60px; display: grid; grid-template-columns: var(--gutter) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto auto; }
 .hours { grid-column: 1; grid-row: 3; }
 .hours span { display: block; height: var(--hour); padding-right: var(--s-2); color: var(--ink-2); font-size: var(--text-sm); text-align: right; transform: translateY(-9px); white-space: nowrap; }
 .hours span:first-child { visibility: hidden; }
@@ -23,8 +23,8 @@
   background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--hour);
 }
 .grid > li { position: absolute; top: calc(var(--at) / 60 * var(--hour)); left: calc(100% / var(--of, 1) * var(--lane, 0)); width: calc(100% / var(--of, 1)); height: calc(var(--long) / 60 * var(--hour)); padding: 1px 3px; }
-.grid button { display: block; width: 100%; height: 100%; padding: 5px 8px; overflow: hidden; border-radius: var(--r-sm); border: 1px solid var(--line); border-left: 4px solid var(--dot); background: var(--soft); text-align: left; font-size: var(--text-sm); line-height: 1.25; }
-.grid button > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 3px 8px; overflow: hidden; border-radius: var(--r-sm); border: 1px solid var(--line); border-left: 4px solid var(--dot); background: var(--soft); text-align: left; font-size: var(--text-sm); line-height: 1.25; }
+.grid button > * { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid button span { color: var(--ink-2); font-size: 12px; }
 .grid > li.now { z-index: 2; height: 0; width: 100%; left: 0; padding: 0; border-top: 2px solid var(--ink); pointer-events: none; }
 .now::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
@@ -33,7 +33,7 @@
 .hint button { background: var(--raised); }
 .weekend { margin-top: var(--s-3); }
 @media (hover: hover) { .due button:hover, .grid button:hover { background: var(--press); } }
-@media (pointer: coarse) { .due button { min-height: 44px; } .week { --hour: 64px; } .grid button { min-height: 44px; } }
+@media (pointer: coarse) { .due button { min-height: 44px; } .grid button { min-height: 44px; } }
 
 /* A phone has no room for five columns, so the same days go under each other. */
 @media (max-width: 759px) {
@@ -49,7 +49,7 @@
   .name { display: inline; }
   .grid { display: grid; gap: 4px; height: auto; border: 0; background: none; }
   .grid > li { position: static; width: auto; height: auto; padding: 0; }
-  .grid button { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); height: auto; padding: 10px 12px; border-radius: var(--r-md); font-size: var(--text); }
+  .grid button { flex-flow: row wrap; gap: 0 var(--s-2); height: auto; padding: 10px 12px; border-radius: var(--r-md); font-size: var(--text); }
   .grid button span { font-size: var(--text-sm); align-self: center; }
   .grid button strong { flex: 1 0 100%; }
   .nothing { display: block; color: var(--ink-2); }

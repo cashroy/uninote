@@ -1,6 +1,6 @@
 import { addDays, type DateString, daysBetween, startOfWeek, weekday } from '@uninote/core';
 import { cx, PaperDot } from '@uninote/ui';
-import { type KeyboardEvent, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useRef } from 'react';
 import { useLibrary } from '../../data';
 import { showSpan, type usePlanClock } from './clock';
 import { className } from './ClassDialog';
@@ -22,6 +22,12 @@ export function MonthView({ plan, clock, date, onPick }: { plan: Plan; clock: Re
   const days = daysOf(Array.from({ length: count }, (_, i) => addDays(first, i)), plan, terms, term);
   const picked = days.find((d) => d.date === date)!;
 
+  // Focus follows the arrow keys once the new day is on the screen, which may be in another month.
+  const byKey = useRef(false);
+  useEffect(() => {
+    if (byKey.current) grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    byKey.current = false;
+  }, [date]);
   const onKeyDown = (e: KeyboardEvent) => {
     const to = {
       ArrowLeft: addDays(date, -1), ArrowRight: addDays(date, 1), ArrowUp: addDays(date, -7), ArrowDown: addDays(date, 7),
@@ -29,8 +35,8 @@ export function MonthView({ plan, clock, date, onPick }: { plan: Plan; clock: Re
     }[e.key];
     if (!to) return;
     e.preventDefault();
+    byKey.current = true;
     onPick(to);
-    requestAnimationFrame(() => requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>('[aria-current=date], [tabindex="0"]')?.focus()));
   };
   return (
     <>
@@ -43,16 +49,15 @@ export function MonthView({ plan, clock, date, onPick }: { plan: Plan; clock: Re
             ...d.tasks.map((t) => ({ id: t.id, title: t.title, colour: plan.paperOf(t.paperId)?.colour, done: !!t.doneAt })),
             ...d.coming.map((t) => ({ id: `${t.id}+`, title: t.title, colour: plan.paperOf(t.paperId)?.colour, done: false })),
           ];
-          const open = entries.filter((e) => !e.done).length;
           return (
             <button
               key={d.date} type="button" tabIndex={d.date === date ? 0 : -1} aria-pressed={d.date === date}
-              aria-label={`${dayName(weekday(d.date))} ${clock.date(d.date)}${d.date === clock.today ? ', today' : ''}${open ? `, ${open} due or on` : ''}`}
               className={cx(d.date.slice(0, 7) !== date.slice(0, 7) && styles.outside, d.date === clock.today && styles.today)} onClick={() => onPick(d.date)}
             >
-              <span className={styles.number}>{Number(d.date.slice(8))}</span>
+              <span className={styles.number} aria-hidden>{Number(d.date.slice(8))}</span>
+              <span className="u-hidden">{dayName(weekday(d.date))} {clock.date(d.date)}{d.date === clock.today && ', today'}{entries.length > 0 && ': '}</span>
               {entries.slice(0, SHOWN).map((e) => (
-                <span key={e.id} className={cx(styles.entry, e.done && styles.done)}><PaperDot colour={e.colour ?? 'slate'} /><span>{e.title}</span></span>
+                <span key={e.id} className={cx(styles.entry, e.done && styles.done)}><PaperDot colour={e.colour ?? 'slate'} /><span>{e.title}{e.done && <span className="u-hidden"> done</span>}</span>{' '}</span>
               ))}
               {entries.length > SHOWN && <span className={styles.rest}>{entries.length - SHOWN} more</span>}
             </button>

@@ -86,10 +86,12 @@ export default function GradesTab() {
           Add each test, assignment and exam with its weight. Then you can see what you need on the rest.
         </EmptyState>
       )}
-      <div className={styles.tools}>
-        {works.length > 0 && <Button icon={IconAdd} onClick={() => setOpen({ kind: 'work' })}>Add an assessment</Button>}
-        <Button variant="quiet" onClick={() => setOpen({ kind: 'scale' })}>{scale.length ? 'Edit letter grades' : 'Use letter grades'}</Button>
-      </div>
+      {works.length > 0 && (
+        <div className={styles.tools}>
+          <Button icon={IconAdd} onClick={() => setOpen({ kind: 'work' })}>Add an assessment</Button>
+          <Button variant="quiet" onClick={() => setOpen({ kind: 'scale' })}>{scale.length ? 'Edit letter grades' : 'Use letter grades'}</Button>
+        </div>
+      )}
       {loose.length > 0 && (
         <section className={styles.section}>
           <h2>In your plan, with no weight</h2>

@@ -66,9 +66,23 @@ export async function seedDemo(db: Database, today = localDate()): Promise<boole
       }
     }
     const [compx, stats, maths] = ids as [string, string, string];
-    await tx.tasks.create({ paperId: compx, kind: 'assignment', title: 'Lab 5', dueDate: addDays(today, 1), dueTime: '17:00', week: 6 });
-    await tx.tasks.create({ paperId: stats, kind: 'test', title: 'Test 1', dueDate: addDays(today, 9), week: 7 });
+    const lab = await tx.tasks.create({ paperId: compx, kind: 'assignment', title: 'Lab 5', dueDate: addDays(today, 1), dueTime: '17:00', week: 6 });
+    const test = await tx.tasks.create({ paperId: stats, kind: 'test', title: 'Test 1', dueDate: addDays(today, 9), week: 7 });
     await tx.tasks.create({ paperId: maths, kind: 'todo', title: 'Redo tutorial 4, question 3' });
+
+    const slots = [
+      [compx, 'lecture', 1, '09:00', '09:50', 'Hall A'], [compx, 'lecture', 3, '09:00', '09:50', 'Hall A'], [compx, 'lab', 4, '13:00', '15:00', 'Lab 2'],
+      [stats, 'lecture', 1, '11:00', '11:50', 'Hall B'], [stats, 'lecture', 4, '11:00', '11:50', 'Hall B'], [stats, 'tutorial', 5, '10:00', '10:50', 'Room 12'],
+      [maths, 'lecture', 2, '14:00', '14:50', 'Hall A'], [maths, 'lecture', 4, '14:00', '14:50', 'Hall A'],
+    ] as const;
+    for (const [paperId, kind, weekday, startTime, endTime, location] of slots) {
+      await tx.classes.create({ paperId, termId: term.id, kind, weekday, startTime, endTime, location });
+    }
+    const marks = [
+      [compx, 'Labs 1 to 4', 10, 34, 40, null], [compx, 'Test 1', 20, 31, 40, null], [compx, 'Lab 5', 5, null, 10, lab.id], [compx, 'Project', 25, null, 100, null],
+      [compx, 'Exam', 40, null, 100, null], [stats, 'Test 1', 20, null, 40, test.id],
+    ] as const;
+    for (const [paperId, title, weight, score, outOf, taskId] of marks) await tx.assessments.create({ paperId, title, weight, score, outOf, taskId });
     await tx.settings.put('welcomed', { value: true });
     return true;
   });

@@ -92,9 +92,8 @@ export function WeekView({ plan, clock, date, onAddClass, onPickDay }: {
                     <li key={b.key} style={{ '--at': b.start - first * 60, '--long': b.end - b.start, '--lane': b.lane, '--of': b.of, '--dot': `var(--paper-${paper?.colour ?? 'slate'})` } as CSSProperties}>
                       <button type="button" onClick={() => setOpen('slot' in b ? { slot: b.slot } : { event: b.event })}>
                         <strong>{paper ? paper.name : name}</strong>
-                        {paper && <span>{name}</span>}
+                        {(paper || of.location) && <span>{[paper && name, of.location].filter(Boolean).join(', ')}</span>}
                         <span>{'slot' in b ? showSpan(b.slot.startTime, b.slot.endTime) : showSpan(b.event.startTime!, b.event.endTime)}</span>
-                        {of.location && <span>{of.location}</span>}
                       </button>
                     </li>
                   );

@@ -8,7 +8,20 @@ import styles from './settings.module.css';
 export default function SettingsPage() {
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    const section = hash && document.getElementById(hash.slice(1));
+    if (!section) return;
+    // The sections above fill in one by one and push this one down, so hold on to it until they have, or until a touch.
+    const observer = new ResizeObserver(() => section.scrollIntoView());
+    observer.observe(section.parentElement!);
+    const stop = () => observer.disconnect();
+    const timer = setTimeout(stop, 2000);
+    const touches = ['pointerdown', 'wheel', 'keydown'] as const;
+    for (const t of touches) addEventListener(t, stop, { once: true, passive: true });
+    return () => {
+      stop();
+      clearTimeout(timer);
+      for (const t of touches) removeEventListener(t, stop);
+    };
   }, [hash]);
   return (
     <Page narrow title="Settings">

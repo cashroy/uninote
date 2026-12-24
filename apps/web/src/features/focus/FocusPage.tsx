@@ -121,7 +121,7 @@ function Running({ plan }: { plan: Plan }) {
   const isBreak = timer.kind === 'break';
   return (
     <section className={styles.running} aria-label={isBreak ? 'Break' : 'Focus session'}>
-      <p className={styles.what}>{isBreak ? 'Break' : (task?.title ?? paper?.name ?? 'Focus')}</p>
+      {(isBreak || task || paper) && <p className={styles.what}>{isBreak ? 'Break' : (task?.title ?? paper?.name)}</p>}
       <div role="timer" className={styles.face}>{clockFace(left(timer, now))}</div>
       <Progress hideLabel label={isBreak ? 'Break' : 'Session'} value={elapsed(timer, now) / (timer.minutes * 60_000)} />
       <p className={styles.quiet} role="status">{timer.pausedAt ? 'Paused' : `Ends at ${showTime(zonedParts(endsAt(timer), zone).time)}`}</p>

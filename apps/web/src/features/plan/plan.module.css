@@ -21,7 +21,7 @@
 .moves h2 { margin: 0 var(--s-2); }
 
 .group { margin: 0 calc(-1 * var(--s-3)) var(--s-5); }
-.group h2 { display: flex; align-items: baseline; gap: var(--s-2); padding: 0 var(--s-3) var(--s-1); font-size: var(--text-lg); }
+.group > h2 { display: flex; align-items: baseline; gap: var(--s-2); padding: 0 var(--s-3) var(--s-1); font-size: var(--text-lg); }
 .count { color: var(--ink-2); font-size: var(--text-sm); font-weight: 400; }
 .fold { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; margin-left: -4px; font-weight: 700; }
 .fold > :global(.lucide) { width: 18px; height: 18px; color: var(--ink-2); transition: rotate var(--fast) var(--ease); }
