@@ -79,6 +79,8 @@ function SignedIn() {
   const [open, setOpen] = useState<'sign-out' | 'erase' | null>(null);
   const last = sync.status === 'off' ? null : sync.lastSyncedAt;
   const trouble = troubleWith(sync);
+  // Before the first sync there is nothing to be up to date with.
+  const syncing = sync.status === 'syncing' || (sync.status === 'idle' && !last);
   const idle = sync.status === 'idle';
 
   useEffect(() => {
@@ -129,7 +131,7 @@ function SignedIn() {
         <div>
           <dt>Sync</dt>
           <dd><span role="status">
-            {sync.status === 'syncing' ? 'Syncing'
+            {syncing ? 'Syncing'
               : sync.status === 'offline' ? (sync.waiting ? 'Offline. Changes are waiting' : 'Offline')
               : trouble ? (sync.status === 'error' && sync.waiting ? 'Changes are waiting' : 'Stopped')
               : sync.status === 'idle' && sync.waiting ? 'Changes are waiting' : 'Up to date'}
@@ -148,7 +150,7 @@ function SignedIn() {
 
       {trouble?.fix !== 'retry' && trouble?.fix !== 'resume' && (
         <div className={styles.actions}>
-          <Button disabled={sync.status === 'syncing' || !!trouble} onClick={() => void service.syncNow()}>Sync now</Button>
+          <Button disabled={syncing || !!trouble} onClick={() => void service.syncNow()}>Sync now</Button>
         </div>
       )}
 
