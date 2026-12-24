@@ -95,10 +95,10 @@ export async function writeSaves(tx: Writer, pageId: string, saves: readonly Sav
   }
 }
 
-export async function tidyPage(db: Database, pageId: string, doc: PageDoc): Promise<number> {
+export async function tidyPage(db: Database, pageId: string, doc: PageDoc, from = TIDY_FROM): Promise<number> {
   const work = tidyParts((await db.inkChunks.list({ where: { pageId } })) as ChunkData[], (id) => doc.isGone(id));
   const saved = work.reduce((sum, w) => sum + w.saved, 0);
-  if (saved < TIDY_FROM) return 0;
+  if (saved < from) return 0;
   await db.write(async (tx) => {
     for (const { chunk, parts } of work) await tx.inkChunks.update(chunk, parts as Patch<'inkChunks'>);
   });

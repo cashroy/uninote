@@ -57,7 +57,7 @@ function Form({ paperId, onClose, start, onUsed }: AddActionProps & { start: Pre
       footer={<><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" disabled={busy}>Start writing</Button></>}
     >
       <div className={styles.form}>
-        <p className={styles.beta}><strong>Beta.</strong> This has not been tried on enough iPads yet. Your writing is saved as you go.</p>
+        <p className={styles.beta}><strong>Beta.</strong> This has not been tried on a real iPad yet. Your writing is saved as you go.</p>
         <TextField label="Title" placeholder="Handwriting" value={title} onChange={(e) => setTitle(e.target.value)} error={error} maxLength={120} autoComplete="off" />
         <div className={styles.pair}>
           <Select label={One} value={paper} onChange={setPaper} options={papers.map((p) => ({ value: p.id, label: p.name }))} />

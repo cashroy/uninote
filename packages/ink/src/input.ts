@@ -89,7 +89,9 @@ export function reading(e: PointerLike): Reading {
 export function between(e: PointerLike, after: number): Reading[] {
   const inner = e.getCoalescedEvents?.() ?? [];
   const list = inner.length ? inner : [e];
-  const readings = list.map((c) => reading({ ...pick(c), pointerType: e.pointerType })).map((r, i) => [r, i] as const);
+  // Points from when the pencil was only hovering are not ink.
+  const touching = list.filter((c) => e.pointerType !== 'pen' || !(e.buttons & 1) || (c.buttons & 1) === 1 || c.pressure > 0);
+  const readings = touching.map((c) => reading({ ...pick(c), pointerType: e.pointerType })).map((r, i) => [r, i] as const);
   readings.sort(([a, i], [b, k]) => a.time - b.time || i - k);
   const out = readings.map(([r]) => r).filter((r) => r.time >= after);
   const last = out.at(-1);
@@ -157,9 +159,12 @@ export class Input {
   }
 
   private start(e: PointerLike, by: 'pen' | 'mouse' | 'touch') {
-    const at = reading(e);
-    this.drawing = { id: e.pointerId, by, last: at.time };
+    // A stroke that starts with a move brings the points on the way to it as well.
+    const [at, ...rest] = e.type === 'pointermove' ? between(e, e.pointerId === this.penUpId ? this.penUpAt : -Infinity) : [reading(e)];
+    if (!at) return;
+    this.drawing = { id: e.pointerId, by, last: (rest.at(-1) ?? at).time };
     this.to.down(at, { eraser: by === 'pen' && (e.button === 5 || (e.buttons & 32) > 0), by });
+    if (rest.length) this.to.move(rest, []);
   }
 
   private fingersArePalm(now: number) {
@@ -185,7 +190,8 @@ export class Input {
     }
     if (e.pointerType === 'pen' && e.buttons & 1) {
       // The start of this stroke never arrived. Better a stroke short of its first point than none.
-      if (e.pointerId !== this.penUpId || e.timeStamp - this.penUpAt > STRAY) this.down(e);
+      if (e.pointerId === this.penUpId && e.timeStamp - this.penUpAt <= STRAY) return;
+      this.down(e);
       return;
     }
     const f = this.fingers.get(e.pointerId);
@@ -325,13 +331,14 @@ export function listen(el: HTMLElement, input: Input): () => void {
 /**
  * Scribble can take quick strokes before the page hears of them. Developers found on real iPads that
  * cancelling the pencil's touches, before anything else sees them, brings the strokes back. Pointer
- * events still arrive. Fingers are left alone.
+ * events still arrive. Fingers are left alone, and so are text boxes, where Scribble is welcome.
  */
 export function stopScribble(el: HTMLElement, signal: AbortSignal) {
   for (const type of ['touchstart', 'touchmove'] as const) {
     el.addEventListener(type, (e) => {
       const pencil = [...e.changedTouches].some((t) => (t as Touch & { touchType?: string }).touchType === 'stylus');
-      if (pencil && e.cancelable) e.preventDefault();
+      const typing = (e.target as Element | null)?.closest?.('input, textarea, [contenteditable]');
+      if (pencil && !typing && e.cancelable) e.preventDefault();
     }, { signal, passive: false, capture: true });
   }
 }

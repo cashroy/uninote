@@ -74,6 +74,8 @@ test('writes with a pencil, undoes, and keeps the page after a reload and offlin
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).length))).reduce((a, b) => a + b, 0))).toBeGreaterThan(30);
   await page.reload();
+  // Reloading again halfway would cut off files still loading, which counts as an error.
+  await expect.poll(() => dark(page, wrote)).toBeGreaterThan(100);
   await context.setOffline(true);
   await page.reload();
   await expect.poll(() => dark(page, wrote)).toBeGreaterThan(100);
@@ -110,6 +112,32 @@ test('a resting palm and a cancelled finger leave no mark, and a cancelled penci
   }, across(page));
   await expect.poll(() => dark(page, { ...wrote, y: 300, height: 90 })).toBeGreaterThan(before + 50);
   expect(await dark(page, { x: 230, y: 440, width: 80, height: 80 })).toBe(0);
+});
+
+test('keeps the pencil from Scribble on the page, and leaves fingers and typing alone', async ({ page }) => {
+  await firstRun(page, ['COMPX101'], '6');
+  await startWriting(page);
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await draw(page, [[120, 260], [120, 260]]);
+  await expect(page.locator('[data-surface] textarea')).toBeFocused();
+  // Only Safari on an iPad sends these by itself, so this checks our answer to them and not Safari's.
+  const stopped = await page.evaluate(() => {
+    const canvas = document.querySelector('[data-surface] canvas')!;
+    const send = (target: Element, name: string, touchType: string) => {
+      const e = Object.assign(new Event(name, { bubbles: true, cancelable: true, composed: true }), { changedTouches: [{ touchType }] });
+      target.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    return {
+      pencil: ['touchstart', 'touchmove'].map((name) => send(canvas, name, 'stylus')),
+      finger: ['touchstart', 'touchmove'].map((name) => send(canvas, name, 'direct')),
+      typing: ['touchstart', 'touchmove'].map((name) => send(document.querySelector('[data-surface] textarea')!, name, 'stylus')),
+      // Double-tap zoom, the magnifier and text selection.
+      style: getComputedStyle(canvas.parentElement!).touchAction,
+      select: getComputedStyle(canvas.parentElement!).getPropertyValue('-webkit-user-select') || getComputedStyle(canvas.parentElement!).userSelect,
+    };
+  });
+  expect(stopped).toEqual({ pencil: [true, true], finger: [false, false], typing: [false, false], style: 'none', select: 'none' });
 });
 
 test('picks up writing, recolours, copies and deletes it with buttons', async ({ page }) => {

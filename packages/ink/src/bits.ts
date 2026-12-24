@@ -58,8 +58,9 @@ export class Reader {
   constructor(bytes: Uint8Array) {
     this.bytes = bytes;
   }
+  /** Nothing left but the unused end of the last byte. */
   get ended() {
-    return this.at >= this.bytes.length;
+    return this.at + (this.bit ? 1 : 0) >= this.bytes.length;
   }
   byte(): number {
     this.align();

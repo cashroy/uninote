@@ -34,7 +34,7 @@ export interface Part {
   remove: ElementId[];
 }
 export interface Unpacked extends Part {
-  /** Entries this version of the app does not understand. They are left as they are. */
+  /** Entries this version of the app does not fully understand. The part they are in must be left as it is. */
   unknown: number;
 }
 
@@ -126,10 +126,13 @@ function writeStroke(w: Writer, s: Stroke, state: State) {
   state.y = steps[(n - 1) * FIELDS + 1]!;
 }
 
-function readStroke(r: Reader, state: State): Pick<Stroke, 'style' | 'shape' | 'points'> {
+function readStroke(r: Reader, state: State, known: (ok: boolean) => void): Pick<Stroke, 'style' | 'shape' | 'points'> {
   const flags = r.byte();
+  known((flags & 127) < SHAPES.length);
   if (!(flags & 128)) {
-    const tool = TOOLS[r.byte()] ?? 'pen';
+    const pen = r.byte();
+    known(pen < TOOLS.length);
+    const tool = TOOLS[pen] ?? 'pen';
     state.style = { tool, colour: readColour(r), width: r.varint() / WIDTH };
   }
   const n = r.varint();
@@ -250,6 +253,9 @@ export function unpackPart(data: string, chunk: string, startedAt: number): Unpa
   const all = new Reader(fromBase64(data));
   if (all.byte() !== VERSION) throw new NewerInkError();
   const state = start(startedAt);
+  // Something added to the end of an entry, or a tool or shape we do not have, can be shown nearly
+  // right but not written back.
+  const known = (ok: boolean) => void (out.unknown += ok ? 0 : 1);
   while (!all.ended) {
     const kind = all.byte();
     const r = new Reader(all.raw(all.varint()));
@@ -268,13 +274,15 @@ export function unpackPart(data: string, chunk: string, startedAt: number): Unpa
     }
     state.n += r.signed() + 1;
     state.at += r.signed();
-    const base = { id: makeId(chunk, state.n), at: state.at * MOMENT, layer: (r.byte() & 1) as Layer };
+    const layer = r.byte();
+    const base = { id: makeId(chunk, state.n), at: state.at * MOMENT, layer: (layer & 1) as Layer };
     const spot = () => r.signed() / GRID;
-    if (kind === STROKE) out.add.push({ ...base, kind: 'stroke', ...readStroke(r, state) });
+    if (kind === STROKE) out.add.push({ ...base, kind: 'stroke', ...readStroke(r, state, known) });
     else if (kind === TAPE) out.add.push({ ...base, kind: 'tape', colour: readColour(r), x1: spot(), y1: spot(), x2: spot(), y2: spot(), width: spot() });
     else if (kind === TEXT) out.add.push({ ...base, kind: 'text', colour: readColour(r), x: spot(), y: spot(), width: spot(), size: spot(), text: readText(r) });
     else if (kind === PICTURE) out.add.push({ ...base, kind: 'image', x: spot(), y: spot(), width: spot(), height: spot(), file: readText(r) });
     else out.add.push({ ...base, kind: 'link', x: spot(), y: spot(), width: spot(), to: readText(r), label: readText(r) });
+    known(r.ended && layer < 2);
   }
   return out;
 }

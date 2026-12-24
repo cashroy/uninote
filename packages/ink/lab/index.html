@@ -69,6 +69,7 @@ const HOW = [
 ];
 const STEPS = [
   ['write', 'Write a line or two with the Pencil. Then try A to F in the first box and see which keeps closest to the tip.'],
+  ['page', 'Press Clear, then write as you would in a lecture for a whole minute, with your hand resting. Notice any pause or missing letters.'],
   ['ticks', 'Write exactly 20 quick ticks, as fast as you can, then press Next step.'],
   ['palm', 'Rest your whole hand on the screen and write a few words. Nothing but the Pencil should leave ink.'],
   ['tilt', 'Press lightly, then hard. Then lean the Pencil right over, as if shading.'],
@@ -261,6 +262,7 @@ function show() {
 const ASK = [
   ['delay', 'Does the ink keep up with the tip?', ['Yes, like paper', 'Slightly behind', 'Clearly behind']],
   ['missed', 'Did any strokes go missing or break?', ['No', 'A few', 'Often']],
+  ['froze', 'Did writing ever stop for a few seconds?', ['No', 'Once', 'More than once']],
   ['best', 'Which one felt best?', ['A', 'B', 'C', 'D', 'E', 'F', 'No difference']],
 ];
 const answers = {};
@@ -312,7 +314,7 @@ $('ask').onclick = (e) => {
   renderEnd();
 };
 const copy = async (text) => {
-  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied. Paste it back to Claude.'; }
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied. Paste it into a message to whoever sent you this page.'; }
   catch { $('copied').textContent = 'Copying was blocked. Take a screenshot of the summary instead.'; }
 };
 $('copy').onclick = () => copy(summary());

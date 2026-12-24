@@ -59,13 +59,28 @@ Real pages will differ; measure again with the owner's.
 | Snapshot in Drive | 390 KB | 1.1 MB |
 | The same samples as plain numbers | 8.0 MB | 23 MB |
 
-A year of 200 written lectures would add about 80 MB to every snapshot. Sync should move ink into its own files before
-then. Chunks are ready for that: one that is no longer growing almost never changes.
+A year of 200 written lectures is about 80 MB of snapshot. Sync cuts snapshots into parts and sends only the ones that
+changed, so a finished chunk must stay exactly as it is. Only making room rewrites one, and only when it frees 4,000
+characters or more on that page.
+
+**Deleting frees nothing yet.** A deleted notebook is only marked as deleted, and so are its pages. All its ink stays in
+the database, the change log and every snapshot: for one written hour, 730 KB, 1.0 MB and 390 KB. A student who deletes
+50 written lectures still carries about 36 MB on each device and 20 MB in Drive. For whoever adds real purging
+(milestone 10):
+
+- Ink belongs to a page by `pageId`, and a page to a notebook by `notebookId`. Nothing marks the chunks themselves.
+- A device that was offline may still be writing on a deleted page, and `rescuePages` brings that page back. Purging is
+  safe only once every device has seen the deletion and has nothing older left to send.
+- Keep the chunk's record and set its parts to `''`. Do not remove the fields: a late copy would fill them again.
+- `rescuePages` counts parts by field, so emptied ones still count, as they should.
+- Lists of erased strokes are small (a few bytes for each run) and must stay for as long as the chunk does.
 
 ### Changing the format
 
 Never change what an entry means. Add a new kind, or raise `VERSION` in `codec.ts` for something older apps could not
-skip. A chunk of a newer version is kept, not shown, and never rewritten.
+skip. An older app never rewrites a part that it does not fully understand: a newer version, an unknown kind, pen, shape
+or layer, or more at the end of an entry than it expected. It keeps and syncs that part unchanged. It shows what it can.
+A newer app must add new parts and leave old ones in the format they had.
 
 ## How it works
 
@@ -84,7 +99,29 @@ Rules that came from real iPad bug reports are in `plan/HANDWRITING.md`. The one
 - Stylus touches are cancelled in capture listeners, or Scribble eats quick strokes.
 - A stroke can start with a move, because the press sometimes never arrives.
 - A cancelled pencil stroke is kept. A cancelled finger stroke is dropped.
+- A stroke that starts with a move brings the in-between points that came with it.
 - Fingers never write once a pencil has been seen, unless finger drawing is on.
+
+## Smoothing: why we use our own
+
+Ink trails like elastic when it is smoothed while writing. So the live line runs through the readings as they are and
+ends at the newest one. Shake is taken out once, when the pencil lifts (`smooth`, then `thin`).
+
+| | Behind the pencil while writing | When the pencil lifts | Work each frame |
+|---|---|---|---|
+| Ours | Nothing: ends at the newest reading | Letters move 0.13 points (0.05 mm), 0.31 at worst. Quick strokes 0.17, 0.39 at worst | Only the new readings, however long the stroke |
+| [perfect-freehand](https://github.com/steveruizok/perfect-freehand) 1.2.3, MIT | About 3 ms as it comes (`streamline` 0.5), nothing at 0 | Jumps to the last point | The whole stroke again, so long strokes cost more |
+| [ink-stroke-modeler](https://github.com/google/ink-stroke-modeler), Apache-2.0 | About 24 ms, hidden by a guessed end that is redrawn each frame | The guess becomes the line | Only the new readings, plus the guess |
+
+**Only our row was measured** (`test/live.test.ts`, invented writing with extra shake, 240 readings a second). The others
+were read, not run. Their delay is worked out from their default settings for a pencil at a steady speed: perfect-freehand
+keeps 42.5% of the last distance at each reading, which settles at 0.74 of a reading behind; the modeler is a spring that
+settles `springMassConstant` x `dragConstant` = 11/32400 x 72 s behind. All of this comes on top of the delay in Safari
+and the screen, which nobody has published.
+
+So neither is used, and no code was copied. The modeler is worth another look if real pages come out shaky. Use
+Google's own: the [TypeScript port](https://github.com/WhiteboardCX/ink-stroke-modeler-ts) says in its notice that it was
+written by an AI, so it would need checking against the original first.
 
 ## Joining it to other things
 
@@ -137,4 +174,9 @@ Without a graphics chip the drawing itself is several times slower.
 
 ## The pencil test
 
-`lab/index.html` is a page to open on a real iPad with a Pencil. It has no storage and no network.
+`lab/index.html` is a page to open on an iPad with a Pencil. It takes about five minutes, has no storage and no network,
+and ends with a summary to copy and send back. Anyone with an iPad can do it. **Nobody has yet.**
+
+Never seen on a real iPad, and only copied from what others report or replayed in tests: how close ink keeps to the
+tip, palms, Scribble taking strokes, writing freezing for some seconds, pressure and tilt, the on-screen keyboard,
+memory in a long session, and installing.

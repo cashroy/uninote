@@ -210,6 +210,37 @@ describe('pencil input', () => {
     expect(log).toEqual(['down touch', 'up', 'down touch', 'abort', 'view end']);
     expect(strokes).toHaveLength(1);
   });
+  it('keeps every stroke through a long run of quick writing where everything goes wrong at once', () => {
+    for (let run = 0; run < 40; run++) {
+      const random = dice(run);
+      const { strokes, views, log, play } = recorder({ fingerDraws: run % 2 === 0 });
+      const sent: number[][] = [];
+      let palm = 20;
+      play(event('down', 0, 0), event('up', 0, 0));
+      for (let n = 1; n <= 60; n++) {
+        // A new stroke well inside the time that a stray move is ignored for, or a little after it.
+        clock += random() < 0.5 ? 20 : 90;
+        const [lostDown, lostUp, cut, late] = [random() < 0.15, random() < 0.15, random() < 0.15, random() < 0.3];
+        // Safari may use the same id again or a new one. A lost start straight after a lift can only be told apart by its id.
+        const more = { pointerId: lostDown ? 100 + n : 1 };
+        const xs = Array.from({ length: 4 + Math.floor(random() * 8) }, (_, i) => n * 1000 + i);
+        sent.push(lostDown ? xs.slice(1) : xs);
+        if (!lostDown) play(event('down', xs[0]!, 0, more));
+        for (let i = 1; i < xs.length; i += 3) {
+          const inner = xs.slice(i, i + 3).map((x) => event('move', x, 0, more));
+          const last = inner.at(-1)!;
+          const given = late ? [...inner].reverse() : inner;
+          play({ ...last, getCoalescedEvents: () => given });
+          if (random() < 0.3) play(finger('down', ++palm, 500, 500), finger('move', palm, 540, 540), finger('up', palm, 540, 540));
+        }
+        if (!lostUp) play(event(cut ? 'cancel' : 'up', cut ? 0 : xs.at(-1)!, 0, more));
+      }
+      expect(strokes.slice(1).map((s) => [...new Set(s.map((r) => r.x))])).toEqual(sent);
+      // The hand never drew, scrolled or tapped.
+      expect(views).toEqual([]);
+      expect(log.some((l) => /touch|tap|view|abort/.test(l))).toBe(false);
+    }
+  });
   it('uses the other end of a pen as an eraser', () => {
     const { log, play } = recorder();
     play(event('down', 1, 1, { button: 5, buttons: 32 }), event('up', 1, 1));

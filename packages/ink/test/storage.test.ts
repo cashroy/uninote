@@ -1,12 +1,13 @@
 import 'fake-indexeddb/auto';
-import { type Change, type Database, newId, openDatabase } from '@uninote/core';
+import { type Change, type Database, newId, openDatabase, type Patch } from '@uninote/core';
 import { describe, expect, it } from 'vitest';
-import { type ChunkData, partKeys } from '../src/chunks';
+import { type ChunkData, type PartKey, partKeys } from '../src/chunks';
 import { packPart, settle, thin, unpackPart } from '../src/codec';
 import { distanceToSegment } from '../src/geometry';
 import { dice, writePages } from '../src/sample';
 import { deletePage, loadDoc, PageSession, rescuePages, tidyPage } from '../src/session';
-import { type Element, type NewElement, STRIDE, type Stroke } from '../src/types';
+import { type Element, type ElementId, type NewElement, STRIDE, type Stroke } from '../src/types';
+import type { PageDoc } from '../src/doc';
 
 const T0 = 1_800_000_000_000;
 const strokes = (words = 20, seed = 1) => writePages({ words, seed })[0]!.map((e) => (e.kind === 'stroke' ? { ...e, points: thin(e.points) } : e));
@@ -240,6 +241,131 @@ describe('two devices', () => {
     await sync(b, a);
     expect((await loadDoc(a, 'page')).size).toBe(0);
     expect((await loadDoc(b, 'page')).size).toBe(0);
+  });
+
+  it('make room on the same writing, each knowing of different erasures, while its owner is still adding', async () => {
+    let shrunk = 0;
+    for (let round = 0; round < 25; round++) {
+      const random = dice(700 + round);
+      const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
+      const devices = await Promise.all(Array.from({ length: 2 + (round % 2) }, open));
+      const owner = await PageSession.open(devices[0]!, 'page');
+      const sessions = [owner];
+      // What is true whatever the devices have heard so far.
+      const made = new Map<ElementId, string>();
+      const erased = new Set<ElementId>();
+      const list = strokes(24, 300 + round);
+      const text = (e: Element) => contents([e])[0]!;
+      const note = (doc: PageDoc) => doc.all().forEach((e) => made.set(e.id, text(e)));
+      const write = () => {
+        const s = pick(sessions);
+        s.doc.change(list.splice(0, 1 + Math.floor(random() * 5)));
+        note(s.doc);
+      };
+      const erase = (s: PageSession, share: number) => {
+        const ids = s.doc.all().filter(() => random() < share).map((e) => e.id);
+        s.doc.change([], ids);
+        ids.forEach((id) => erased.add(id));
+      };
+      const undo = (s: PageSession) => {
+        const before = new Set(s.doc.all().map((e) => e.id));
+        if (!s.doc.undo()) return;
+        for (const id of before) if (!s.doc.get(id)) erased.add(id);
+        note(s.doc);
+      };
+      const some = async () => {
+        const [from, to] = [pick(devices), pick(devices)];
+        if (from === to) return;
+        // Not everything gets through, and not in order.
+        const changes = (await from.log.since(0)).filter(() => random() < 0.7).sort(() => random() - 0.5);
+        await to.applyChanges(changes);
+      };
+      const room = async (i: number) => {
+        await sessions[i]!.flush();
+        // Any device may do this at any time, with whatever it knows.
+        const before = JSON.stringify(await devices[i]!.inkChunks.list()).length;
+        await tidyPage(devices[i]!, 'page', sessions[i]!.doc, 1);
+        if (JSON.stringify(await devices[i]!.inkChunks.list()).length < before) shrunk++;
+      };
+
+      for (let i = 0; i < 4; i++) {
+        owner.doc.change(list.splice(0, 8));
+        await owner.flush();
+      }
+      note(owner.doc);
+      for (const db of devices.slice(1)) {
+        await db.applyChanges(await devices[0]!.log.since(0));
+        sessions.push(await PageSession.open(db, 'page'));
+      }
+      for (let turn = 0; turn < 22; turn++) {
+        const i = Math.floor(random() * devices.length);
+        const what = random();
+        if (what < 0.25 && list.length) write();
+        else if (what < 0.5) erase(sessions[i]!, 0.45);
+        else if (what < 0.62) undo(sessions[i]!);
+        else if (what < 0.82) await room(i);
+        else await some();
+        if (random() < 0.5) await sessions[i]!.flush();
+      }
+      // All of them make room without having heard from each other, then everything arrives.
+      await Promise.all(sessions.map((s) => s.flush()));
+      for (const i of devices.keys()) await room(i);
+      for (const s of sessions) await s.close();
+      for (let pass = 0; pass < 2; pass++) for (const from of devices) for (const to of devices) if (from !== to) await sync(from, to, random);
+      const want = [...made].filter(([id]) => !erased.has(id)).sort(([a], [b]) => (a < b ? -1 : 1));
+      for (const db of devices) {
+        const got = (await loadDoc(db, 'page')).all().map((e) => [e.id, text(e)] as const).sort(([a], [b]) => (a < b ? -1 : 1));
+        expect(got, `round ${round}`).toEqual(want);
+        // Again with everything known, and it is still all there.
+        await tidyPage(db, 'page', await loadDoc(db, 'page'), 1);
+        expect((await loadDoc(db, 'page')).size).toBe(want.length);
+      }
+    }
+    expect(shrunk).toBeGreaterThan(50);
+  });
+
+  it('leave writing from a newer app exactly as it is, while making room and syncing', async () => {
+    const [newer, older] = [await open(), await open()];
+    const s = await PageSession.open(newer, 'page');
+    for (const part of [0, 1, 2, 3, 4, 5]) {
+      s.doc.change(strokes(12, 40 + part));
+      await s.flush();
+    }
+    const [chunk] = (await newer.inkChunks.list()) as ChunkData[];
+    // Changes a newer app might make: a new format, a kind we lack, more in an entry, and a pen we lack.
+    const bytes = (key: PartKey) => Uint8Array.from(atob(chunk![key]!), (c) => c.charCodeAt(0));
+    const base64 = (list: Iterable<number>) => btoa(String.fromCharCode(...list));
+    const format = bytes('p1');
+    format[0] = 2;
+    const kind = [...bytes('p2'), 77, 3, 1, 2, 3];
+    // The first entry is version, kind, length, contents. Its length is under 128 or takes two bytes.
+    const p3 = bytes('p3');
+    const [size, wide] = p3[2]! < 128 ? [p3[2]!, 1] : [(p3[2]! & 127) | (p3[3]! << 7), 2];
+    const grown = [...p3.slice(0, 2), ((size + 2) & 127) | 128, (size + 2) >> 7, ...p3.slice(2 + wide, 2 + wide + size), 9, 9, ...p3.slice(2 + wide + size)];
+    const tape: Element = { id: `${chunk!.id}:9000`, kind: 'tape', layer: 0, at: T0, colour: '#d8a53a', x1: 0, y1: 0, x2: 9, y2: 0, width: 9 };
+    const layer = Uint8Array.from(atob(packPart({ add: [tape], remove: [] }, chunk!.id, T0)), (c) => c.charCodeAt(0));
+    const strange = { p1: base64(format), p2: base64(kind), p3: base64(grown), p90: base64(layer), q0: 'something new' };
+    await newer.inkChunks.update(chunk!.id, strange as Patch<'inkChunks'>);
+    await sync(newer, older);
+
+    const o = await PageSession.open(older, 'page');
+    expect(o.doc.newer).toBe(true);
+    // What it can read, it shows: everything but the part in the new format.
+    expect(o.doc.all().some((e) => e.id === tape.id)).toBe(true);
+    const shown = o.doc.size;
+    expect(shown).toBeGreaterThan(100);
+    o.doc.change([], o.doc.all().map((e) => e.id));
+    o.doc.change(strokes(3, 90));
+    await o.close();
+    const after = ((await older.inkChunks.list()) as ChunkData[]).find((c) => c.id === chunk!.id)! as ChunkData & { q0: string };
+    // It did make room, but only in the parts it fully understands.
+    expect(after.p0!.length + after.p4!.length + after.p5!.length).toBeLessThan((chunk!.p0!.length + chunk!.p4!.length + chunk!.p5!.length) / 10);
+    expect([after.p1, after.p2, after.p3, after.q0]).toEqual([strange.p1, strange.p2, strange.p3, strange.q0]);
+
+    // And nothing it sends back disturbs them on the device that understands them.
+    await sync(older, newer);
+    const back = ((await newer.inkChunks.list()) as ChunkData[]).find((c) => c.id === chunk!.id)! as ChunkData & { q0: string };
+    expect([back.p1, back.p2, back.p3, back.q0]).toEqual([strange.p1, strange.p2, strange.p3, strange.q0]);
   });
 
   it('get the same page from a snapshot as from the log', async () => {

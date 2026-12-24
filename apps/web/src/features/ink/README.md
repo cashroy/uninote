@@ -16,4 +16,4 @@ Owner: milestone 12. Handwritten notes: the screens. The engine is `packages/ink
 - The page is drawn outside React. `store.ts` tells React when the board has changed.
 - Every gesture has a button. Never add something that needs a double tap, squeeze or hover.
 - Pens, toolbar place and other habits stay on the device (`prefs.ts`), because an iPad and a laptop want different ones.
-- It says **Beta** until the owner has tried it on a real iPad.
+- It says **Beta** until someone with an iPad and Pencil has used the test page and written a full page of real notes.
