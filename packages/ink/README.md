@@ -120,6 +120,21 @@ Looked at on paper on 24 December 2026. Nothing was run, and nothing has been ad
 messy pages. Try simple-htr only for offline search, where one wrong letter matters less, and measure it on the
 owner's own pages first.
 
+## Speed
+
+Measured on 24 December 2026 in Chrome's engine at iPad size with the processor slowed 4 times and a real graphics
+chip, on the built app. 100 pages of invented writing, 66,618 strokes. **A real iPad may differ.**
+
+| | Result | Target |
+|---|---|---|
+| Open a 100-page notebook | 0.3 to 1.1 s, usually about 0.7 | Under 1 s |
+| Write on a normal page | 59 frames a second | 60 |
+| Write on a page of 5,604 strokes | 59 to 60 frames a second | No slowdown |
+| Scroll at reading speed | 52 to 54 frames a second | None set |
+| Flick quickly through pages | 44 to 45 frames a second | None set |
+
+Without a graphics chip the drawing itself is several times slower.
+
 ## The pencil test
 
 `lab/index.html` is a page to open on a real iPad with a Pencil. It has no storage and no network.

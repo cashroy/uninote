@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import type * as Ink from '../packages/ink/src/index';
 import { DEV, expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, seedDemo, test } from './helpers';
 
 /** The writing as it is in the database, read by the app's own code on the development server. */
@@ -248,7 +249,7 @@ test('writes on top of a stand-in document page that keeps its own scrolling', a
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const src = `/app/@fs/${process.cwd().replaceAll('\\', '/')}/packages/ink/src/index.ts`;
   await page.evaluate(async (src) => {
-    const ink = (await import(/* @vite-ignore */ src)) as typeof import('../packages/ink/src/index');
+    const ink = (await import(/* @vite-ignore */ src)) as typeof Ink;
     const viewer = document.createElement('div');
     viewer.id = 'viewer';
     viewer.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#ddd;z-index:99';
