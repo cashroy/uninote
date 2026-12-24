@@ -27,6 +27,10 @@ copies stay: a double is easy to delete, a lost stroke is not. The same goes for
 **Undo** adds a copy with a new id rather than taking back a removal, so a removal is always final. History is kept in
 memory for the sitting.
 
+**Pictures** are ordinary files that have no item of their own. Each chunk lists the ones it holds in `files`, which is
+indexed, so sync and "Recently deleted" can ask who shows a file without reading any other ink. Deleted pages and
+notebooks count. Sync sends such a picture at once, and keeps its Drive copy while any ink lists it.
+
 **Deleting a page** while another device is still writing on it: the page remembers how many parts it had, and comes
 back if more turn up (`rescuePages`).
 

@@ -146,7 +146,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     if (!board || !at || !pictures) return;
     try {
       const { blob, width, height } = await preparePicture(file);
-      const { file: record } = await files.add(blob, 'Picture on a page');
+      const { file: record } = await files.add(blob, `Picture on a page.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
       const page = pages.find((p) => p.id === at.pageId)!;
       const k = Math.min((page.width * 0.6) / width, 360 / height, 1);
       const [w, h] = [width * k, height * k];
