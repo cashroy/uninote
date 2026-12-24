@@ -29,6 +29,7 @@ The UI kit is at `/app/dev/ui`, in development only.
 | 8 | `features/recorder` |
 | 9 | `apps/desktop` |
 | 10 | `features/sharing`, `apps/worker/src/share`, and polish everywhere |
+| 12 | `packages/ink`, `features/ink` |
 | Shared | `packages/core`, `packages/ui/src`, `apps/web/src/app`, `apps/web/src/data`, `features/settings`, `features/welcome`, `apps/worker/src/index.ts`, `apps/worker/build.mjs`, root files |
 
 Shared code may gain things. Do not rename, remove or change the meaning of anything there, and list every shared
