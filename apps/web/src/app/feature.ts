@@ -88,6 +88,8 @@ export interface AskResult {
   title: string;
   detail?: string;
   icon?: Icon;
+  /** The words that were found, in a second line. `marks` are the parts of `text` to pick out. */
+  snippet?: { text: string; marks: [start: number, end: number][] };
   /** Paper colour, shown as a dot when there is no icon. */
   colour?: string;
   /** In-app path to open. */

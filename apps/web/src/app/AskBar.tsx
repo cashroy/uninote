@@ -1,5 +1,5 @@
 import { cx, IconAdd, IconButton, IconSearch, Kbd, PaperDot } from '@uninote/ui';
-import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import styles from './AskBar.module.css';
 import type { AskContext, AskResult } from './feature';
@@ -9,6 +9,21 @@ import { useFind } from './useAsk';
 
 const answer = ASK_PROVIDERS.find((p) => p.answer)?.answer;
 export const fileTaker = ASK_PROVIDERS.find((p) => p.files)?.files;
+
+/** The words around what was found, with the matching ones picked out by weight. */
+function Snippet({ text, marks }: NonNullable<AskResult['snippet']>) {
+  let at = 0;
+  return (
+    <span className={styles.snippet}>
+      {marks.map(([start, end], i) => {
+        const before = text.slice(at, start);
+        at = end;
+        return <Fragment key={i}>{before}<mark>{text.slice(start, end)}</mark></Fragment>;
+      })}
+      {text.slice(at)}
+    </span>
+  );
+}
 
 /**
  * One control to find something, ask a question or add a file. `floating` is the bar along the
@@ -100,7 +115,10 @@ export function AskBar({ context, floating = false, inputRef, onDone, onFiles }:
                     <span className={styles.lead}>
                       {ask ? <IconSearch /> : ResultIcon ? <ResultIcon /> : o.colour && <PaperDot colour={o.colour} />}
                     </span>
-                    <span className={styles.title}>{ask ? `Ask “${text}”` : o.title}</span>
+                    <span className={styles.found}>
+                      <span className={styles.title}>{ask ? `Ask “${text}”` : o.title}</span>
+                      {!ask && o.snippet && <Snippet {...o.snippet} />}
+                    </span>
                     {!ask && o.detail && <span className={styles.detail}>{o.detail}</span>}
                   </li>
                 );
