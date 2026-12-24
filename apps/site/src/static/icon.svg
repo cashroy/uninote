@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><clipPath id="tile"><rect width="1024" height="1024" rx="230"/></clipPath><g clip-path="url(#tile)"><rect width="1024" height="1024" fill="#0b0b0b"/><path fill="#ffffff" d="M228 212H414V628H228Z"/>
-<path fill="#c4c4cb" d="M228 626H614V812H414Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><clipPath id="tile"><rect width="1024" height="1024" rx="230"/></clipPath><g clip-path="url(#tile)"><rect width="1024" height="1024" fill="#0b0b0b"/><path fill="#c4c4cb" d="M228 626V618H414V626H616V806L610 812H414Z"/>
+<path fill="#ffffff" d="M228 212H414V626H228Z"/>
 <path fill="#ffffff" d="M796 418H610V812L796 626Z"/>
 <circle cx="703" cy="305" r="93" fill="#e10600"/></g></svg>

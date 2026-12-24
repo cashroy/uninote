@@ -61,6 +61,48 @@ Safari has no built-in handwriting reader for web apps. In this order:
 Recognised text is stored next to the ink, never replaces it, and feeds search and Ask. Writing, organising and
 exporting must work fully without any recognition.
 
+## Pencil input: what others have already proven
+
+The owner has no iPad or Pencil, so this build leans on what other developers found on real ones. Researched 24 Dec
+2026. **Seen** means someone reports it working on a real iPad; **reasoned** means it makes sense but was not shown there.
+
+| Problem | What to do | Evidence |
+|---|---|---|
+| Fast strokes go missing, often every second one. Scribble takes the touch and the page never hears of it | Cancel `touchstart` and `touchmove` in non-passive capture listeners when `touchType === 'stylus'`. Pointer events still arrive. Leave fingers and text fields alone | **Seen**: [game-drawing-duel 372](https://github.com/davidzenisu/game-drawing-duel/pull/372) (strokes lost again with the fix off), [Boardcraft 152](https://github.com/marc2016/Boardcraft/pull/152) (Scribble on), [ng_2616 43](https://github.com/jphacks/ng_2616/pull/43). Apple's [bug 217430](https://bugs.webkit.org/show_bug.cgi?id=217430) is marked fixed, but it was still [reported on iPadOS 18.5](https://github.com/flutter/flutter/issues/172865) |
+| Safari cancels a stroke halfway | A cancelled **pen** stroke is kept as drawn. A cancelled finger touch is dropped | **Seen**: Boardcraft 152 |
+| The start or end of a stroke never arrives | A pen move with the tip down and no stroke open starts one. A new stroke closes one left open. Ignore stray moves just after a stroke ends | **Seen** as part of ng_2616 43; also tested in emulation elsewhere |
+| Double-tap zoom, magnifier and selection interrupt | On the page surface: `touch-action: none`, no selection, no callout. We do finger scrolling and zooming ourselves | **Seen**: game-drawing-duel 372 |
+| Ink trails behind the pencil like elastic | Nearly no smoothing while writing, then tidy the line when the pencil lifts, without a visible jump. Heavy live smoothing was the cause, not Safari | **Seen**: ng_2616 43 |
+| Lines are choppy | Use the in-between points, sorted by time because Safari may give them out of order. Draw once a frame | **Reasoned**; order problem [reported](https://github.com/WebKit/standards-positions/issues/374) |
+| A gap remains at the tip | Offer a short guessed tail that is redrawn next frame and never saved. Off until measured | **Reasoned** |
+| Slow screens drop points | Keep saving, recognition and page drawing out of the way of the pencil: cached finished ink, work in a worker | Goodnotes [describes](https://web.dev/case-studies/goodnotes) moving canvas work to workers |
+| Two fingers leave stray marks | Fingers never draw while a pencil is in use. If finger drawing is on, wait a moment for a second finger | Open [complaint](https://github.com/excalidraw/excalidraw/issues/4568) in Excalidraw |
+| Pen treated like a fat finger | A pencil is precise: small hit areas on the page, large buttons only for fingers | Open [issue](https://github.com/tldraw/tldraw/issues/10398) in tldraw |
+| Quick letters erased by scratch-out | Ignore scratch-out for strokes under 250 ms and ask for several clear reversals | **Seen**: ng_2616 43 |
+| Writing froze for about ten seconds with Scribble on | tldraw had this; a later version no longer did, but what fixed it is not recorded. Put it on the tester's list | [tldraw 5813](https://github.com/tldraw/tldraw/issues/5813) |
+
+Not available to web apps on iPad as far as we can find: the system's own fast ink trail (the Ink API is only
+confirmed on Edge for Windows). `desynchronized` is accepted by Safari, but nobody shows that it helps. **Nobody we found
+has published pencil delay in Safari in milliseconds**, so never claim a number.
+
+### Code we may use
+
+| Project | Licence | Use |
+|---|---|---|
+| [ink-stroke-modeler](https://github.com/google/ink-stroke-modeler) by Google | Apache-2.0 | Smoothing and guessing ahead, made for handwriting. A [TypeScript port](https://github.com/WhiteboardCX/ink-stroke-modeler-ts) exists: read it before trusting it |
+| [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | MIT | Stroke outlines with pressure |
+| [js-draw](https://github.com/personalizedrefrigerator/js-draw), [Excalidraw](https://github.com/excalidraw/excalidraw), [signature_pad](https://github.com/szimek/signature_pad), [Atrament](https://github.com/jakubfiala/atrament) | MIT | Reference and small parts |
+| Saber, Rnote, Xournal++ | GPL | Look at how they behave. Copy no code |
+| tldraw | Its own licence | The same: no code |
+| Goodnotes, Notability and other closed apps | Closed | Public behaviour only. Nothing taken apart |
+
+Projects with no licence count as closed. Keep licence notices for anything used.
+
+### Before launch
+
+Handwriting is labelled **Beta** until at least one person with an iPad and Pencil has used the test page and written
+a full page of real notes. If nobody can, it launches as Beta and says so.
+
 ## Limits of a web app on iPad
 
 Known: Safari 18.2 and later gives pressure, angle and the in-between pencil points. Once installed to the Home
