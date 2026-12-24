@@ -5,7 +5,10 @@ export const paths = {
   today: '/',
   plan: '/plan',
   study: '/study',
+  /** Opens the details of one task on top of the plan. */
+  task: (taskId: string) => `/plan?task=${taskId}`,
   focus: '/focus',
+  focusOn: (taskId: string) => `/focus?task=${taskId}`,
   papers: '/papers',
   allPapers: '/papers/all',
   paper: (paperId: string, tab = '') => `/papers/${paperId}${tab && `/${tab}`}`,

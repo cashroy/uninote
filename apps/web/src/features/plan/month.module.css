@@ -1,0 +1,30 @@
+.names, .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.names span { padding: 0 8px 6px; color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; }
+.month { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.month > button { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 104px; padding: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; }
+.month > button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.month > button:focus-visible { outline-offset: -3px; }
+.number { display: grid; place-items: center; min-width: 26px; height: 26px; align-self: flex-start; border-radius: var(--r-full); font-weight: 700; font-size: var(--text-sm); }
+.today .number { background: var(--ink); color: var(--canvas); }
+.outside { background: var(--soft); }
+.outside .number { color: var(--ink-2); font-weight: 400; }
+.entry { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; }
+.entry > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry :global(.u-dot) { width: 7px; height: 7px; }
+.done { color: var(--ink-2); text-decoration: line-through; }
+.rest { color: var(--ink-2); font-size: 12px; }
+.picked { margin: var(--s-5) calc(-1 * var(--s-3)) 0; }
+.picked h2, .coming, .classes { padding: 0 var(--s-3); }
+.picked h2 { margin-bottom: var(--s-2); }
+.coming { color: var(--ink-2); }
+.classes { display: grid; gap: 6px; margin-bottom: var(--s-2); }
+.classes li > span:first-child { color: var(--ink-2); margin-right: 4px; }
+@media (hover: hover) { .month > button:hover { background: var(--hover); } }
+@media (max-width: 759px) {
+  .names span { padding: 0 0 4px; text-align: center; }
+  .month { border-left: 0; }
+  /* Only dots fit. The day underneath says what they are. */
+  .month > button { flex-flow: row wrap; align-content: flex-start; justify-content: center; gap: 3px; min-height: 58px; padding: 5px 2px; border-right: 0; }
+  .number { flex: 0 0 26px; margin: 0 calc(50% - 13px); }
+  .entry > span:last-child, .rest { display: none; }
+}
