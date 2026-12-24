@@ -16,6 +16,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    // Safari's engine, because iPhone is a main target. It is not a real iPhone: check there too.
+    { name: 'iphone', use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
   ],
   webServer: [
     { command: 'npm run preview -w @uninote/web', url: 'http://localhost:4173/app/', reuseExistingServer: !process.env.CI },

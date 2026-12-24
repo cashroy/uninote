@@ -74,11 +74,13 @@ test('opens and still works with no network', async ({ page, context }) => {
   await page.goto('/app/settings');
   await expect(page.getByRole('heading', { name: 'Storage' })).toBeVisible();
   await page.goto('/app/papers/all');
-  await page.getByRole('button', { name: 'New paper' }).first().click();
+  await page.getByRole('main').getByRole('button', { name: 'New paper' }).click();
   await page.getByLabel('Name or code').fill('OFFLINE1');
   await page.getByRole('button', { name: 'Add paper' }).click();
+  const added = page.getByRole('main').getByRole('link', { name: 'OFFLINE1' });
+  await expect(added).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('link', { name: 'OFFLINE1' }).last()).toBeAttached();
+  await expect(added).toBeVisible();
   expect(await page.evaluate(async () => (await document.fonts.load('700 15px "LT Superior"')).length)).toBe(1);
 });
 
@@ -106,17 +108,24 @@ test('an unknown address says so', async ({ page }) => {
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`main screens pass accessibility checks in ${scheme}`, async ({ page }) => {
+  test(`first run passes accessibility checks in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/app/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expectAccessible(page);
-    await firstRun(page, ['COMPX101', 'STATS111'], '3');
-    for (const path of ['', 'plan', 'study', 'papers', 'papers/all', 'settings']) {
-      await page.goto(`/app/${path}`);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expectAccessible(page);
-      await expectNoSideScroll(page);
-    }
+    await expectNoSideScroll(page);
   });
+  for (const screens of [['', 'plan', 'study'], ['papers', 'papers/all', 'settings']]) {
+    test(`${screens.join(', ') || 'home'} pass accessibility checks in ${scheme}`, async ({ page }) => {
+      test.slow();
+      await page.emulateMedia({ colorScheme: scheme });
+      await firstRun(page, ['COMPX101', 'STATS111'], '3');
+      for (const path of screens) {
+        await page.goto(`/app/${path}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expectAccessible(page);
+        await expectNoSideScroll(page);
+      }
+    });
+  }
 }
