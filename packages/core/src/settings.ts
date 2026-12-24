@@ -6,6 +6,12 @@ export type Theme = 'auto' | 'light' | 'dark';
 export type DateFormat = 'auto' | 'dmy' | 'mdy' | 'ymd';
 export type PaperWord = 'paper' | 'module' | 'course' | 'unit';
 
+/** One letter and the lowest final mark that gets it, in percent. */
+export interface GradeBand {
+  letter: string;
+  min: number;
+}
+
 /**
  * Preferences that follow the student between devices. To add one, add it here with its default.
  * Only values the student chose are stored, so a new device never overwrites them with defaults.
@@ -17,6 +23,10 @@ export interface Settings {
   paperWord: PaperWord;
   /** Set when first run is finished or skipped. */
   welcomed: boolean;
+  /** Where the university is, e.g. `Pacific/Auckland`. Classes and deadlines are on its clock. Empty until something needs it. */
+  timeZone: string;
+  /** Letters for final marks, highest first. Empty shows percentages only. */
+  gradeScale: GradeBand[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +34,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dateFormat: 'auto',
   paperWord: 'paper',
   welcomed: false,
+  timeZone: '',
+  gradeScale: [],
 };
 
 export async function readSettings(db: Reader): Promise<Settings> {

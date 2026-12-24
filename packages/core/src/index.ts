@@ -11,3 +11,4 @@ export * from './migrations';
 export * from './papers';
 export * from './schema';
 export * from './settings';
+export * from './zones';
