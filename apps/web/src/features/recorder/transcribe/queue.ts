@@ -1,6 +1,7 @@
 import { type Database, type FileStore, newId, type Recording, type TranscriptSegment } from '@uninote/core';
-import { AudioReader, NoAudio, RATE } from '../media';
+import type { AudioReader } from '../media';
 import { isPhoneOrTablet } from '../microphone';
+import { RATE } from '../rate';
 import { type Problem, SpeechError, SpeechWorker } from './client';
 import { modelFor } from './languages';
 import { MODELS, type ModelId } from './store';
@@ -76,7 +77,7 @@ export class TranscribeQueue {
   constructor(db: Database, files: FileStore, options: QueueOptions = {}) {
     this.db = db;
     this.files = files;
-    this.o = { worker: () => new SpeechWorker(), open: (blob) => AudioReader.open(blob), busy: () => false, phone: isPhoneOrTablet(), now: Date.now, ...options };
+    this.o = { worker: () => new SpeechWorker(), open: async (blob) => (await import('../media')).AudioReader.open(blob), busy: () => false, phone: isPhoneOrTablet(), now: Date.now, ...options };
     this.phone = this.o.phone;
     this.ready = this.look();
   }
@@ -316,7 +317,7 @@ export class TranscribeQueue {
         this.set({ models: { ...this.view.models!, [model]: false } });
         return await this.keepModels();
       }
-      if (error instanceof NoAudio) return await give('no-audio');
+      if ((error as Error)?.name === 'NoAudio') return await give('no-audio');
       const part = await this.db.local.get<Partial>(AREA, key);
       if (!part || part.tries >= GIVE_UP) await give('failed');
     } finally {

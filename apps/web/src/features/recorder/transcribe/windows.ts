@@ -1,5 +1,5 @@
 import type { TranscriptSegment } from '@uninote/core';
-import { RATE } from '../media';
+import { RATE } from '../rate';
 
 /** Speech models read a short stretch at a time. These decide where to cut, and turn what comes back into lines. */
 

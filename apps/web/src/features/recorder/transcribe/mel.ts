@@ -1,4 +1,4 @@
-import { RATE } from '../media';
+import { RATE } from '../rate';
 
 /** The picture of sound that Whisper reads: 80 bands of pitch, every hundredth of a second, for 30 seconds. */
 const SIZE = 400;

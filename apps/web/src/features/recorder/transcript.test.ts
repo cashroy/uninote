@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { createHash } from 'node:crypto';
 import { type Database, FileStore, indexedDbBackend, newId, openDatabase, type Recording } from '@uninote/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RATE } from './media';
+import { RATE } from './rate';
 import { SpeechError } from './transcribe/client';
 import { moonshineText, whisperText } from './transcribe/engine';
 import { BANDS, FRAMES, logMel } from './transcribe/mel';

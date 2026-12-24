@@ -2,6 +2,7 @@ import {
   ADTS, AdtsOutputFormat, type AudioCodec, BlobSource, BufferTarget, type EncodedPacket, EncodedAudioPacketSource, EncodedPacketSink, FLAC, FlacOutputFormat, Input, MATROSKA,
   Mp3OutputFormat, MP3, MP4, Mp4OutputFormat, OGG, OggOutputFormat, Output, type OutputFormat, QTFF, StreamTarget, type StreamTargetChunk, WAVE, WavOutputFormat, WEBM, WebMOutputFormat,
 } from 'mediabunny';
+import { RATE } from './rate';
 
 /**
  * Audio files, without decoding them unless someone needs to hear the samples. Everything is read and written a
@@ -167,8 +168,6 @@ export async function probe(blob: Blob): Promise<Probed> {
   }
 }
 
-/** What speech models listen to. */
-export const RATE = 16_000;
 /** Sound needs a moment of what came before to start cleanly. */
 const RUN_UP = 0.2;
 

@@ -1,6 +1,5 @@
 import type { Database, FileStore } from '@uninote/core';
 import { addItem } from '../papers/items';
-import { join, NoAudio } from './media';
 import { offsetsOf, placeMarks, secondsOf, type Session, SessionStore } from './sessions';
 
 /**
@@ -12,6 +11,8 @@ import { offsetsOf, placeMarks, secondsOf, type Session, SessionStore } from './
 export async function finishSession(db: Database, files: FileStore, session: Session): Promise<string | null> {
   const store = new SessionStore(db);
   const segments = await store.read(session);
+  // Loaded when it is needed, as most visits never are.
+  const { join, NoAudio } = await import('./media');
   if (!segments.some((b) => b.size)) {
     await dropSession(db, session);
     return null;
@@ -40,6 +41,7 @@ type Whole = { blob: Blob; ending: string; seconds: number; offsets: number[] };
 
 /** Parts that were recorded in different ways, such as with another microphone, become a recording each. */
 async function finishApart(db: Database, files: FileStore, session: Session, segments: readonly Blob[]): Promise<string | null> {
+  const { join } = await import('./media');
   let first: string | null = null;
   for (const [i, blob] of segments.entries()) {
     if (!blob.size) continue;

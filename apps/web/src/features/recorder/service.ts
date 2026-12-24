@@ -1,7 +1,6 @@
 import { type Database, type FileStore, newId } from '@uninote/core';
 import { keepStorage } from '../../app/storage';
 import { dropSession, finishSession } from './finish';
-import { join } from './media';
 import { Awake, bitsFor, Meter, MicError, type MicProblem, openMic, pickMime } from './microphone';
 import { answerNow } from './now';
 import { bytesOf, secondsOf, type Session, SessionStore } from './sessions';
@@ -12,6 +11,7 @@ import { bytesOf, secondsOf, type Session, SessionStore } from './sessions';
  */
 export type Phase = 'idle' | 'starting' | 'recording' | 'paused' | 'interrupted' | 'finishing';
 export type Interruption = 'taken' | 'ended' | 'slept';
+export type Place = Pick<Session, 'paperId' | 'week' | 'title'>;
 export interface RecorderView {
   phase: Phase;
   session: Session | null;
@@ -24,11 +24,13 @@ export interface RecorderView {
   silent: boolean;
   /** Finishing did not work. Everything is still kept. */
   notSaved: boolean;
+  /** What was asked for when it could not start, to try again with. */
+  wanted: Place | null;
   /** Seconds that were not recorded the last time it stopped by itself and started again. */
   missed: number;
 }
 
-const IDLE: RecorderView = { phase: 'idle', session: null, problem: null, why: null, unsaved: 0, silent: false, notSaved: false, missed: 0 };
+const IDLE: RecorderView = { phase: 'idle', session: null, problem: null, why: null, unsaved: 0, silent: false, notSaved: false, wanted: null, missed: 0 };
 const LOCK = 'uninote-recorder';
 /** How often sound is saved, in milliseconds. This much is what a crash can cost. */
 const PIECE = 4000;
@@ -116,12 +118,12 @@ export class RecorderService {
   private segmentSeconds = (r: Running) => r.before + (r.since === null ? 0 : (performance.now() - r.since) / 1000);
 
   /** Starts a new recording, or carries on with one that was cut short. False when it could not. */
-  async start(what: Pick<Session, 'paperId' | 'week' | 'title'> | Session): Promise<boolean> {
+  async start(what: Place | Session): Promise<boolean> {
     if (this.active) return false;
     this.set({ ...IDLE, phase: 'starting' });
     const release = await takeLock();
     if (!release) {
-      this.set({ ...IDLE, problem: 'elsewhere' });
+      this.set({ ...IDLE, problem: 'elsewhere', wanted: what });
       return false;
     }
     this.release = release;
@@ -133,9 +135,11 @@ export class RecorderService {
     } catch (error) {
       release();
       this.release = undefined;
-      this.set({ ...IDLE, problem: error instanceof MicError ? error.problem : 'failed' });
+      this.set({ ...IDLE, problem: error instanceof MicError ? error.problem : 'failed', wanted: what });
       return false;
     }
+    // What finishing needs, while it can certainly be fetched: the app may be updated during a lecture.
+    void import('./media').catch(() => undefined);
     void keepStorage();
     return true;
   }
@@ -374,6 +378,7 @@ export class RecorderService {
     if (!session) return null;
     const segments = await this.store.read(session);
     for (const { segment, bytes } of this.waiting) segments[segment] = new Blob([segments[segment]!, bytes], { type: segments[segment]!.type });
+    const { join } = await import('./media');
     return { ...(await join(segments)), title: session.title };
   };
 
