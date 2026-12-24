@@ -138,15 +138,17 @@ test('a lecture added in one browser opens in another, straight from Drive', asy
     await second.getByRole('main').getByRole('link', { name: 'COMPX203' }).click();
     await second.getByRole('main').getByRole('link', { name: 'Week 5 Lecture - Graph algorithms' }).first().click();
   };
-  // Drive refuses at first. It says so, and trying again works.
-  await second.route('**/fake-google/**alt=media**', (route) => route.abort());
+  // No answer from Drive at first. It says so, and trying again works. The first browser leaves, so that it
+  // does not meet the same trouble. Cut at the server, because in Safari's engine the offline worker hides requests.
+  await page.goto('about:blank');
+  await control(second, { email, cut: true });
   await openIt();
   await expect(second.getByRole('heading', { name: 'This file is not on this device' })).toBeVisible({ timeout: 60_000 });
-  await second.unroute('**/fake-google/**alt=media**');
+  await control(second, { email, none: true });
   await second.getByRole('button', { name: 'Try again' }).click();
   await expect(second.locator('canvas').first()).toBeVisible();
   // Kept now, so it opens without a connection to Drive.
-  await second.route('**/fake-google/**', (route) => route.abort());
+  await control(second, { email, cut: true });
   await openIt();
   await expect(second.locator('canvas').first()).toBeVisible();
 });
