@@ -232,7 +232,7 @@ test('search finds words inside files, forgives typing, and opens the right page
   await closeTray(page);
   const search = async (text: string) => {
     if (isPhone(page)) await page.getByRole('button', { name: 'Search' }).click();
-    const box = page.getByRole('combobox', { name: 'Find or drop a file' }).last();
+    const box = page.getByRole('combobox', { name: 'Ask, find or drop a file' }).last();
     await box.fill(text);
   };
   // Reading the files takes a moment after they are added.
