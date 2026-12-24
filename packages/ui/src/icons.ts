@@ -85,6 +85,7 @@ export {
   Sigma as IconMath,
   Signature as IconHandwriting,
   SlidersHorizontal as IconAdjust,
+  Square as IconStop,
   Strikethrough as IconStrike,
   Sun as IconToday,
   Table as IconTable,
