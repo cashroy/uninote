@@ -317,6 +317,34 @@ test.describe('listening and reading', () => {
     expect(sent[0]!.input[1]).toMatchObject({ type: 'audio', mime_type: 'audio/wav' });
   });
 
+  test('Ask answers from a transcript, says when it was said, and opens there', async ({ page }) => {
+    test.setTimeout(120_000);
+    const patient = expect.configure({ timeout: 30_000 });
+    // With the Worker and its pretend AI. See ai.spec.ts.
+    const site = `http://localhost:${process.env.UNINOTE_SYNC_PORT ?? '5182'}`;
+    await pretendModel(page);
+    await firstRun(page, ['BIOL101'], undefined, site);
+    const paper = page.url();
+    await page.goto(`${site}/app/settings#account`);
+    await page.getByRole('button', { name: /^Sign in/ }).click();
+    await page.getByLabel('Email').fill(`student-${Math.random().toString(36).slice(2, 10)}@example.com`);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await patient(page.getByText('Up to date')).toBeVisible();
+    await page.goto(paper);
+    await importTalk(page, 130);
+    await makeTranscript(page);
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Ask about this' }).click();
+    await dialog(page).getByLabel('Your question').fill('Where does the Calvin cycle happen?');
+    await dialog(page).getByRole('button', { name: 'Ask', exact: true }).click();
+    await patient(page.getByRole('button', { name: 'Agree and continue' })).toBeVisible();
+    await page.getByRole('button', { name: 'Agree and continue' }).click();
+    const source = page.getByRole('link', { name: /Biology lecture 3, from \d:\d\d/ }).first();
+    await patient(source).toBeVisible();
+    await source.click();
+    await patient(page.locator('[data-line][class*="found"]')).toBeInViewport();
+  });
+
   test('keeps and removes what makes transcripts, in settings', async ({ page }) => {
     await pretendModel(page);
     await firstRun(page, ['BIOL101']);

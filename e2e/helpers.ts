@@ -26,8 +26,8 @@ export async function newHandwriting(page: Page) {
 }
 export const isPhone = (page: Page) => page.viewportSize()!.width < 760;
 
-export async function firstRun(page: Page, names: string[], week?: string) {
-  await page.goto('/app/');
+export async function firstRun(page: Page, names: string[], week?: string, site = '') {
+  await page.goto(`${site}/app/`);
   await expect(page.getByRole('heading', { name: 'What are you taking?' })).toBeVisible();
   for (const [i, name] of names.entries()) await page.getByRole('textbox', { name: `Paper ${i + 1}` }).fill(name);
   if (week) await page.getByLabel('Which week of classes is it?').selectOption(week);
