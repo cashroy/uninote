@@ -2,7 +2,7 @@ import type { PageColour, PageTemplate } from '@uninote/core';
 import type { PageDoc } from './doc';
 import { overlaps } from './geometry';
 import { Hand, type HandEvents, type HandOptions } from './hand';
-import { Input, listen, type PointerLike } from './input';
+import { Input, listen, type PointerLike, stopScribble } from './input';
 import { apply, invert, LiveInk, type Matrix } from './live';
 import { CanvasSurface, dropCanvas, makeCanvas, paintAll, paintPaper, type Pictures } from './paint';
 import type { ElementId, Point, Rect } from './types';
@@ -160,13 +160,8 @@ function listenForPencil(el: HTMLElement, input: Input): () => void {
       input.handle(e as unknown as PointerLike);
     }, { signal });
   }
-  // Safari scrolls with the pencil too, unless its touches are stopped one by one.
-  for (const type of ['touchstart', 'touchmove'] as const) {
-    el.addEventListener(type, (e) => {
-      const pencil = [...e.changedTouches].some((t) => (t as Touch & { touchType?: string }).touchType === 'stylus');
-      if ((pencil || input.busy) && e.cancelable) e.preventDefault();
-    }, { signal, passive: false });
-  }
+  // This also stops Safari from scrolling with the pencil.
+  stopScribble(el, signal);
   el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   return () => stop.abort();
 }

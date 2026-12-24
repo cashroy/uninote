@@ -159,6 +159,20 @@ describe('pencil input', () => {
     expect(log).toEqual(['down pen', 'cut', 'down pen', 'cut']);
     expect(strokes.map((s) => s.at(-1)!.x)).toEqual([5, 25]);
   });
+  it('starts a stroke whose beginning never arrived, but not from a stray move after a lift', () => {
+    const { log, strokes, play } = recorder();
+    play(event('move', 5, 5), event('move', 9, 9), event('up', 9, 9), event('move', 10, 10), event('move', 12, 12, { buttons: 0 }));
+    expect(log).toEqual(['down pen', 'up']);
+    expect(strokes[0]!.map((r) => r.x)).toEqual([5, 9]);
+    clock += 100;
+    play(event('move', 40, 40), event('up', 40, 40));
+    expect(log).toHaveLength(4);
+  });
+  it('drops a drawing finger that the system took away', () => {
+    const { log, play } = recorder({ fingerDraws: true });
+    play(finger('down', 1, 0, 0), finger('move', 1, 30, 0), finger('cancel', 1, 30, 0));
+    expect(log).toEqual(['down touch', 'abort']);
+  });
   it('scrolls with one finger, zooms with two, and taps to undo and redo', () => {
     const { log, views, play } = recorder();
     play(finger('down', 1, 100, 100), finger('move', 1, 100, 120), finger('move', 1, 100, 150), finger('up', 1, 100, 150));
@@ -201,12 +215,12 @@ function hand(options: Partial<HandOptions> = {}) {
     for (let i = 0; i < points.length; i += STRIDE) out.push({ x: points[i]!, y: points[i + 1]!, pressure: 0.5, altitude: 1, azimuth: 0, time: (i / STRIDE) * 4 });
     return out;
   };
-  const press = (points: Float32Array) => {
-    const all = readings(points);
+  const press = (points: Float32Array, pace = 1) => {
+    const all = readings(points).map((r) => ({ ...r, time: r.time * pace }));
     h.down(desk, all[0]!);
     for (let i = 1; i < all.length; i += 4) h.move(all.slice(i, i + 4));
   };
-  return { doc, h, seen, press, draw: (points: Float32Array) => (press(points), h.up()) };
+  return { doc, h, seen, press, draw: (points: Float32Array, pace = 1) => (press(points, pace), h.up()) };
 }
 
 describe('tools', () => {
@@ -248,6 +262,12 @@ describe('tools', () => {
     expect(doc.size).toBe(1);
     doc.undo();
     expect(doc.size).toBe(3);
+  });
+  it('keep a quick letter that looks like a scribble', () => {
+    const { doc, draw } = hand();
+    doc.change([line(20, 15, 80, 15)]);
+    draw(walk(Array.from({ length: 16 }, (_, i) => [15 + i * 4.5, i % 2 ? 34 : 6] as const)), 0.1);
+    expect(doc.size).toBe(2);
   });
   it('keep a scribble over nothing, because it may be shading', () => {
     const { doc, draw } = hand();

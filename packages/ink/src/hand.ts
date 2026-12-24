@@ -26,13 +26,13 @@ export interface HandOptions {
   /** Draw and hold for a clean shape, or to pick up what was circled. */
   hold: boolean;
   scratch: boolean;
-  /** Draw a little ahead of the pencil, to hide the delay. */
+  /** Draw a little ahead of the pencil, to hide the delay. Off until measured on a real iPad. */
   ahead: boolean;
 }
 
 export const DEFAULT_OPTIONS: HandOptions = {
   tool: { kind: 'write', style: { tool: 'pen', colour: '#0b0b0b', width: 1.4 } },
-  layer: 0, hidden: [false, false], locked: [false, false], hold: true, scratch: true, ahead: true,
+  layer: 0, hidden: [false, false], locked: [false, false], hold: true, scratch: true, ahead: false,
 };
 
 /** Where the hand is working: one page, and how it is shown. */
@@ -60,6 +60,8 @@ export interface HandEvents {
 }
 
 const HOLD = 550;
+/** Quicker than this is a letter, however much it looks like a scribble. */
+const SCRATCH = 250;
 /** Movement, in screen pixels, that still counts as holding still. */
 const STILL = 3.5;
 
@@ -316,7 +318,7 @@ export class Hand {
       const tape = doc.near(grow({ ...at, width: 0, height: 0 }, 2)).reverse().find((e): e is Tape => e.kind === 'tape' && !this.options.hidden[e.layer] && touches(e, at, at, 0));
       if (tape) return this.events.tape(tape);
     }
-    if (this.options.scratch && style.tool !== 'highlighter' && !this.edge && isScratch(raw)) {
+    if (this.options.scratch && raw[raw.length - 1]! >= SCRATCH && style.tool !== 'highlighter' && !this.edge && isScratch(raw)) {
       const under = this.scratched(doc, raw);
       if (under.length) {
         live.clear();

@@ -55,6 +55,8 @@ export interface InputOptions {
 const PALM = 46;
 /** A hand often lands or lifts just after the pencil does. */
 const AFTER_PEN = 250;
+/** Moves still on their way when the pencil lifted. */
+const STRAY = 60;
 const SLOP = 9;
 const TAP = 320;
 
@@ -115,6 +117,7 @@ export class Input {
   private readonly fingers = new Map<number, Finger>();
   private readonly ignored = new Set<number>();
   private penUpAt = -Infinity;
+  private penUpId = -1;
   private moving = false;
   private most = 0;
   private startedAt = 0;
@@ -172,12 +175,17 @@ export class Input {
     const d = this.drawing;
     if (d && e.pointerId === d.id) {
       // Lifted outside the window, where nobody told us.
-      if (d.by !== 'touch' && e.buttons === 0) return this.finish(e.timeStamp, true);
+      if (d.by !== 'touch' && e.buttons === 0) return this.finish(e.timeStamp, d.id, true);
       const points = between(e, d.last);
       if (!points.length) return;
       d.last = points.at(-1)!.time;
       const guessed = (e.getPredictedEvents?.() ?? []).map((p) => reading({ ...pick(p), pointerType: e.pointerType })).filter((r) => r.time >= d.last);
       this.to.move(points, guessed);
+      return;
+    }
+    if (e.pointerType === 'pen' && e.buttons & 1) {
+      // The start of this stroke never arrived. Better a stroke short of its first point than none.
+      if (e.pointerId !== this.penUpId || e.timeStamp - this.penUpAt > STRAY) this.down(e);
       return;
     }
     const f = this.fingers.get(e.pointerId);
@@ -193,7 +201,10 @@ export class Input {
     this.ignored.delete(e.pointerId);
     const d = this.drawing;
     if (d && e.pointerId === d.id) {
-      return this.finish(e.timeStamp, cancelled);
+      if (!cancelled || d.by !== 'touch') return this.finish(e.timeStamp, e.pointerId, cancelled);
+      // The system took the finger for something else, so it was not drawing.
+      this.drawing = null;
+      return this.to.abort();
     }
     const f = this.fingers.get(e.pointerId);
     if (!f) return;
@@ -206,11 +217,11 @@ export class Input {
     this.moving = false;
   }
 
-  private finish(at: number, cut: boolean) {
+  private finish(at: number, id: number, cut: boolean) {
     const by = this.drawing!.by;
     this.drawing = null;
     if (cut) this.seen.cut++;
-    if (by === 'pen') this.penUpAt = at;
+    if (by === 'pen') [this.penUpAt, this.penUpId] = [at, id];
     this.to.up(cut);
   }
 
@@ -306,10 +317,21 @@ export function listen(el: HTMLElement, input: Input): () => void {
       input.handle(e as unknown as PointerLike);
     }, { signal });
   }
-  // Reported to stop Scribble from taking the first part of a quick stroke. Harmless where it does not help.
-  for (const type of ['touchstart', 'touchmove'] as const) {
-    el.addEventListener(type, (e) => e.cancelable && e.preventDefault(), { signal, passive: false });
-  }
+  stopScribble(el, signal);
   for (const type of ['contextmenu', 'selectstart', 'gesturestart', 'dragstart']) el.addEventListener(type, (e) => e.preventDefault(), { signal });
   return () => stop.abort();
+}
+
+/**
+ * Scribble can take quick strokes before the page hears of them. Developers found on real iPads that
+ * cancelling the pencil's touches, before anything else sees them, brings the strokes back. Pointer
+ * events still arrive. Fingers are left alone.
+ */
+export function stopScribble(el: HTMLElement, signal: AbortSignal) {
+  for (const type of ['touchstart', 'touchmove'] as const) {
+    el.addEventListener(type, (e) => {
+      const pencil = [...e.changedTouches].some((t) => (t as Touch & { touchType?: string }).touchType === 'stylus');
+      if (pencil && e.cancelable) e.preventDefault();
+    }, { signal, passive: false, capture: true });
+  }
 }
