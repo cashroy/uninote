@@ -8,8 +8,6 @@ export interface Engine {
   transcribe(samples: Float32Array<ArrayBuffer>, language: string): Promise<string>;
 }
 
-/** Seconds of sound given at a time. Moonshine reads what it gets. Whisper always reads 30, so fill them. */
-export const STRETCH: Record<ModelId, number> = { english: 14, many: 28 };
 /** Nobody says more than this many pieces of words a second. A model that writes more has lost the thread. */
 const TOKENS_A_SECOND = 7;
 
