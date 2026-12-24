@@ -175,6 +175,8 @@ export interface Task extends RecordBase {
   details: string;
   /** For a test or exam: the items it covers. */
   coverage: string[];
+  /** For a test or exam: the day each covered item was ticked off as gone over. */
+  prep: Record<string, DateString>;
   source: ExternalSource;
   /** Id in the source, so importing twice updates instead of duplicating. */
   externalId: string | null;
@@ -244,16 +246,25 @@ export interface Card extends RecordBase {
   dueAt: Millis | null;
   stability: number;
   difficulty: number;
+  /** How many answers the rest was worked out from. */
   reps: number;
   lapses: number;
+  lastReviewedAt: Millis | null;
+  /** Which short wait it is on while `state` is `learning` or `relearning`, from 0. */
+  learningStep: number;
+  /** The last answer, or 0 before the first. */
+  lastRating: 0 | Review['rating'];
 }
 
 /** One answer to one card. Never edited. */
 export interface Review extends RecordBase {
   cardId: string;
   deckId: string;
+  /** 1 forgot, 2 hard, 3 good, 4 easy */
   rating: 1 | 2 | 3 | 4;
   reviewedAt: Millis;
+  /** The card had never been answered before. Counts toward the day's new cards. */
+  isNew: boolean;
 }
 
 export interface QuizQuestion {
@@ -272,19 +283,29 @@ export interface Quiz extends RecordBase {
   taskId: string | null;
   title: string;
   questions: QuizQuestion[];
+  /** What the questions are about, for those that do not say so themselves. */
+  sources: SourceRef[];
 }
 
 export interface AttemptAnswer {
   questionId: string;
+  /** Empty when it was not answered. */
   response: string;
+  /** Null until it is marked. A question that was never answered stays null, and says nothing about what is known. */
   correct: boolean | null;
 }
 
 export interface Attempt extends RecordBase {
+  /** Empty when the questions come from several quizzes. */
   quizId: string;
   paperId: string;
+  /** The test it was practice for. */
+  taskId: string | null;
+  /** Set for practice under time. It is then marked at the end. */
+  minutes: number | null;
   startedAt: Millis;
   finishedAt: Millis | null;
+  /** One for each question asked, in the order asked, from the moment it starts. */
   answers: AttemptAnswer[];
 }
 
@@ -437,7 +458,7 @@ export const TABLES = {
     indexes: ['paperId', 'dueDate', 'externalId'],
     defaults: {
       paperId: null, kind: 'todo' as TaskKind, dueDate: null, dueTime: null, week: null, doneAt: null, details: '',
-      coverage: [] as string[], source: 'manual' as ExternalSource, externalId: null, repeat: null, seriesId: null, imported: null,
+      coverage: [] as string[], prep: {} as Record<string, DateString>, source: 'manual' as ExternalSource, externalId: null, repeat: null, seriesId: null, imported: null,
     },
   }),
   events: table<'events'>()({
@@ -463,13 +484,14 @@ export const TABLES = {
     indexes: ['deckId', 'dueAt'],
     defaults: {
       source: null, position: 0, state: 'new' as Card['state'], dueAt: null, stability: 0, difficulty: 0, reps: 0, lapses: 0,
+      lastReviewedAt: null, learningStep: 0, lastRating: 0 as Card['lastRating'],
     },
   }),
-  reviews: table<'reviews'>()({ indexes: ['cardId', 'deckId', 'reviewedAt'], defaults: {} }),
-  quizzes: table<'quizzes'>()({ indexes: ['paperId', 'taskId'], defaults: { taskId: null, questions: [] as QuizQuestion[] } }),
+  reviews: table<'reviews'>()({ indexes: ['cardId', 'deckId', 'reviewedAt'], defaults: { isNew: false } }),
+  quizzes: table<'quizzes'>()({ indexes: ['paperId', 'taskId'], defaults: { taskId: null, questions: [] as QuizQuestion[], sources: [] as SourceRef[] } }),
   attempts: table<'attempts'>()({
     indexes: ['quizId', 'paperId'],
-    defaults: { finishedAt: null, answers: [] as AttemptAnswer[] },
+    defaults: { taskId: null, minutes: null, finishedAt: null, answers: [] as AttemptAnswer[] },
   }),
   recordings: table<'recordings'>()({
     indexes: ['paperId', 'fileId'],
