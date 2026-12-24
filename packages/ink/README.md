@@ -67,6 +67,59 @@ then. Chunks are ready for that: one that is no longer growing almost never chan
 Never change what an entry means. Add a new kind, or raise `VERSION` in `codec.ts` for something older apps could not
 skip. A chunk of a newer version is kept, not shown, and never rewritten.
 
+## How it works
+
+| File | What it does |
+|---|---|
+| `doc`, `session`, `chunks`, `codec` | The page in memory, saving it, and the packing above |
+| `input` | Pointer events to strokes: which pointer writes, palms, cancelled strokes, two and three fingers |
+| `hand` | What a stroke does with the chosen tool: write, erase, lasso, tape, hold for a shape, scratch out |
+| `brush`, `templates`, `paint` | What each pen, page and element looks like. The screen and PDF use the same code |
+| `board` | Many pages, scrolling and zoom, drawn in tiles. `timing` holds the time of recent frames |
+| `pad` | One page or part of one, without scrolling. The zoom box and `overlay` are made from it |
+| `pdf` | Vector PDF, with typed text that can be searched and room for hidden recognised words |
+
+Rules that came from real iPad bug reports are in `plan/HANDWRITING.md`. The ones easiest to break by accident:
+
+- Stylus touches are cancelled in capture listeners, or Scribble eats quick strokes.
+- A stroke can start with a move, because the press sometimes never arrives.
+- A cancelled pencil stroke is kept. A cancelled finger stroke is dropped.
+- Fingers never write once a pencil has been seen, unless finger drawing is on.
+
+## Joining it to other things
+
+Nothing below needs a change in this package.
+
+- **Writing on a document page.** `createOverlay({ host, page, doc, options, on })`. The viewer gives an empty element
+  that covers each page and keeps its own scrolling and zoom. Only a pencil or mouse writes. Storage is ready for it: a
+  `notebooks` record with `itemId`, and one `inkPages` record for each document page.
+- **Recordings.** Every element has `at`, the time it was written, which moving and recolouring keep. `writtenAt(doc,
+  moment)` finds what was being written at a moment, and `span(doc)` gives the first and last.
+- **Tape as cards.** `tapeCards(doc, page)` gives the strip and the part of the page to show. Draw it twice with
+  `renderRegion`, with the tape on and revealed.
+- **Reading handwriting.** `strokesForReading(doc, area)` gives x, y and time lists, and `renderRegion` gives a picture.
+  In the app, add to `SELECTION_ACTIONS` in `features/ink/joins.ts` and it shows in the menu on every selection. PDF
+  pages take `words` for hidden text.
+
+## Could a small model read handwriting on the device?
+
+Looked at on paper on 24 December 2026. Nothing was run, and nothing has been added.
+
+| Model | Licence | Mistakes | Size | Speed |
+|---|---|---|---|---|
+| [simple-htr for Xournal++](https://huggingface.co/PellelNitram/xournalpp-htr-simple-htr) | MIT for the model. The [project around it](https://github.com/PellelNitram/xournalpp_htr) is GPL 2, so do not copy its code | 5.6% of letters, 84.2% of words right, on its own validation split of IAM. Not a test score | 3.2 million parameters, so roughly 13 MB, or 3 to 4 MB when packed to 8 bits (our sum, not theirs) | Not stated. Made for devices without a graphics chip |
+| [TrOCR small](https://huggingface.co/Xenova/trocr-small-handwritten), converted for browsers | MIT | 4.22% of letters on IAM, as [quoted in a later paper](https://arxiv.org/pdf/2606.23524). For the original, not the packed copy | 23.1 MB and 40.5 MB, packed to 8 bits | Not stated. It writes a letter or so at a time, so expect it to be much slower |
+
+- Both were trained on IAM: neat English sentences on scanned forms. Neither reads maths, Greek or diagrams, and quick
+  lecture notes will do worse than these numbers.
+- simple-htr reads one word at a time, so it needs words cut out first. We have strokes and their times, which makes
+  that easier than it is for a scan. TrOCR reads one line at a time.
+- Either needs a runtime of several megabytes, loaded only when asked for.
+
+**Suggestion for 12b:** use the student's own Claude account for reading, as planned, because it handles maths and
+messy pages. Try simple-htr only for offline search, where one wrong letter matters less, and measure it on the
+owner's own pages first.
+
 ## The pencil test
 
 `lab/index.html` is a page to open on a real iPad with a Pencil. It has no storage and no network.

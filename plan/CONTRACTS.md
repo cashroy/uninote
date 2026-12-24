@@ -57,8 +57,8 @@ export default defineFeature({
 ```
 
 `load` returns a module whose default export is the component. The types and what each slot is given are in
-`app/feature.ts`: `routes`, `paperTabs`, `addActions` (the + menu), `itemActions` (the menu on each item), `settings`,
-`ask` (`find`, `answer`, `files`), `background` and `headerStatus`.
+`app/feature.ts`: `routes`, `paperTabs`, `addActions` (the + menu), `itemActions` (the menu on each item), `itemViews`
+(a screen of its own for one kind of item), `settings`, `ask` (`find`, `answer`, `files`), `background` and `headerStatus`.
 
 - Keep `index.ts` tiny: it is in the first download. Screens go behind `load`.
 - An `addActions` entry without `load` shows as "Not built yet". Add `load` when it works.

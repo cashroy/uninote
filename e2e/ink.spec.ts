@@ -241,12 +241,12 @@ test('writes on top of a stand-in document page that keeps its own scrolling', a
     const viewer = document.createElement('div');
     viewer.id = 'viewer';
     viewer.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#ddd;z-index:99';
-    viewer.innerHTML = '<div id="sheet" style="position:relative;width:300px;height:1600px;margin:0 auto;background:#fff"><a id="under" style="position:absolute;top:900px">A link in the document</a><div id="over" style="position:absolute;inset:0"></div></div>';
+    viewer.innerHTML = '<div id="sheet" style="position:relative;width:300px;height:2400px;margin:0 auto;background:#fff"><a id="under" style="position:absolute;top:900px">A link in the document</a><div id="over" style="position:absolute;inset:0"></div></div>';
     document.body.append(viewer);
     const doc = new ink.PageDoc();
     const style = { tool: 'pen', colour: '#0b0b0b', width: 2 } as const;
     const overlay = ink.createOverlay({
-      host: viewer.querySelector('#over')!, page: { width: 600, height: 3200 }, doc,
+      host: viewer.querySelector('#over')!, page: { width: 600, height: 4800 }, doc,
       options: { tool: { kind: 'write', style }, layer: 0, hidden: [false, false], locked: [false, false], hold: true, scratch: true, ahead: false },
       on: { done: () => undefined, select: () => undefined, type: () => undefined, tape: () => undefined, refused: () => undefined },
     });
