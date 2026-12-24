@@ -24,6 +24,7 @@
 .tools { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
 .wordmark { display: none; font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
 .phoneOnly { display: none; }
+@media (pointer: coarse) { .place, .paper { min-height: 44px; } }
 @media (hover: hover) { .place:hover, .paper:hover { color: var(--ink); } }
 
 .update { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); padding: var(--s-2) var(--s-4); background: var(--soft); font-weight: 600; }

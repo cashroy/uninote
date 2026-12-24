@@ -1,36 +1,43 @@
 import { groupByWeek, type Item } from '@uninote/core';
-import { Button, EmptyState, IconDown, IconFile, IconButton, IconMore, ListRow, Menu, Select } from '@uninote/ui';
+import { Button, EmptyState, IconDown, IconFile, Select } from '@uninote/ui';
 import { useId, useState } from 'react';
-import { Link } from 'react-router';
-import type { ItemAction } from '../../app/feature';
-import { ITEM_ACTIONS } from '../../app/features';
-import { Loaded } from '../../app/lazy';
-import { paths } from '../../app/paths';
 import { useCurrentWeek, useDb, useLibrary, useLive } from '../../data';
 import { setCurrentWeek } from '../settings/term';
-import { itemIcon, itemLabel } from './kinds';
+import { dropTarget } from './drag';
+import { FileButton } from './FileButton';
+import { DropStrip, ItemArea, ItemList } from './ItemList';
+import { weekLabel } from './kinds';
 import styles from './papers.module.css';
+import { useItemActions } from './useItemActions';
 import { usePaper } from './usePaper';
+import { useWeekOptions } from './weeks';
 
 export default function OverviewTab() {
   const paper = usePaper();
   const { term } = useLibrary();
   const week = useCurrentWeek(paper);
   const items = useLive((db) => db.items.list({ where: { paperId: paper.id } }), [paper.id]);
+  const weeks = useWeekOptions(paper, items?.map((i) => i.week));
   if (!items) return null;
   const sections = groupByWeek(items, week);
   return (
     <>
       {!term && <SetWeek />}
       {items.length ? (
+        <ItemArea items={sections.flatMap((s) => s.items)}>
+        <DropStrip weeks={weeks} />
         <div className={styles.weeks}>
           {sections.map((s, i) => (
             <Week key={s.week ?? 'none'} week={s.week} items={s.items} now={s.week !== null && s.week === week} startOpen={i === 0 || s.week === null} />
           ))}
         </div>
+        </ItemArea>
       ) : (
-        <EmptyState icon={IconFile} title={week ? `Nothing in week ${week} yet` : 'Nothing here yet'}>
-          Slides, notes and recordings will show here, week by week. Adding them is not built yet.
+        <EmptyState
+          icon={IconFile} title={week ? `Nothing in week ${week} yet` : 'Nothing here yet'}
+          action={<FileButton paperId={paper.id} variant="secondary">Choose files</FileButton>}
+        >
+          Drop slides, readings or photos anywhere on this page. They are sorted into weeks for you.
         </EmptyState>
       )}
     </>
@@ -40,42 +47,25 @@ export default function OverviewTab() {
 function Week({ week, items, now, startOpen }: { week: number | null; items: Item[]; now: boolean; startOpen: boolean }) {
   const id = useId();
   const [open, setOpen] = useState(startOpen);
+  const { move } = useItemActions();
   return (
-    <section className={styles.week}>
+    <section className={styles.week} {...dropTarget((ids) => void move(ids, { week }))}>
       <h2>
         <button type="button" className={styles.weekHead} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
           <IconDown />
-          {week === null ? 'Any week' : `Week ${week}`}
+          {weekLabel(week)}
           {now && <span className={styles.now}>Now</span>}
           <span className={styles.count}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
         </button>
       </h2>
       <div id={id} hidden={!open}>
         {items.length ? (
-          <ul>{items.map((item) => <li key={item.id}><ItemRow item={item} /></li>)}</ul>
+          <ItemList items={items} />
         ) : (
           <p className={styles.nothing}>Nothing here yet.</p>
         )}
       </div>
     </section>
-  );
-}
-
-function ItemRow({ item }: { item: Item }) {
-  const [action, setAction] = useState<ItemAction | null>(null);
-  const actions = ITEM_ACTIONS.filter((a) => a.appliesTo?.(item) ?? true);
-  return (
-    <>
-      <ListRow
-        icon={itemIcon(item)} title={item.title} detail={itemLabel(item)} link={(props) => <Link to={paths.item(item)} {...props} />}
-        trail={actions.length > 0 && (
-          <Menu label={`${item.title} options`} items={actions.map((a) => ({ label: a.label, icon: a.icon, onSelect: () => setAction(a) }))}>
-            <IconButton icon={IconMore} label={`More for ${item.title}`} />
-          </Menu>
-        )}
-      />
-      {action && <Loaded load={action.load} props={{ item, onClose: () => setAction(null) }} />}
-    </>
   );
 }
 
