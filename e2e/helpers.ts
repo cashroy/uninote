@@ -16,7 +16,7 @@ export const test = base.extend<{ noErrors: void }>({
 });
 export { expect };
 
-export const DEV = 'http://localhost:5173';
+export const DEV = `http://localhost:${process.env.UNINOTE_DEV_PORT ?? '5173'}`;
 export const isPhone = (page: Page) => page.viewportSize()!.width < 760;
 
 export async function firstRun(page: Page, names: string[], week?: string) {

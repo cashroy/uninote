@@ -372,5 +372,7 @@ describe('PDF', () => {
     expect(contents[0]).toContain('3 Tr');
     expect(contents[0]).not.toContain('NaN');
     expect((contents[0]!.match(/ c$/gm) ?? []).length).toBeGreaterThan(200);
+    // A full page of writing should stay easy to email.
+    expect(blob.size / 40).toBeLessThan(1700);
   });
 });

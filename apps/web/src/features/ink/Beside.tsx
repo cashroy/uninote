@@ -28,7 +28,7 @@ export function Beside({ item, shownId, onShow, onClose }: { item: Item; shownId
       </div>
       {picking && (
         <PickItem
-          title="Show beside this" paperId={item.paperId} skip={item.id} can={(i) => (viewFor(i) ? null : 'Cannot be shown beside yet')}
+          title="Show beside this" paperId={item.paperId} skip={item.id} can={(i) => !!viewFor(i)} empty="No other handwriting here yet. Other kinds of notes cannot sit beside this one so far."
           onPick={(i) => {
             onShow(i.id);
             setPicking(false);

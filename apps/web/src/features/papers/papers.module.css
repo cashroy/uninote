@@ -32,7 +32,7 @@
 @media (hover: hover) { .weekHead:hover { background: var(--hover); } }
 @media (max-width: 759px) {
   .plainName { display: none; }
-  .switcher { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: left; letter-spacing: inherit; }
+  .switcher { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; margin-block: -6px; text-align: left; letter-spacing: inherit; }
   .switcher > :global(.lucide) { width: 24px; height: 24px; color: var(--ink-2); }
   .switcher > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }

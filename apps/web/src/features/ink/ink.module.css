@@ -155,7 +155,6 @@
 .switch span { display: grid; gap: 2px; font-weight: 700; }
 .switch small { color: var(--ink-2); font-size: inherit; font-weight: 400; }
 .picks { margin: var(--s-3) -12px 0; }
-.picks [data-off] { opacity: 0.6; }
 .keys { display: grid; grid-template-columns: 1fr auto; gap: 10px var(--s-4); margin: 0 0 var(--s-4); }
 .keys dd { margin: 0; text-align: right; }
 
@@ -164,7 +163,6 @@
   .percent { min-height: 44px; }
   .slider input { height: 44px; }
   .switch { min-height: 44px; }
-  .form :global(.u-button--sm), .panel :global(.u-button--sm), .panelHead :global(.u-button--sm), .zoomHead :global(.u-button--sm), .presenter :global(.u-button--sm) { min-height: 44px; }
   .rulerTools { top: -24px; left: -104px; width: 208px; height: 48px; }
 }
 @media (max-width: 759px) {

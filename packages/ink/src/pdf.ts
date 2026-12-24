@@ -32,19 +32,59 @@ const rgb = (c: Colour) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => num(v / 255)).join(' ');
 };
 
+/** Leaving out points this close to the line, in points, cannot be seen even in fine print. */
+const FINE = 0.04;
+
+/** Points are whole hundredths, counted from where the stroke starts, which takes half the space. */
 class PdfPath implements Path {
+  start: [x: number, y: number] | null = null;
+
   readonly out: string[] = [];
+  /** Straight pieces not written yet, starting from where the pen is. */
+  private run: [x: number, y: number][] = [];
   moveTo(x: number, y: number) {
-    this.out.push(`${num(x)} ${num(y)} m`);
+    this.flush();
+    this.start ??= [Number(num(x)), Number(num(y))];
+    this.run = [[x, y]];
+    this.out.push(`${this.at(x, y)} m`);
   }
   lineTo(x: number, y: number) {
-    this.out.push(`${num(x)} ${num(y)} l`);
+    this.run.push([x, y]);
   }
   bezierCurveTo(a: number, b: number, c: number, d: number, x: number, y: number) {
-    this.out.push(`${[a, b, c, d, x, y].map(num).join(' ')} c`);
+    this.flush();
+    this.run = [[x, y]];
+    this.out.push(`${this.at(a, b)} ${this.at(c, d)} ${this.at(x, y)} c`);
   }
   closePath() {
+    this.flush();
     this.out.push('h');
+  }
+  private at(x: number, y: number) {
+    return `${Math.round((x - this.start![0]) * 100)} ${Math.round((y - this.start![1]) * 100)}`;
+  }
+  /** Write the waiting pieces, without the points that make no difference. */
+  flush() {
+    const { run } = this;
+    const keep = new Set<number>([run.length - 1]);
+    const spans: [number, number][] = [[0, run.length - 1]];
+    for (let next = spans.pop(); next; next = spans.pop()) {
+      const [a, b] = next;
+      const [ax, ay, dx, dy] = [run[a]?.[0] ?? 0, run[a]?.[1] ?? 0, (run[b]?.[0] ?? 0) - (run[a]?.[0] ?? 0), (run[b]?.[1] ?? 0) - (run[a]?.[1] ?? 0)];
+      const length2 = dx * dx + dy * dy;
+      let [far, at] = [FINE, -1];
+      for (let i = a + 1; i < b; i++) {
+        const [px, py] = [run[i]![0] - ax, run[i]![1] - ay];
+        const f = length2 ? Math.min(1, Math.max(0, (px * dx + py * dy) / length2)) : 0;
+        const off = Math.hypot(px - f * dx, py - f * dy);
+        if (off > far) [far, at] = [off, i];
+      }
+      if (at < 0) continue;
+      keep.add(at);
+      spans.push([a, at], [at, b]);
+    }
+    for (let i = 1; i < run.length; i++) if (keep.has(i)) this.out.push(`${this.at(...run[i]!)} l`);
+    this.run = run.slice(-1);
   }
 }
 
@@ -121,12 +161,13 @@ class PdfSurface implements Surface {
   shape(l: Look, colour: Colour) {
     const path = new PdfPath();
     l.build(path);
-    if (!path.out.length) return;
+    path.flush();
+    if (!path.start) return;
     const alpha = Math.round(l.alpha * 100);
     this.alphas.add(alpha);
-    this.out.push('q', `/A${alpha} gs`);
+    this.out.push('q', `/A${alpha} gs .01 0 0 .01 ${path.start.map(num).join(' ')} cm`);
     if (l.how === 'fill') this.out.push(`${rgb(colour)} rg`, ...path.out, 'f');
-    else this.out.push(`${rgb(colour)} RG`, `${num(l.width)} w ${l.flat ? 0 : 1} J 1 j`, ...path.out, 'S');
+    else this.out.push(`${rgb(colour)} RG`, `${num(l.width * 100)} w ${l.flat ? 0 : 1} J 1 j`, ...path.out, 'S');
     this.out.push('Q');
   }
   picture(name: string, picture: PdfPicture, r: Rect) {
