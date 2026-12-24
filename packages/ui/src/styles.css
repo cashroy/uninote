@@ -1,0 +1,6 @@
+/* Layers, so a feature's own CSS always wins over the kit without fighting it. */
+@layer tokens, base, ui;
+@import './fonts.css';
+@import './tokens.css' layer(tokens);
+@import './base.css' layer(base);
+@import './components.css' layer(ui);

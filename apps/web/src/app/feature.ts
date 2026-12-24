@@ -1,0 +1,106 @@
+import type { Item } from '@uninote/core';
+import type { Icon } from '@uninote/ui';
+import type { ComponentType } from 'react';
+
+/**
+ * How a feature joins the app. Each folder in `src/features` exports one of these from its
+ * `index.ts`, and `features.ts` lists them all. A milestone fills in its own folder and never
+ * needs to touch the shell or another feature.
+ *
+ * `index.ts` is part of the first download, so keep it to this description. Screens go in their own
+ * files behind `load`.
+ */
+export interface Feature {
+  id: string;
+  /** Pages. Paths are relative to `/app/`. */
+  routes?: FeatureRoute[];
+  /** Tabs inside a paper, at `/papers/:paperId/<path>`. */
+  paperTabs?: PaperTab[];
+  /** Entries in the + menu. Without `load` it shows as not built yet. */
+  addActions?: AddAction[];
+  /** Entries in the menu on each item in a paper. */
+  itemActions?: ItemAction[];
+  /** Sections on the settings page. */
+  settings?: SettingsSection[];
+  /** What the Ask bar can do. */
+  ask?: AskProvider;
+  /** Mounted once while the app is open, with nothing visible. For sync, reminders and the like. */
+  background?: Load<object>;
+  /** Small status control in the header, such as sync state. Render nothing when there is nothing to say. */
+  headerStatus?: Load<object>;
+}
+
+export type Load<Props> = () => Promise<{ default: ComponentType<Props> }>;
+
+export interface FeatureRoute {
+  path: string;
+  load: Load<object>;
+  /** Fills the window without the header, tabs or Ask bar. The page must offer its own way back. */
+  fullWindow?: boolean;
+}
+
+export interface PaperTab {
+  /** Empty for the first tab. */
+  path: string;
+  label: string;
+  order: number;
+  /** Use `usePaper()` from `features/papers` to get the paper. */
+  load: Load<object>;
+}
+
+export interface AddAction {
+  id: string;
+  label: string;
+  icon: Icon;
+  order: number;
+  load?: Load<AddActionProps>;
+}
+
+export interface AddActionProps {
+  /** The paper that was open, if any. Preselect it, and let the student change it. */
+  paperId: string | null;
+  /** Call when finished or cancelled. The component is then removed. */
+  onClose: () => void;
+}
+
+export interface ItemAction {
+  id: string;
+  label: string;
+  icon?: Icon;
+  order: number;
+  appliesTo?: (item: Item) => boolean;
+  load: Load<{ item: Item; onClose: () => void }>;
+}
+
+export interface SettingsSection {
+  id: string;
+  title: string;
+  order: number;
+  load: Load<object>;
+}
+
+export interface AskContext {
+  paperId: string | null;
+}
+
+export interface AskResult {
+  id: string;
+  title: string;
+  detail?: string;
+  icon?: Icon;
+  /** Paper colour, shown as a dot when there is no icon. */
+  colour?: string;
+  /** In-app path to open. */
+  to: string;
+}
+
+export interface AskProvider {
+  /** Results as the student types. Called often, so keep it quick, and stop when `signal` aborts. */
+  find?: (query: string, context: AskContext, signal: AbortSignal) => Promise<AskResult[]>;
+  /** Shows the answer to a question, with its sources. Only one feature provides this. */
+  answer?: Load<{ question: string; context: AskContext; onClose: () => void }>;
+  /** Takes files dropped anywhere on the window, or picked in the Ask bar. Only one feature provides this. */
+  files?: Load<{ files: File[]; context: AskContext; onClose: () => void }>;
+}
+
+export const defineFeature = (feature: Feature): Feature => feature;

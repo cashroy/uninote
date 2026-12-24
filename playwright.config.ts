@@ -1,0 +1,26 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Smoke tests run against the production build, so build first: `npm run build -w @uninote/web`.
+ * The UI kit page only exists in development, so its tests use the dev server.
+ */
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 20_000,
+  expect: { timeout: 5_000 },
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'line',
+  use: { baseURL: 'http://localhost:4173', locale: 'en-NZ', trace: 'retain-on-failure', actionTimeout: 5_000 },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    // Safari's engine, because iPhone is a main target. It is not a real iPhone: check there too.
+    { name: 'iphone', use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
+  ],
+  webServer: [
+    { command: 'npm run preview -w @uninote/web', url: 'http://localhost:4173/app/', reuseExistingServer: !process.env.CI },
+    { command: 'npm run dev -w @uninote/web', url: 'http://localhost:5173/app/', reuseExistingServer: !process.env.CI },
+  ],
+});

@@ -1,0 +1,13 @@
+{
+  "name": "@uninote/sync",
+  "private": true,
+  "version": "2.0.0-dev.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@uninote/core": "*"
+  }
+}

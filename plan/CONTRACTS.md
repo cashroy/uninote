@@ -1,0 +1,163 @@
+# UniNote 2: contracts
+
+How the code fits together, so that milestones can run at the same time. Read after PLAN.md and DESIGN.md.
+Each folder in `apps/web/src/features` also has a README with its own contract.
+
+## Commands
+
+| | |
+|---|---|
+| `npm run dev` | The app at http://localhost:5173/app/. In the console, `uninoteDev.seed()` adds demo data and `uninoteDev.wipe()` clears it |
+| `npm run dev:desktop` | The same in Electron, with live reload |
+| `npm run dev:worker` | Builds everything, then the Worker at http://localhost:8787 |
+| `npm run check` | Types, lint, unit tests and builds, all at once. Must pass before a pull request |
+| `npm run e2e` | Browser tests: computer, phone, and Safari's engine. Needs `npm run build -w @uninote/web` and, once, `npx playwright install chromium webkit` |
+| `npm run e2e:desktop` | Proves the desktop app keeps its data across restarts |
+
+The UI kit is at `/app/dev/ui`, in development only.
+
+## Who owns what
+
+| Milestone | Owns |
+|---|---|
+| 2 | `packages/sync`, `apps/worker/src/auth`, `features/account` |
+| 3 | `features/papers`, `notes`, `viewer`, `search` |
+| 4 | `apps/site`, `packages/ui/brand`, `apps/web/public/icons`, `apps/desktop/assets` (image files only) |
+| 5 | `packages/ai`, `apps/worker/src/ai`, `features/ask`, `make`, `capture` |
+| 6 | `features/today`, `plan`, `grades`, `focus`, `apps/worker/src/ics` |
+| 7 | `features/study` |
+| 8 | `features/recorder` |
+| 9 | `apps/desktop` |
+| 10 | `features/sharing`, `apps/worker/src/share`, and polish everywhere |
+| Shared | `packages/core`, `packages/ui/src`, `apps/web/src/app`, `apps/web/src/data`, `features/settings`, `features/welcome`, `apps/worker/src/index.ts`, `apps/worker/build.mjs`, root files |
+
+Shared code may gain things. Do not rename, remove or change the meaning of anything there, and list every shared
+change in the pull request. When two milestones run together, whoever merges second resolves `package-lock.json` by
+running `npm install` again, never by hand.
+
+Install a dependency in the workspace that uses it: `npm i <name> -w @uninote/web`. Load anything large with
+`import()`: the build fails when the first load passes 200 KB (it is 125 KB now).
+
+## Add a feature
+
+A feature is a folder that exports a description from `index.ts`. The app reads it and puts each part in place, so
+**you never edit the shell, the router or another feature.** Every planned feature is already in `app/features.ts`.
+
+```ts
+// features/plan/index.ts
+import { IconTask } from '@uninote/ui';
+import { defineFeature } from '../../app/feature';
+
+export default defineFeature({
+  id: 'plan',
+  routes: [{ path: 'plan', load: () => import('./PlanPage') }],
+  addActions: [{ id: 'task', label: 'Task', icon: IconTask, order: 5, load: () => import('./AddTask') }],
+});
+```
+
+`load` returns a module whose default export is the component. The types and what each slot is given are in
+`app/feature.ts`: `routes`, `paperTabs`, `addActions` (the + menu), `itemActions` (the menu on each item), `settings`,
+`ask` (`find`, `answer`, `files`), `background` and `headerStatus`.
+
+- Keep `index.ts` tiny: it is in the first download. Screens go behind `load`.
+- An `addActions` entry without `load` shows as "Not built yet". Add `load` when it works.
+- Only one feature provides `ask.answer` (milestone 5) and only one `ask.files` (milestone 3).
+- Unfinished screens use `<NotBuilt>`. Remove it when the real thing arrives. Never show made-up content.
+
+### Routes
+
+Paths are relative to `/app/`. Make every link with `paths` from `app/paths.ts`, and add new ones there. Set
+`fullWindow: true` to drop the header, tabs and Ask bar; the page then needs its own way back. Wrap normal screens in
+`<Page title>`, which sets the heading and window title. Paper tabs get the paper from `usePaper()`.
+
+## Read and write data
+
+```tsx
+const db = useDb();
+const notes = useLive((db) => db.notes.list({ where: { paperId } }), [paperId]); // undefined while loading
+await db.notes.create({ title: 'Recursion', body: '', paperId });
+await db.notes.update(id, { title: 'Recursion again' });
+await db.notes.remove(id);
+toast({ text: 'Note deleted', undo: () => db.notes.restore(id) });
+```
+
+- `useLibrary()` has what most screens need: `papers`, `terms`, `term`, `settings`, `today`. Also `useWords()` (the
+  student's word for a paper), `useDates()` and `useCurrentWeek(paper)`. Never write "paper" or a date by hand.
+- **Several writes that belong together** go in one `db.write(async (tx) => { ... })`. Inside it, only `await` calls on
+  `tx`. Waiting for anything else ends the transaction.
+- `where` and `range` take the fields listed under `indexes` in `schema.ts`.
+- Live queries notice which tables they read. They update after writes in this tab, other tabs and sync.
+- After a write, `useLibrary()` catches up a moment later. Do not navigate on the strength of a value you just wrote.
+- Records are plain JSON. No `Date`, `Blob` or `undefined`; clear a field with `null`.
+- Dates a person picks are local strings (`2027-03-01`, `09:30`). Things that happened are epoch milliseconds.
+- Fields that must agree, such as a card's scheduling, are written in one `update`.
+- Deleting a paper takes everything in it: use `deletePaper` and `undoDelete`. A new table with a `paperId` must be
+  added to the list in `packages/core/src/papers.ts`.
+- `db.local` holds things for this device only (sync cursors, search index, the web Gemini key), by area. It never syncs.
+- Preferences that follow the student go in `settings.ts`, with a default.
+
+### Files
+
+`useFiles().add(blob, name)` saves the contents once and returns the record. **A file's `id` is the SHA-256 of its
+contents**, so the same file added twice, or on two devices, is one record; `items.title` holds the name shown.
+`read(record)` gives a `Blob`, or undefined when the contents are not on this device. An `items` row puts the file in a paper.
+
+### Change the data model
+
+Add fields as optional or with a default in `schema.ts`: no migration needed. A new table or index needs a new entry in
+`migrations.ts` that creates it if it is missing, plus a test. Never edit a migration that has been merged. Two
+milestones adding a migration at once must renumber on merge.
+
+## Sync (milestone 2)
+
+Every local write adds a line to this device's log, in the same transaction. Sync uses only these:
+
+| | |
+|---|---|
+| `db.log.since(seq)` | This device's changes, oldest first. `seq` is the cursor. Changes merged from elsewhere are not in it |
+| `db.log.snapshot()` | Every record with its stamps, and the `seq` it includes |
+| `db.log.trim(seq)` | Forget the log up to there, once a snapshot is safely stored |
+| `db.applyChanges(changes)` | Merge changes from another device. Safe to repeat, in any order |
+| `db.applySnapshot(snapshot)` | Merge a whole snapshot. Never removes anything |
+| `files.receive(hash, blob)` | Store a downloaded file, after checking its hash |
+
+- Every field keeps the stamp of its last write, and the newest wins, field by field. Deleting sets `deletedAt`; the
+  contents stay in the tombstone.
+- `notes.body` is different. When two devices edit it at once, the newer text stays and the other becomes a note with
+  `conflictOf` set. Every device makes the identical copy. Its title and paper are empty: look them up on the original.
+- A record that arrives before the change that created it is kept but not shown.
+- `unknown` in the result counts changes for tables this version does not have. When `db.schema` goes up after an app
+  update, read other devices' data again from the start.
+- Keep `_s` and `_v` when storing snapshots. They are the stamps.
+
+## UI kit
+
+Import from `@uninote/ui`. `/app/dev/ui` shows everything. Add a shared component there too.
+
+- Colours, sizes and spacing only through the variables in `tokens.css`. In your own CSS use CSS modules, which always
+  win over the kit.
+- One `variant="primary"` button per screen. Deleting is not red: use words, an icon, and undo.
+- `Dialog` and `Sheet` are the same thing: centred on a computer, from the bottom on a phone. Mark the first field with
+  `data-autofocus`.
+- `IconButton` needs a `label`. Tooltips do not show on touch, so never explain something only there.
+- Fields take `label`, `hint` and `error`. `SegmentedControl` and `Select` show a choice at once, while it saves.
+- Icons are named for their purpose (`IconPlan`). Add new ones in `icons.ts`.
+- The phone layout starts below 760 px.
+- **LT Superior is a reserved name.** The fonts are the originals, only compressed. A subset would have to be renamed.
+
+## Web, Worker and desktop
+
+- `apps/web/csp.ts` is the one security policy, used by the Worker, the preview server and Electron. Inline scripts
+  are blocked. Adding a host needs a reason in the pull request.
+- The offline copy covers `/app/`, with the last slash. The router's base must keep it.
+- Worker routes go in your folder's Hono app, already mounted at `/api/auth`, `/api/ai`, `/api/ics` and `/api/share`.
+  Add your bindings to `env.ts` as optional. Local secrets go in `apps/worker/.dev.vars`, which git ignores.
+- The desktop origin is `app://uninote`. **Never change it**, or existing libraries disappear.
+- The desktop app uses the folder `UniNote 2 Dev`, even when packaged, so v1's `UniNote` folder is never touched.
+  Milestone 9 decides the final folder.
+- Detect the desktop app with `window.uninote`. Add to it through `DesktopBridge` in `packages/core/src/desktop.ts`.
+
+## Releases
+
+`release.yml` on this branch has no tag trigger and always fails, so v2 work cannot reach people on v1.
+**The old workflow still exists on `main`.** A `v*` tag on a commit of `main` publishes v1. Do not tag anything.

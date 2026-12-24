@@ -1,0 +1,17 @@
+{
+  "name": "@uninote/worker",
+  "private": true,
+  "version": "2.0.0-dev.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "wrangler dev --local"
+  },
+  "dependencies": {
+    "hono": "^5.0.5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "wrangler": "^4.177.0"
+  }
+}

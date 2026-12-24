@@ -1,0 +1,402 @@
+import type { Hlc } from './clock';
+
+/**
+ * The shape of the student's data. Everything here syncs, except `LocalEntry` and file bytes.
+ *
+ * Rules for changing it (see plan/CONTRACTS.md):
+ *  - Only add. New fields must be optional or have a default, because older devices will send
+ *    records without them.
+ *  - Fields that only make sense together must be written together, in one `update`.
+ *  - Dates a person picks are plain local strings (`2027-03-01`, `09:30`), never timestamps, so
+ *    travelling does not move a deadline. Moments that happened are epoch milliseconds.
+ */
+
+/** `2027-03-01` */
+export type DateString = string;
+/** `09:30`, 24 hour */
+export type TimeString = string;
+/** Epoch milliseconds */
+export type Millis = number;
+
+export interface RecordBase {
+  id: string;
+  /** Latest clock stamp of any field. */
+  updatedAt: Hlc;
+  /** Device that made that latest change. */
+  deviceId: string;
+  /** Set when deleted. The record is kept as a tombstone so the delete can sync and be undone. */
+  deletedAt: Hlc | null;
+  createdAt: Millis;
+}
+
+export type PaperColour = 'slate' | 'blue' | 'teal' | 'green' | 'olive' | 'ochre' | 'clay' | 'plum' | 'violet';
+export const PAPER_COLOURS: readonly PaperColour[] = [
+  'blue', 'green', 'ochre', 'plum', 'teal', 'clay', 'violet', 'olive', 'slate',
+];
+
+export interface Paper extends RecordBase {
+  /** What the student calls it: `COMPX101` or `Intro to Programming`. */
+  name: string;
+  /** Optional longer title shown under the name. */
+  title: string;
+  colour: PaperColour;
+  position: number;
+  termId: string | null;
+  archivedAt: Millis | null;
+}
+
+export interface Break {
+  label: string;
+  /** Monday of the first week off. */
+  startDate: DateString;
+  weeks: number;
+}
+
+export interface Term extends RecordBase {
+  name: string;
+  /** Any day in week 1. */
+  startDate: DateString;
+  /** Teaching weeks, not counting breaks. */
+  weekCount: number;
+  /** Weeks off in the middle. They do not get a week number. */
+  breaks: Break[];
+  archivedAt: Millis | null;
+}
+
+export type ItemType = 'file' | 'note' | 'recording' | 'link';
+export type ItemKind =
+  | 'slides' | 'lecture' | 'lab' | 'tutorial' | 'assignment' | 'reading' | 'past-paper' | 'outline' | 'note' | 'other';
+
+/** Anything that sits inside a paper. The content lives in the table that matches `type`. */
+export interface Item extends RecordBase {
+  paperId: string;
+  type: ItemType;
+  kind: ItemKind;
+  title: string;
+  /** Teaching week, or null for "not tied to a week". */
+  week: number | null;
+  position: number;
+  fileId: string | null;
+  noteId: string | null;
+  recordingId: string | null;
+  url: string | null;
+}
+
+export interface Note extends RecordBase {
+  title: string;
+  /** Markdown. If two devices edit this at once, both versions are kept: see `conflictOf`. */
+  body: string;
+  paperId: string | null;
+  /** Set when the note is pinned to one document. */
+  itemId: string | null;
+  /** This note is the other version of that note, kept because two devices edited it at once. */
+  conflictOf: string | null;
+}
+
+/** `id` is the SHA-256 of the contents, so the same file added twice is one record. */
+export interface FileRecord extends RecordBase {
+  name: string;
+  mime: string;
+  size: number;
+  /** Set by sync once the file is in the student's Drive. */
+  driveId: string | null;
+}
+
+export interface SourceRef {
+  itemId: string;
+  /** Page or slide, from 1. */
+  page: number | null;
+}
+
+/** Something made from documents: a summary, explainer or formula sheet. */
+export interface Summary extends RecordBase {
+  paperId: string;
+  kind: 'summary' | 'explainer' | 'formula-sheet';
+  title: string;
+  body: string;
+  sources: SourceRef[];
+  /** Which engine wrote it, e.g. `builtin`, `gemini`, `claude`. */
+  engine: string;
+}
+
+export type TaskKind = 'assignment' | 'test' | 'exam' | 'todo';
+export type ExternalSource = 'manual' | 'moodle' | 'outline' | 'timetable' | 'v1';
+
+export interface Task extends RecordBase {
+  paperId: string | null;
+  kind: TaskKind;
+  title: string;
+  dueDate: DateString | null;
+  dueTime: TimeString | null;
+  week: number | null;
+  doneAt: Millis | null;
+  details: string;
+  /** For a test or exam: the items it covers. */
+  coverage: string[];
+  source: ExternalSource;
+  /** Id in the source, so importing twice updates instead of duplicating. */
+  externalId: string | null;
+}
+
+export interface EventRecord extends RecordBase {
+  paperId: string | null;
+  title: string;
+  startDate: DateString;
+  startTime: TimeString | null;
+  endDate: DateString;
+  endTime: TimeString | null;
+  location: string;
+  details: string;
+  source: ExternalSource;
+  externalId: string | null;
+}
+
+/** A weekly timetable slot. */
+export interface ClassRecord extends RecordBase {
+  paperId: string | null;
+  termId: string | null;
+  kind: 'lecture' | 'lab' | 'tutorial' | 'workshop' | 'other';
+  title: string;
+  /** 1 is Monday, 7 is Sunday. */
+  weekday: number;
+  startTime: TimeString;
+  endTime: TimeString;
+  location: string;
+  /** Teaching weeks it runs in, or null for every week. */
+  weeks: number[] | null;
+  source: ExternalSource;
+  externalId: string | null;
+}
+
+/** Something that counts toward the grade. */
+export interface Assessment extends RecordBase {
+  paperId: string;
+  title: string;
+  /** Percent of the final grade. */
+  weight: number;
+  score: number | null;
+  outOf: number;
+  taskId: string | null;
+}
+
+export interface Deck extends RecordBase {
+  paperId: string;
+  title: string;
+  sources: SourceRef[];
+}
+
+export interface Card extends RecordBase {
+  deckId: string;
+  front: string;
+  back: string;
+  source: SourceRef | null;
+  position: number;
+  /** Spaced repetition state. Always write these together. */
+  state: 'new' | 'learning' | 'review' | 'relearning';
+  dueAt: Millis | null;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+}
+
+/** One answer to one card. Never edited. */
+export interface Review extends RecordBase {
+  cardId: string;
+  deckId: string;
+  rating: 1 | 2 | 3 | 4;
+  reviewedAt: Millis;
+}
+
+export interface QuizQuestion {
+  id: string;
+  type: 'choice' | 'short';
+  prompt: string;
+  options: string[];
+  answer: string;
+  explanation: string;
+  topic: string;
+  source: SourceRef | null;
+}
+
+export interface Quiz extends RecordBase {
+  paperId: string;
+  taskId: string | null;
+  title: string;
+  questions: QuizQuestion[];
+}
+
+export interface AttemptAnswer {
+  questionId: string;
+  response: string;
+  correct: boolean | null;
+}
+
+export interface Attempt extends RecordBase {
+  quizId: string;
+  paperId: string;
+  startedAt: Millis;
+  finishedAt: Millis | null;
+  answers: AttemptAnswer[];
+}
+
+export interface TranscriptSegment {
+  /** Seconds from the start. */
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface Recording extends RecordBase {
+  paperId: string;
+  fileId: string | null;
+  title: string;
+  durationSeconds: number;
+  recordedAt: Millis;
+  transcript: TranscriptSegment[];
+  transcriptState: 'none' | 'waiting' | 'done' | 'failed';
+}
+
+export interface FocusSession extends RecordBase {
+  paperId: string | null;
+  taskId: string | null;
+  startedAt: Millis;
+  minutes: number;
+}
+
+/** One synced preference. `id` is the name; see settings.ts for the list. */
+export interface SettingRecord extends RecordBase {
+  value: unknown;
+}
+
+export interface Tables {
+  papers: Paper;
+  terms: Term;
+  items: Item;
+  notes: Note;
+  files: FileRecord;
+  summaries: Summary;
+  tasks: Task;
+  events: EventRecord;
+  classes: ClassRecord;
+  assessments: Assessment;
+  decks: Deck;
+  cards: Card;
+  reviews: Review;
+  quizzes: Quiz;
+  attempts: Attempt;
+  recordings: Recording;
+  focusSessions: FocusSession;
+  settings: SettingRecord;
+}
+
+export type TableName = keyof Tables;
+
+/** Fields the database fills in. Callers never write these. */
+export type BaseField = keyof RecordBase;
+export type Fields<T extends TableName> = Omit<Tables[T], BaseField>;
+
+interface TableDefinition<T extends TableName, D extends Partial<Fields<T>>> {
+  /** Fields that can be used in `list({ where })` with an index. */
+  indexes: readonly (keyof Fields<T> & string)[];
+  /** Used on create, and on read for records written before the field existed. */
+  defaults: D;
+  /** Text that must never be lost: when two devices edit it at once, both versions are kept. */
+  keepBoth?: readonly (keyof Fields<T> & string)[];
+}
+
+const table =
+  <T extends TableName>() =>
+  <D extends Partial<Fields<T>>>(definition: TableDefinition<T, D>) =>
+    definition;
+
+export const TABLES = {
+  papers: table<'papers'>()({
+    indexes: ['termId'],
+    defaults: { title: '', colour: 'blue' as PaperColour, position: 0, termId: null, archivedAt: null },
+  }),
+  terms: table<'terms'>()({
+    indexes: [],
+    defaults: { name: '', weekCount: 12, breaks: [] as Break[], archivedAt: null },
+  }),
+  items: table<'items'>()({
+    indexes: ['paperId', 'fileId', 'noteId', 'recordingId'],
+    defaults: {
+      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, url: null,
+    },
+  }),
+  notes: table<'notes'>()({
+    indexes: ['paperId', 'itemId', 'conflictOf'],
+    defaults: { title: '', body: '', paperId: null, itemId: null, conflictOf: null },
+    keepBoth: ['body'],
+  }),
+  files: table<'files'>()({ indexes: [], defaults: { mime: 'application/octet-stream', driveId: null } }),
+  summaries: table<'summaries'>()({
+    indexes: ['paperId'],
+    defaults: { body: '', sources: [] as SourceRef[], engine: '' },
+  }),
+  tasks: table<'tasks'>()({
+    indexes: ['paperId', 'dueDate', 'externalId'],
+    defaults: {
+      paperId: null, kind: 'todo' as TaskKind, dueDate: null, dueTime: null, week: null, doneAt: null, details: '',
+      coverage: [] as string[], source: 'manual' as ExternalSource, externalId: null,
+    },
+  }),
+  events: table<'events'>()({
+    indexes: ['paperId', 'startDate', 'externalId'],
+    defaults: {
+      paperId: null, startTime: null, endTime: null, location: '', details: '',
+      source: 'manual' as ExternalSource, externalId: null,
+    },
+  }),
+  classes: table<'classes'>()({
+    indexes: ['paperId', 'termId', 'externalId'],
+    defaults: {
+      paperId: null, termId: null, kind: 'lecture' as ClassRecord['kind'], title: '', location: '',
+      weeks: null, source: 'manual' as ExternalSource, externalId: null,
+    },
+  }),
+  assessments: table<'assessments'>()({
+    indexes: ['paperId', 'taskId'],
+    defaults: { weight: 0, score: null, outOf: 100, taskId: null },
+  }),
+  decks: table<'decks'>()({ indexes: ['paperId'], defaults: { sources: [] as SourceRef[] } }),
+  cards: table<'cards'>()({
+    indexes: ['deckId', 'dueAt'],
+    defaults: {
+      source: null, position: 0, state: 'new' as Card['state'], dueAt: null, stability: 0, difficulty: 0, reps: 0, lapses: 0,
+    },
+  }),
+  reviews: table<'reviews'>()({ indexes: ['cardId', 'deckId', 'reviewedAt'], defaults: {} }),
+  quizzes: table<'quizzes'>()({ indexes: ['paperId', 'taskId'], defaults: { taskId: null, questions: [] as QuizQuestion[] } }),
+  attempts: table<'attempts'>()({
+    indexes: ['quizId', 'paperId'],
+    defaults: { finishedAt: null, answers: [] as AttemptAnswer[] },
+  }),
+  recordings: table<'recordings'>()({
+    indexes: ['paperId', 'fileId'],
+    defaults: {
+      fileId: null, durationSeconds: 0, transcript: [] as TranscriptSegment[],
+      transcriptState: 'none' as Recording['transcriptState'],
+    },
+  }),
+  focusSessions: table<'focusSessions'>()({
+    indexes: ['paperId', 'startedAt'],
+    defaults: { paperId: null, taskId: null, minutes: 0 },
+  }),
+  settings: table<'settings'>()({ indexes: [], defaults: {} }),
+} as const;
+
+export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
+
+export function isTableName(name: string): name is TableName {
+  return Object.hasOwn(TABLES, name);
+}
+
+type DefaultsOf<T extends TableName> = keyof (typeof TABLES)[T]['defaults'];
+
+/** What `create` needs: every field without a default, plus any others you want to set. */
+export type NewRecord<T extends TableName> = Omit<Fields<T>, DefaultsOf<T>> &
+  Partial<Pick<Fields<T>, DefaultsOf<T> & keyof Fields<T>>> & { id?: string };
+
+export type Patch<T extends TableName> = Partial<Fields<T>>;

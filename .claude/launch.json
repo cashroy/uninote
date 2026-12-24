@@ -1,11 +1,8 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {
-      "name": "docs",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["--yes", "serve", "docs", "-l", "4599"],
-      "port": 4599
-    }
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
+    { "name": "worker", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:worker"], "port": 8787 },
+    { "name": "docs", "runtimeExecutable": "npx", "runtimeArgs": ["--yes", "serve", "docs", "-l", "4599"], "port": 4599 }
   ]
 }

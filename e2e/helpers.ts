@@ -1,0 +1,48 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test as base } from '@playwright/test';
+
+/** Fails a test when the page logs an error, which includes anything the security policy blocks. */
+export const test = base.extend<{ noErrors: void }>({
+  noErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await use();
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+export { expect };
+
+export const DEV = 'http://localhost:5173';
+export const isPhone = (page: Page) => page.viewportSize()!.width < 760;
+
+export async function firstRun(page: Page, names: string[], week?: string) {
+  await page.goto('/app/');
+  await expect(page.getByRole('heading', { name: 'What are you taking?' })).toBeVisible();
+  for (const [i, name] of names.entries()) await page.getByRole('textbox', { name: `Paper ${i + 1}` }).fill(name);
+  if (week) await page.getByLabel('Which week of classes is it?').selectOption(week);
+  await page.getByRole('button', { name: /^Start with/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: names[0]! })).toBeVisible();
+}
+
+export async function seedDemo(page: Page) {
+  await page.goto(`${DEV}/app/`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(() => void (window as unknown as { uninoteDev: { seed(): void } }).uninoteDev.seed());
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+}
+
+export async function expectAccessible(page: Page) {
+  // Colours are measured, so let things finish fading in.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+}
+
+export async function expectNoSideScroll(page: Page) {
+  // Not innerWidth: a phone zooms out to fit wide content, which would hide the problem.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+}

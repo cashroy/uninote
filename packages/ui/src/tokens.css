@@ -1,0 +1,121 @@
+/* Light is the default. Dark follows the device, unless <html data-theme> says otherwise. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --soft: #f5f5f7;
+  --raised: #ffffff;
+  --sheet: #ffffff;
+  --sheet-soft: #f5f5f7;
+  --ink: #0b0b0b;
+  --ink-2: rgba(11, 11, 11, 0.64);
+  --line: rgba(11, 11, 11, 0.12);
+  --hover: rgba(11, 11, 11, 0.05);
+  --press: rgba(11, 11, 11, 0.09);
+  --scrim: rgba(11, 11, 11, 0.32);
+  --accent: #e10600;
+  --accent-press: #b80500;
+  --on-accent: #ffffff;
+  --accent-text: #e10600;
+  --accent-tint: #fff4f3;
+  /* Borders of things you type in or press need 3:1 against the page. */
+  --control-line: rgba(11, 11, 11, 0.46);
+
+  --paper-slate: #6b7280;
+  --paper-blue: #4a78b5;
+  --paper-teal: #3a8a8c;
+  --paper-green: #4c8a5b;
+  --paper-olive: #83853c;
+  --paper-ochre: #b5842b;
+  --paper-clay: #a96a4c;
+  --paper-plum: #985a86;
+  --paper-violet: #7766b3;
+
+  --font: 'LT Superior', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-sm: 13px;
+  --text: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --title: clamp(28px, 3.4vw, 34px);
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-full: 999px;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --fast: 150ms;
+  --slow: 300ms;
+  --float: 0 8px 30px rgba(0, 0, 0, 0.12);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* The two dark blocks must stay the same. packages/ui/test/tokens.test.ts checks. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --canvas: #0b0b0b;
+    --soft: #1c1c1e;
+    --raised: #272729;
+    --sheet: #1c1c1e;
+    --sheet-soft: #2c2c2e;
+    --ink: #f5f5f7;
+    --ink-2: rgba(245, 245, 247, 0.66);
+    --line: rgba(255, 255, 255, 0.14);
+    --hover: rgba(255, 255, 255, 0.07);
+    --press: rgba(255, 255, 255, 0.12);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --accent-text: #ff6f63;
+    --accent-tint: #2a1211;
+    --control-line: rgba(255, 255, 255, 0.42);
+    --paper-slate: #9aa1ad;
+    --paper-blue: #7da3d6;
+    --paper-teal: #67b0b1;
+    --paper-green: #79b388;
+    --paper-olive: #aeb066;
+    --paper-ochre: #d3a653;
+    --paper-clay: #cb9075;
+    --paper-plum: #c187b0;
+    --paper-violet: #a395d8;
+    --float: 0 8px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0b0b0b;
+  --soft: #1c1c1e;
+  --raised: #272729;
+  --sheet: #1c1c1e;
+  --sheet-soft: #2c2c2e;
+  --ink: #f5f5f7;
+  --ink-2: rgba(245, 245, 247, 0.66);
+  --line: rgba(255, 255, 255, 0.14);
+  --hover: rgba(255, 255, 255, 0.07);
+  --press: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --accent-text: #ff6f63;
+  --accent-tint: #2a1211;
+  --control-line: rgba(255, 255, 255, 0.42);
+  --paper-slate: #9aa1ad;
+  --paper-blue: #7da3d6;
+  --paper-teal: #67b0b1;
+  --paper-green: #79b388;
+  --paper-olive: #aeb066;
+  --paper-ochre: #d3a653;
+  --paper-clay: #cb9075;
+  --paper-plum: #c187b0;
+  --paper-violet: #a395d8;
+  --float: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
