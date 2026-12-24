@@ -14,10 +14,11 @@ export function Indicator({ floating }: { floating?: boolean }) {
   const word = phase === 'interrupted' ? 'Stopped' : phase === 'paused' ? 'Paused' : phase === 'finishing' ? 'Saving' : unsaved ? 'Not saving' : 'Recording';
   return (
     <span className={cx(styles.indicator, floating && styles.floating)} role="group" aria-label="Recording">
-      <Link to={paths.record} aria-label={`${word}, open the recorder`}>
+      <Link to={paths.record}>
         <Icon />
         <span>{word}</span>
         <span className={styles.time}>{clockText(seconds)}</span>
+        <span className="u-hidden">, open the recorder</span>
       </Link>
       {phase !== 'finishing' && <IconButton icon={IconStop} label="Stop and save the recording" onClick={() => void service.stop()} />}
     </span>

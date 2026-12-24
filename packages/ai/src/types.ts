@@ -41,6 +41,8 @@ export interface GenerateRequest<T> {
   input: AiInput;
   schema: OutputSchema<T>;
   images?: Blob[];
+  /** Speech to write down. Only Gemini takes it. */
+  audio?: Blob;
   /** Text so far, for showing progress. Only the resolved value has been checked. No engine uses this yet. */
   onDelta?: (text: string) => void;
   signal?: AbortSignal;

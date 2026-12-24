@@ -14,6 +14,7 @@ import { saveBlob } from '../viewer/download';
 import { fileSize } from '../viewer/format';
 import { useVisibleHeight } from '../viewer/useVisibleHeight';
 import viewer from '../viewer/viewer.module.css';
+import { useSending } from './gemini';
 import { MakeTranscript } from './MakeTranscript';
 import { PlayerBar } from './PlayerBar';
 import styles from './recorder.module.css';
@@ -97,11 +98,14 @@ function Open({ item, recording, paper, file }: { item: Item; recording: Recordi
   const video = !!file?.mime.startsWith('video/');
   const player = usePlayer({ id: recording.id, title: item.title, artist: paper?.name ?? '', seconds: recording.durationSeconds });
   const { job } = useTranscripts();
+  const sending = useSending(recording.id)?.state === 'sending';
   const making = job?.recordingId === recording.id;
   const lines = useMemo(() => linesOf(recording), [recording]);
   const shown = making ? job.lines : lines;
   const done = recording.transcriptState === 'done' && !making;
   const active = lineAt(shown, player.time);
+  // Once it is being made again, the question is answered.
+  useEffect(() => void ((!done || sending) && setAgain(false)), [done, sending]);
 
   const back = useCallback(() => {
     if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) void navigate(-1);
@@ -209,7 +213,7 @@ function Open({ item, recording, paper, file }: { item: Item; recording: Recordi
                 {url && (video ? <video playsInline className={styles.video} {...media} /> : <audio {...media} />)}
                 <SoundNotice sound={sound} file={file} broken={player.broken} onGet={get} />
                 {recording.marks.length > 0 && <Marks marks={recording.marks} onGo={(at) => (seek(at), setFollowing(true))} onChange={setMarks} />}
-                {!done && <MakeTranscript recording={recording} />}
+                {(!done || sending) && <MakeTranscript recording={recording} />}
                 {(done || making) && (
                   <section>
                     <div className={styles.head}>
@@ -234,7 +238,7 @@ function Open({ item, recording, paper, file }: { item: Item; recording: Recordi
         {side && <Loaded load={beside} props={{ item, noteId: side.note, onNote: (note: string | null) => setSide({ note }), onClose: () => setSide(null) }} />}
       </div>
       {menu.dialogs}
-      <Dialog open={again && done} onClose={() => setAgain(false)} title="Transcript">
+      <Dialog open={again} onClose={() => setAgain(false)} title="Transcript">
         <MakeTranscript again recording={recording} />
       </Dialog>
     </div>

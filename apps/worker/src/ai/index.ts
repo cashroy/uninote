@@ -87,7 +87,7 @@ const string = (value: unknown, max: number): string => (typeof value === 'strin
 /** Takes only what is known, so that nothing else in the request can reach the prompt. */
 function readRequest(body: unknown): { task: AiTask; input: AiInput; image?: { type: string; data: string }; retry?: string } | undefined {
   const { task, input, image, retry } = (body ?? {}) as Record<string, unknown>;
-  if (typeof task !== 'string' || !Object.hasOwn(TASKS, task) || !input || typeof input !== 'object') return undefined;
+  if (typeof task !== 'string' || !Object.hasOwn(TASKS, task) || TASKS[task as AiTask]!.audio || !input || typeof input !== 'object') return undefined;
   const { request, passages, count: wanted, today, termStart } = input as Record<string, unknown>;
   const list = (Array.isArray(passages) ? passages : []).slice(0, 200).map((p: Record<string, unknown> | null) => ({
     itemId: '', title: string(p?.title, 200), page: Number.isInteger(p?.page) ? Number(p!.page) : null, text: string(p?.text, BUILTIN_MAX_INPUT + 1),

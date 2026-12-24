@@ -1,7 +1,8 @@
 import type { Recording } from '@uninote/core';
 import { Button, Progress, Select } from '@uninote/ui';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDb } from '../../data';
+import { stopSending, useSending } from './gemini';
 import { isPhoneOrTablet } from './microphone';
 import styles from './recorder.module.css';
 import type { Problem } from './transcribe/client';
@@ -9,6 +10,7 @@ import { LANGUAGE_OPTIONS, modelFor } from './transcribe/languages';
 import { modelsOffered, type QueueView } from './transcribe/queue';
 import { type ModelId, sizeOf } from './transcribe/store';
 import { useTranscripts } from './transcripts';
+import { WithGemini } from './WithGemini';
 import { aboutText } from './words';
 
 export const sizeWords = (model: ModelId) => `${Math.round(sizeOf(model) / 1e6)} MB`;
@@ -28,12 +30,10 @@ const PROBLEMS: Record<QueueView['problems'][string], string> = {
 };
 
 /** Everything about a transcript that is not there yet: making it, how far it is, or why it cannot be made here. */
-export function MakeTranscript({ recording, again, extra }: {
+export function MakeTranscript({ recording, again }: {
   recording: Recording;
   /** There is one already, and it was asked for again. */
   again?: boolean;
-  /** Another way to make it. */
-  extra?: ReactNode;
 }) {
   const db = useDb();
   const { queue, models, download, downloadProblem, job, problems, auto } = useTranscripts();
@@ -43,6 +43,16 @@ export function MakeTranscript({ recording, again, extra }: {
   const model = modelFor(language);
   const phone = isPhoneOrTablet();
   useEffect(() => void modelsOffered(model).then(setOffered), [model]);
+  const sending = useSending(recording.id);
+  if (sending?.state === 'sending') {
+    return (
+      <section className={styles.card} aria-label="Making the transcript">
+        <Progress label="Gemini is writing down what was said" value={sending.seconds / Math.max(1, sending.total)} />
+        <p>Keep UniNote open until it is done. If it stops, what Google has already sent back is kept, and it can carry on from there.</p>
+        <Button size="sm" onClick={() => stopSending(recording.id)}>Stop</Button>
+      </section>
+    );
+  }
   if (!models || offered === undefined) return null;
 
   const own = job?.recordingId === recording.id ? job : null;
@@ -92,6 +102,7 @@ export function MakeTranscript({ recording, again, extra }: {
     <section className={styles.card} aria-label="Transcript">
       <h2>{again ? 'Make the transcript again' : failed ? 'The transcript did not work' : elsewhere ? 'Another device is on it' : 'See what was said'}</h2>
       {problem ? <p role="alert">{PROBLEMS[problem]}</p> : downloadProblem?.model === model ? <p role="alert">{DOWNLOAD_WORDS[downloadProblem.problem]}</p> : null}
+      {sending?.problem && <p role="alert">{sending.problem}</p>}
       {elsewhere && <p>One of your other devices is making this transcript. It appears here after both have synced.</p>}
       {again && <p>The new one replaces this one, with your corrections.</p>}
       {!elsewhere && offered && (
@@ -108,7 +119,7 @@ export function MakeTranscript({ recording, again, extra }: {
       {!elsewhere && !offered && <p>{DOWNLOAD_WORDS['not-offered']} A recording can still be played, marked and exported.</p>}
       <div className={styles.buttons}>
         {(offered || have) && <Button onClick={() => void start()}>{elsewhere ? 'Make it here anyway' : have ? 'Make the transcript' : `Download ${sizeWords(model)} and start`}</Button>}
-        {extra}
+        {!elsewhere && <WithGemini recording={recording} language={language} />}
       </div>
     </section>
   );

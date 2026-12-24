@@ -64,6 +64,7 @@ export class BuiltinEngine implements AiEngine {
 
   async generate<T>(request: GenerateRequest<T>): Promise<T> {
     const { task, input, images = [], signal } = request;
+    if (request.audio) throw new AiError('not-set-up', 'The built-in AI takes no audio');
     const image = images[0] && { type: images[0].type, data: await toBase64(images[0]) };
     // The ids of the student's items stay on the device: the Worker has no use for them.
     const passages = input.passages?.map(({ title, page, text }) => ({ title, page, text }));

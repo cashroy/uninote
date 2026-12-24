@@ -48,4 +48,6 @@ Check again before launch. Prices, limits and terms change.
   are only shown in AI Studio. They start again at midnight Pacific time.
 - We send `store: false`, or Google keeps each request for a day (free) or 55 days (paid).
 - Never send the `api-revision` header: Google's servers then refuse a request from a web page.
+- `transcribe` sends sound inside the request, at most 12 MB a time. It counts as about 32 tokens a second, so an hour
+  is about 115,000. Not tried with the real service: how good the words and times are.
 - Not tried: requests from the desktop app's address, `app://uninote`.

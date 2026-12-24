@@ -40,10 +40,11 @@ export class GeminiEngine implements AiEngine {
   }
 
   async generate<T>(request: GenerateRequest<T>): Promise<T> {
-    const { task, input, images = [], signal } = request;
+    const { task, input, images = [], audio, signal } = request;
     const key = await this.options.key();
     if (!key) throw new AiError('not-set-up');
     const pictures = await Promise.all(images.map(async (i) => ({ type: 'image', data: await toBase64(i), mime_type: i.type })));
+    if (audio) pictures.push({ type: 'audio', data: await toBase64(audio), mime_type: audio.type });
     return checked(request, this.maxInput, async (retry) => {
       const prompt = buildPrompt(task, input, retry);
       const response = await (this.options.fetch ?? fetch)(`${API}/interactions`, {
