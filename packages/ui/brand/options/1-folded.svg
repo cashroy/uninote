@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <rect id="ground" width="1024" height="1024" fill="#0b0b0b"/>
-<g id="art"><path fill="#ffffff" d="M228 212H414V628H228Z"/>
-<path fill="#c4c4cb" d="M228 626H614V812H414Z"/>
+<g id="art"><path fill="#c4c4cb" d="M228 626V618H414V626H616V806L610 812H414Z"/>
+<path fill="#ffffff" d="M228 212H414V626H228Z"/>
 <path fill="#ffffff" d="M796 418H610V812L796 626Z"/>
 <circle cx="703" cy="305" r="93" fill="#e10600"/></g>
 </svg>
