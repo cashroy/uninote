@@ -1,9 +1,10 @@
 # UniNote 2: the plan
 
-A free study app for uni students worldwide. One codebase, three places: Mac, Windows, and a full
-web app that installs on iPhone. Hosted at `uninote.cashroy.uk`.
+A free study app for uni students worldwide. One codebase: Mac, Windows, and a full
+web app that installs on iPhone and iPad. Hosted at `uninote.cashroy.uk`.
 
-Read with [DESIGN.md](DESIGN.md) (look and layout) and [SETUP.md](SETUP.md) (what the owner sets up).
+Read with [DESIGN.md](DESIGN.md) (look and layout), [HANDWRITING.md](HANDWRITING.md) (iPad and Apple Pencil) and
+[SETUP.md](SETUP.md) (what the owner sets up).
 
 ## Decisions made by the owner
 
@@ -14,6 +15,7 @@ Read with [DESIGN.md](DESIGN.md) (look and layout) and [SETUP.md](SETUP.md) (wha
 | Sign-in | Optional. The app opens without an account; Google sign-in adds sync and the free AI allowance |
 | Audience | Uni students worldwide, 18+. Wording switches: papers, modules, courses, units |
 | iPhone | The full app as an installable web app, not a cut-down companion |
+| iPad | The same web app, offline and online, with first-class handwriting. See HANDWRITING.md |
 | Layout | Paper spaces: papers along the top, week-by-week contents inside |
 | App look | Apple-style white and soft grey, one red accent `#e10600`, dark mode |
 | Website | Red cashroy hero with the logo gliding into the header, then Apple-style full-width sections |
@@ -57,6 +59,7 @@ apps/worker     Cloudflare Worker: serves site + app, and /api/* (auth, ai, ics,
 packages/core   data model, local database, domain logic. No React, no DOM assumptions beyond storage
 packages/ui     design tokens, fonts, icons, shared components
 packages/sync   Drive sync engine
+packages/ink    handwriting engine: input, strokes, rendering, shapes, export
 packages/ai     provider interface, prompts, output schemas, retrieval
 ```
 
@@ -118,7 +121,7 @@ on, node integration off, sandbox on, a narrow preload. Sanitise all rendered Ma
 | GitHub sync, graphify | Removed |
 
 New: Today plan, lecture recorder, practice and mastery, grade tracker, handwriting scan, paper outline reader,
-focus timer, sharing, Moodle.
+focus timer, sharing, Moodle, handwriting and iPad.
 
 ## Milestones
 
@@ -135,10 +138,13 @@ Each is one session, on its own branch from `v2`, ending in a pull request **int
 | 7 | Study: cards, quizzes, mastery, test prep | 5 | `features/study` |
 | 8 | Lecture recorder and transcripts | 3, 5 | `features/recorder` |
 | 9 | Desktop: v1 import, updater, Claude engine, Connect Moodle | 2, 3, 5 | `apps/desktop` |
-| 10 | Sharing, iPhone and offline polish, accessibility, full test pass | 2 to 9 | cross-cutting |
+| 12a | Handwriting engine and notebooks | 1 | `packages/ink`, `features/ink` |
+| 12b | Writing on slides, handwriting search and conversion, ink with audio, tape to cards | 3, 5, 7, 8, 12a | the same |
+| 10 | Sharing, iPhone, iPad and offline polish, accessibility, full test pass | 2 to 9, 12 | cross-cutting |
 | 11 | Launch: domain, Google verification, v2.0.0, old site redirect | 10 + owner's OK | release files |
 
-Order: **1**, then **2, 3, 4** together, then **5, 6**, then **7, 8, 9**, then **10**, then **11**.
+Order: **1**, then **2, 3, 4** together, with **12a** starting as soon as 4 ends, then **5, 6**, then **7, 8, 9**, then
+**12b**, then **10**, then **11**.
 
 ## Rules for every milestone session
 
@@ -147,7 +153,7 @@ Order: **1**, then **2, 3, 4** together, then **5, 6**, then **7, 8, 9**, then *
 2. Never push to `main`, deploy, publish a release or tag. `main` feeds the live site and existing users' updates.
 3. No secrets, personal details or real student files in the repo. It is public.
 4. Done means: `npm run check` passes (types, lint, unit tests, build), new logic has tests, and the screens were
-   used in a browser at 390x844 and 1440x900, in light and dark, by mouse and keyboard.
+   used in a browser at 390x844, 820x1180, 1180x820 and 1440x900, in light and dark, by mouse and keyboard.
 5. Report what was not finished or not tested. Never fake a working feature; hide it or label it.
 6. Commit in small steps, push your branch, open a pull request into `v2`. The lead session reviews and merges.
 7. Decide small things yourself. Message the lead session if something here is wrong or blocks you.

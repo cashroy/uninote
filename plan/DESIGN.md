@@ -57,6 +57,9 @@ iPhone: bottom tabs **Today, Papers, +, Plan, Study**. Papers opens the last pap
 `+` offers scan, record, note, file, task. Respect safe areas; tap targets at least 44 px; sheets, not dialogs;
 nothing may depend on hover or right-click.
 
+iPad: the computer layout at full width in either direction, the phone layout in narrow windows, and finger-sized
+targets throughout. Details in HANDWRITING.md.
+
 ## Behaviour
 
 - Something useful within one tap of opening. Guess, show the guess, make it easy to change.
