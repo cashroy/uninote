@@ -38,7 +38,7 @@ change in the pull request. When two milestones run together, whoever merges sec
 running `npm install` again, never by hand.
 
 Install a dependency in the workspace that uses it: `npm i <name> -w @uninote/web`. Load anything large with
-`import()`: the build fails when the first load passes 200 KB (it is 129 KB now).
+`import()`: the build fails when the first load passes 200 KB (it is 134 KB now).
 
 ## Add a feature
 
@@ -94,6 +94,9 @@ toast({ text: 'Note deleted', undo: () => db.notes.restore(id) });
 - After a write, `useLibrary()` catches up a moment later. Do not navigate on the strength of a value you just wrote.
 - Records are plain JSON. No `Date`, `Blob` or `undefined`; clear a field with `null`.
 - Dates a person picks are local strings (`2027-03-01`, `09:30`). Things that happened are epoch milliseconds.
+- **Classes and deadlines are on the university's clock**, not the device's. Use `usePlanClock()` from `features/plan/clock`
+  for `today` and `now` with them, and call `keepZone(db)` before saving something with a time. See `features/plan`.
+- Add tasks from other features with `addTask` in `features/plan/tasks.ts`.
 - Fields that must agree, such as a card's scheduling, are written in one `update`.
 - Deleting a paper takes everything in it: use `deletePaper` and `undoDelete`. A new table with a `paperId` must be
   added to the list in `packages/core/src/papers.ts`.
