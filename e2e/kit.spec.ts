@@ -36,8 +36,9 @@ test.describe('UI kit', () => {
     await button.focus();
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu');
-    // The page may still be scrolling to the button.
+    // A page that has only just opened may still go back to its top, which takes the button off the screen.
     await expect(async () => {
+      await button.scrollIntoViewIfNeeded();
       const [m, b] = [(await menu.boundingBox())!, (await button.boundingBox())!];
       expect(Math.abs(m.x - b.x)).toBeLessThan(isPhone(page) ? 60 : 4);
       expect(Math.min(Math.abs(m.y - (b.y + b.height)), Math.abs(m.y + m.height - b.y))).toBeLessThan(12);

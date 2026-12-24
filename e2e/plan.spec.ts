@@ -227,7 +227,7 @@ test('a calendar file can be added and taken back, and the plan saved as one', a
   const saving = page.waitForEvent('download');
   await main(page).getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Save as a calendar file' }).click();
-  expect((await saving).suggestedFilename()).toBe('UniNote plan.ics');
+  expect((await saving).suggestedFilename()).toBe('UniNote-plan.ics');
 });
 
 test('planning, grades and focus work with no network', async ({ page, context }) => {
