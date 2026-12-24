@@ -1,5 +1,6 @@
 import type { FileRecord, Item } from '@uninote/core';
 import type { TextUnit } from '../search/text/store';
+import type { OverlayPages } from './overlay';
 
 /** Where a link, or the last visit, wants the document to open. */
 export interface Target {
@@ -20,6 +21,8 @@ export interface Controls {
   /** Looks for text. `step` moves between matches, and 0 starts again. */
   find?: (query: string, step: -1 | 0 | 1) => void;
   endFind?: () => void;
+  /** Where other features can draw on the pages. */
+  overlay?: OverlayPages;
 }
 
 /** What a viewer tells the page around it. */

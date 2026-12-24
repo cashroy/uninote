@@ -2,6 +2,7 @@ import { cx } from '@uninote/ui';
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { TextUnit } from '../search/text/store';
 import { findAll, findPassage, mark, reveal, unmark } from './domText';
+import { hostOverlays } from './overlay';
 import type { Bar, Target } from './types';
 import { usePinch } from './usePinch';
 import styles from './viewer.module.css';
@@ -14,7 +15,7 @@ const MAX = 4;
  * notes. It handles page numbers, zoom, find and opening at a passage. Content marks its pages with
  * `data-page`, and uses `var(--zoom)` for its size.
  */
-export function PageArea({ unit, total, ready, target, bar, partText, children, className, zoomable = true, findable = true }: {
+export function PageArea({ unit, total, ready, target, bar, partText, children, className, zoomable = true, findable = true, pageSize }: {
   unit: TextUnit;
   total: number;
   /** Whether the content is in the page yet. */
@@ -27,6 +28,8 @@ export function PageArea({ unit, total, ready, target, bar, partText, children, 
   className?: string;
   zoomable?: boolean;
   findable?: boolean;
+  /** In points, when other features may draw on the pages. The parts drawn on are marked `data-paper`. */
+  pageSize?: { width: number; height: number };
 }) {
   const area = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -87,8 +90,9 @@ export function PageArea({ unit, total, ready, target, bar, partText, children, 
       if (now) reveal(now, el);
       bar.found({ at: s.ranges.length ? s.at + 1 : 0, count: s.ranges.length });
     };
+    const overlay = pageSize && hostOverlays({ area: el, unit: 'slide', elements: [...el.querySelectorAll<HTMLElement>('[data-paper]')], sizeOf: () => pageSize });
     bar.ready({
-      unit, total, goTo,
+      unit, total, goTo, ...(overlay ? { overlay: overlay.pages } : {}),
       ...(zoomable ? { zoom: (by?: number) => zoomTo(by ? zoomNow.current * by : 1) } : {}),
       ...(findable ? {
         find: step,
@@ -98,8 +102,11 @@ export function PageArea({ unit, total, ready, target, bar, partText, children, 
         },
       } : {}),
     });
-    return unmark;
-  }, [ready, unit, total, bar, goTo, zoomTo, zoomable, findable]);
+    return () => {
+      overlay?.close();
+      unmark();
+    };
+  }, [ready, unit, total, bar, goTo, zoomTo, zoomable, findable, pageSize]);
 
   // Open where the link says. Sizes settle a moment after the content arrives, so it waits for a frame.
   useEffect(() => {

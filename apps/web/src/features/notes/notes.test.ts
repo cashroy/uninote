@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { type Database, newId, openDatabase } from '@uninote/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseMarkdown, toMarkdown } from './markdown';
-import { conflicts, nameFrom, newNote, NoteSaver, recoverDrafts, saveNote } from './save';
+import { conflicts, nameFrom, newNote, NoteSaver, saveNote } from './save';
 
 describe('Markdown', () => {
   const same = [
@@ -51,6 +51,11 @@ describe('saving', () => {
     db = await openDatabase({ name: `t-${newId()}` });
     paperId = (await db.papers.create({ name: 'P' })).id;
   });
+  /** Opening the app again. It looks for drafts once each time, so it needs a fresh copy of the module. */
+  const nextVisit = async () => {
+    vi.resetModules();
+    await (await import('./save')).recoverDrafts(db);
+  };
   const make = async (body = '') => {
     const item = (await db.items.get(await newNote(db, { paperId, week: 1, body })))!;
     return { item, note: (await db.notes.get(item.noteId!))! };
@@ -91,9 +96,42 @@ describe('saving', () => {
     saver.leave();
     await vi.waitFor(() => expect(write).toHaveBeenCalled());
     expect(store.size).toBe(1);
-    await recoverDrafts(db);
+    await nextVisit();
     expect((await db.notes.get(note.id))!.body).toBe('start and more');
     expect(store.size).toBe(0);
+  });
+
+  /** Closes the tab while the first save is on its way, which either lands or is stopped. */
+  const closeDuringSave = async (lands: boolean, more?: string) => {
+    const { note } = await make('start');
+    const saver = new NoteSaver(db, note);
+    saver.change(() => 'start, first save');
+    const write = db.write.bind(db);
+    vi.spyOn(db, 'write').mockImplementationOnce((work) => (lands ? write(work) : Promise.resolve()).then(() => new Promise(() => undefined)) as never);
+    void saver.flush();
+    await vi.waitFor(async () => expect((await db.notes.get(note.id))!.body).toBe(lands ? 'start, first save' : 'start'));
+    if (more) saver.change(() => more);
+    saver.leave();
+    await nextVisit();
+    return { body: (await db.notes.get(note.id))!.body, copies: (await db.notes.list({ where: { conflictOf: note.id } })).length };
+  };
+  it('keeps words whose save was stopped by the tab closing', async () => {
+    expect(await closeDuringSave(false)).toEqual({ body: 'start, first save', copies: 0 });
+  });
+  it('does not take its own half-finished save for somebody else’s change', async () => {
+    expect(await closeDuringSave(true, 'start, first save, more')).toEqual({ body: 'start, first save, more', copies: 0 });
+  });
+  it('keeps a new title typed as the tab closed, and leaves newer text alone', async () => {
+    const { note } = await make('start');
+    const saver = new NoteSaver(db, note);
+    saver.rename('A title');
+    vi.spyOn(db, 'write').mockReturnValueOnce(new Promise(() => undefined) as never);
+    saver.leave();
+    await vi.waitFor(() => expect(db.write).toHaveBeenCalled());
+    await db.notes.update(note.id, { body: 'from the phone' });
+    await nextVisit();
+    expect(await db.notes.get(note.id)).toMatchObject({ title: 'A title', body: 'from the phone' });
+    expect(await db.notes.list({ where: { conflictOf: note.id } })).toHaveLength(0);
   });
 
   it('tries again after a save fails', async () => {

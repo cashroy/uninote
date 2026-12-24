@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { NotFound } from '../../app/ErrorPage';
 import type { Load } from '../../app/feature';
+import { PAGE_OVERLAYS } from '../../app/features';
 import { Loaded } from '../../app/lazy';
 import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
@@ -161,6 +162,7 @@ function OpenItem({ item, paper, file }: { item: Item; paper: Paper | undefined;
           {isNote ? (target && <Loaded load={notePage} props={{ item, target, bar, onState: setSaving }} />)
             : item.type === 'link' ? <LinkItem item={item} />
             : <Contents item={item} file={file} target={target} bar={bar} onDownload={() => void download()} />}
+          {file && controls?.overlay && PAGE_OVERLAYS.filter((o) => o.appliesTo?.(item) ?? true).map((o, i) => <Loaded key={i} load={o.load} props={{ item, file, pages: controls.overlay! }} />)}
           {controls && <PageControls controls={controls} page={page} percent={percent} />}
         </div>
         {side && <Loaded load={beside} props={{ item, noteId: side.note, onNote: (note: string | null) => setSide({ note }), onClose: () => setSide(null) }} />}

@@ -46,6 +46,18 @@ describe('changing items', () => {
     return db.write((tx) => addItem(tx, { paperId, type: 'file', title: text, fileId: file.id, week: 2 }));
   };
 
+  it('keeps a file that a handwritten page still shows', async () => {
+    const [drawn, spare] = [await add('drawn'), await add('spare')];
+    // Milestone 12 adds the table, so it is stood in for here.
+    const write = db.write.bind(db);
+    db.write = (work) =>
+      write((tx) => work(new Proxy(tx, { get: (t, key) => (key === 'inkChunks' ? { list: async () => [{ files: [drawn.fileId] }] } : Reflect.get(t, key)) })));
+    await deleteItems(db, [drawn.id, spare.id]);
+    await emptyDeleted(db, files);
+    expect(await db.files.get(drawn.fileId!)).toBeDefined();
+    expect(await db.files.get(spare.fileId!)).toBeUndefined();
+  });
+
   it('moves items with the notes pinned to them, and undoes all of it', async () => {
     const doc = await add('one');
     const note = await db.notes.create({ body: 'x', paperId: a, itemId: doc.id });

@@ -2,6 +2,7 @@ import { Button, TextField } from '@uninote/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 import 'pdfjs-dist/legacy/web/pdf_viewer.css';
+import { hostOverlays } from '../overlay';
 import { Problem, Waiting } from '../Problem';
 import type { ViewerProps } from '../types';
 import { usePinch } from '../usePinch';
@@ -76,8 +77,16 @@ export default function PdfView({ blob, target, bar, onDownload }: ViewerProps) 
         pdf.currentScaleValue = 'auto';
         fitted();
         setState('open');
+        const overlay = hostOverlays({
+          area: area.current!, unit: 'page', elements: Array.from({ length: doc.numPages }, (_, i) => pdf.getPageView(i).div as HTMLElement),
+          sizeOf: async (n) => {
+            const { width, height } = (await doc.getPage(n)).getViewport({ scale: 1 });
+            return { width, height };
+          },
+        });
+        undo.push(overlay.close);
         bar.ready({
-          unit: 'page', total: doc.numPages, goTo, find: look,
+          unit: 'page', total: doc.numPages, goTo, find: look, overlay: overlay.pages,
           endFind: () => eventBus.dispatch('findbarclose', { source: pdf }),
           zoom: (by) => (by ? pdf.updateScale({ scaleFactor: by, drawingDelay: 200 }) : (pdf.currentScaleValue = 'auto')),
         });

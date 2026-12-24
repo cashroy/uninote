@@ -12,4 +12,7 @@ Owner: milestone 3. Opens a file, note, recording or link in the full window.
 - **Every file is hostile.** Word, PowerPoint and Excel files are read into plain data in a worker, and React draws that
   data. No HTML from a file is ever put on the page, no script or macro runs, and no outside picture is fetched.
 - PDF.js draws PDFs with scripting off, and the fonts and character maps are ours.
+- Other features draw on the pages of PDFs and slides with `pageOverlays` in their description. `overlay.ts` has the
+  types and says how: an element over each page on screen, its size in points, the scale and offset, and when it is
+  shown, hidden and zoomed. The file is never changed.
 - The last page is kept in `db.local`, area `viewer`, so each device remembers its own place.

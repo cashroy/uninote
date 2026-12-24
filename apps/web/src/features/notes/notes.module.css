@@ -6,6 +6,7 @@
 }
 .title::placeholder { color: var(--ink-2); opacity: 0.7; }
 .compact .title { font-size: 22px; }
+@media (pointer: coarse) { .compact .title { min-height: 44px; padding: 9px 0; } }
 .failed { margin-bottom: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--soft); }
 .conflict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); max-width: 712px; margin: var(--s-4) auto 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--soft); }
 .conflict.compact { margin: var(--s-3) var(--s-4) 0; }

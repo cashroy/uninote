@@ -46,9 +46,13 @@ export interface Slide {
 }
 export interface SlideDeck {
   ratio: number;
+  /** In points. */
+  size: { width: number; height: number };
   slides: Slide[];
   images: Record<string, Blob>;
 }
+
+const EMU_PER_POINT = 12700;
 
 interface Box { x: number; y: number; w: number; h: number; turn?: number }
 interface Parent { shapes: Xml[]; }
@@ -118,16 +122,16 @@ export function readSlides(bytes: Uint8Array, options: { images: boolean }): Sli
           const own = { ...look };
           if (r.name === 'AlternateContent') {
             const math = [...descendants(child(r, 'Choice'), 'oMath')].map(toTex).join(' ');
-            return math ? [{ text: '', math, size: ((own.size ?? 18) * shrink * 12700) / width }] : [];
+            return math ? [{ text: '', math, size: ((own.size ?? 18) * shrink * EMU_PER_POINT) / width }] : [];
           }
-          if (r.name === 'm') return [{ text: '', math: toTex(r), size: ((own.size ?? 18) * shrink * 12700) / width }];
+          if (r.name === 'm') return [{ text: '', math: toTex(r), size: ((own.size ?? 18) * shrink * EMU_PER_POINT) / width }];
           if (!['r', 'br', 'fld'].includes(r.name)) return [];
           const props = child(r, 'rPr');
           mergeRun(own, props, colours);
           const href = safeLink(slideRels.get(child(props, 'hlinkClick')?.attrs['r:id'] ?? '')?.target);
           return [{
             text: r.name === 'br' ? '\n' : textOf(child(r, 't')),
-            size: ((own.size ?? 18) * shrink * 12700) / width,
+            size: ((own.size ?? 18) * shrink * EMU_PER_POINT) / width,
             ...(own.colour ? { colour: own.colour } : {}),
             ...(own.bold ? { bold: true } : {}),
             ...(own.italic ? { italic: true } : {}),
@@ -145,7 +149,7 @@ export function readSlides(bytes: Uint8Array, options: { images: boolean }): Sli
           // Bullets are often drawn from symbol fonts that a browser does not have.
           bullet = /^[•–\-—○▪■►*o]$/.test(look.bullet) ? look.bullet : '•';
         }
-        if (!has) runs.splice(0, runs.length, { text: '\u00a0', size: ((look.size ?? 18) * shrink * 12700) / width });
+        if (!has) runs.splice(0, runs.length, { text: '\u00a0', size: ((look.size ?? 18) * shrink * EMU_PER_POINT) / width });
         return [{
           runs, depth, align: look.align === 'ctr' ? 'center' : look.align === 'r' ? 'right' : 'left', ...(bullet ? { bullet } : {}),
         }];
@@ -253,7 +257,7 @@ export function readSlides(bytes: Uint8Array, options: { images: boolean }): Sli
     }];
   });
   if (!slides.length) throw new Error('This PowerPoint file has no slides in it.');
-  return { ratio: width / height, slides, images };
+  return { ratio: width / height, size: { width: width / EMU_PER_POINT, height: height / EMU_PER_POINT }, slides, images };
 }
 
 const lineText = (l: SlideLine) => l.runs.map((r) => r.math ?? r.text).join('');

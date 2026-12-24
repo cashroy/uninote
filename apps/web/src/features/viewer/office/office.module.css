@@ -43,4 +43,5 @@
 .grid th { background: var(--soft); color: var(--ink-2); font-weight: 600; text-align: center; }
 .number { text-align: right !important; }
 .quiet { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--text-sm); }
+@media (pointer: coarse) { .notes summary { min-height: 44px; padding-block: 12px; } }
 @media (max-width: 759px) { .word { padding-inline: var(--s-4); } .sheets { padding-inline: var(--s-3); } }

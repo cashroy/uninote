@@ -71,10 +71,23 @@ export async function renameItem(db: Database, item: Item, title: string): Promi
   return () => set(item.title);
 }
 
-/** Whether anything still shows this file: an item, a recording, or a picture in a note. */
-async function inUse(tx: Reader, fileId: string): Promise<boolean> {
-  if ((await tx.items.list({ where: { fileId } })).length || (await tx.recordings.list({ where: { fileId } })).length) return true;
-  return (await tx.notes.list()).some((n) => n.body.includes(fileId));
+/** Handwriting arrives with milestone 12. Until then this table does not exist. */
+interface MayHaveInk {
+  inkChunks?: { list(options: { deleted: 'include' }): Promise<{ files: string[] }[]> };
+}
+
+/** Says whether anything still shows a file: an item, a recording, or a picture in a note or on a handwritten page. */
+function usage(tx: Reader) {
+  let drawn: Promise<Set<string>> | undefined;
+  return async (fileId: string): Promise<boolean> => {
+    if ((await tx.items.list({ where: { fileId } })).length || (await tx.recordings.list({ where: { fileId } })).length) return true;
+    if ((await tx.notes.list()).some((n) => n.body.includes(fileId))) return true;
+    const ink = (tx as unknown as MayHaveInk).inkChunks;
+    if (!ink) return false;
+    // Read once, because there can be a lot of ink. Deleted pages count, since they can come back.
+    drawn ??= ink.list({ deleted: 'include' }).then((all) => new Set(all.flatMap((c) => c.files)));
+    return (await drawn).has(fileId);
+  };
 }
 
 /** Moves items to Recently deleted. */
@@ -89,7 +102,8 @@ export async function deleteItems(db: Database, ids: readonly string[]): Promise
       if (item.recordingId) await tx.recordings.remove(item.recordingId);
       if (item.fileId) fileIds.add(item.fileId);
     }
-    for (const id of fileIds) if ((await tx.files.get(id)) && !(await inUse(tx, id))) await tx.files.remove(id);
+    const inUse = usage(tx);
+    for (const id of fileIds) if ((await tx.files.get(id)) && !(await inUse(id))) await tx.files.remove(id);
   });
   return () => restoreItems(db, ids);
 }
@@ -169,7 +183,8 @@ export async function emptyDeleted(db: Database, files: FileStore): Promise<numb
     }
     for (const paper of await tx.papers.list({ deleted: 'only' })) if (!paper.purgedAt) await tx.papers.update(paper.id, { purgedAt: now });
     // Deleting a paper leaves its files, because another paper may use them.
-    for (const id of fileIds) if ((await tx.files.get(id)) && !(await inUse(tx, id))) await tx.files.remove(id);
+    const inUse = usage(tx);
+    for (const id of fileIds) if ((await tx.files.get(id)) && !(await inUse(id))) await tx.files.remove(id);
   });
   return dropFiles(db, files, Date.now() + 1000);
 }
@@ -182,7 +197,8 @@ export async function tidyUp(db: Database, files: FileStore): Promise<void> {
   const left = live.filter((f) => old.has(f.id));
   if (left.length) {
     await db.write(async (tx) => {
-      for (const f of left) if (!(await inUse(tx, f.id))) await tx.files.remove(f.id);
+      const inUse = usage(tx);
+      for (const f of left) if (!(await inUse(f.id))) await tx.files.remove(f.id);
     });
   }
   await dropFiles(db, files, before);

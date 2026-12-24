@@ -72,6 +72,13 @@
   .note-tools-line { margin: 0 3px; }
 }
 @media (min-width: 760px) and (pointer: fine) { .note-tool { min-width: 32px; padding: 0 6px; } }
+/* Finger-sized, in one row that scrolls, as on a phone. */
+@media (pointer: coarse) {
+  .note-tools > div { flex-wrap: nowrap; }
+  .note-tool { min-width: 44px; height: 44px; font-size: 16px; }
+  .note [contenteditable='true'] li.check > label { width: 44px; height: 44px; margin: 0 -10px; }
+  .note [contenteditable='true'] li.check > div { padding-top: calc(22px - 0.8em); }
+}
 @media (hover: hover) { .note-tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); } }
 @media (max-width: 759px) {
   .note-tools {

@@ -58,7 +58,7 @@ export default defineFeature({
 
 `load` returns a module whose default export is the component. The types and what each slot is given are in
 `app/feature.ts`: `routes`, `paperTabs`, `addActions` (the + menu), `itemActions` (the menu on each item), `settings`,
-`ask` (`find`, `answer`, `files`), `background` and `headerStatus`.
+`ask` (`find`, `answer`, `files`), `pageOverlays`, `background` and `headerStatus`.
 
 - Keep `index.ts` tiny: it is in the first download. Screens go behind `load`.
 - An `addActions` entry without `load` shows as "Not built yet". Add `load` when it works.
@@ -113,6 +113,8 @@ To put files in a paper use `features/papers/add.ts`, which also guesses the typ
 - `features/search/passages.ts` finds and reads the text of files and notes, with the item and page.
 - Results from `ask.find` can carry a `snippet` with the matching letters marked.
 - `features/notes/MarkdownView.tsx` shows Markdown safely, with maths.
+- `pageOverlays` in a feature's description draws on the pages of PDFs and slides. The types are in
+  `features/viewer/overlay.ts`.
 
 ### Change the data model
 

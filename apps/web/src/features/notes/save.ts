@@ -19,6 +19,8 @@ export interface NoteEdit {
   /** The text this edit started from. */
   base: string;
   body: string;
+  /** Text of ours that was still being saved. It may have arrived or not, and is not someone else's change. */
+  sent?: string;
   /** Left out when the title was not touched. */
   title?: string;
 }
@@ -33,13 +35,15 @@ export function nameFrom(title: string, body: string): string {
  * Saves an edit. If the note changed underneath, in another tab or by sync, that text is kept as a
  * conflict copy, the same way sync does it. Nothing typed anywhere is dropped.
  */
-export async function saveNote(db: Database, { id, base, body, title }: NoteEdit): Promise<Note | undefined> {
+export async function saveNote(db: Database, { id, base, body, sent, title }: NoteEdit): Promise<Note | undefined> {
   return db.write(async (tx) => {
     const now = await tx.notes.get(id, { deleted: 'include' });
     if (!now) return undefined;
-    if (now.body !== base && now.body !== body) await tx.notes.create({ body: now.body, conflictOf: id });
-    const saved = await tx.notes.update(id, { body, ...(title === undefined ? {} : { title }) });
-    const name = nameFrom(saved.title, body);
+    // When only the title was changed, the text is left as it is.
+    const next = body === base ? now.body : body;
+    if (![base, next, sent].includes(now.body)) await tx.notes.create({ body: now.body, conflictOf: id });
+    const saved = await tx.notes.update(id, { ...(next === now.body ? {} : { body: next }), ...(title === undefined ? {} : { title }) });
+    const name = nameFrom(saved.title, next);
     for (const item of await tx.items.list({ where: { noteId: id } })) if (item.title !== name) await tx.items.update(item.id, { title: name });
     return saved;
   });
@@ -92,6 +96,8 @@ export class NoteSaver {
   private stamp: Hlc;
   private read: (() => string) | null = null;
   private title: string | undefined;
+  /** On its way to the database. Closing the tab can stop it there. */
+  private sending: { body: string; title: string | undefined } | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private work: Promise<void> = Promise.resolve();
   private readonly db: Database;
@@ -132,7 +138,12 @@ export class NoteSaver {
   /** For when the page is about to go away. Does not wait for anything. */
   leave() {
     if (!this.dirty) return;
-    if (this.read) keepDraft({ id: this.id, base: this.base, body: this.read(), ...(this.title === undefined ? {} : { title: this.title }) });
+    const { sending } = this;
+    const title = this.title ?? sending?.title;
+    keepDraft({
+      id: this.id, base: this.base, body: this.read?.() ?? sending?.body ?? this.base,
+      ...(sending ? { sent: sending.body } : {}), ...(title === undefined ? {} : { title }),
+    });
     void this.flush();
   }
 
@@ -158,6 +169,7 @@ export class NoteSaver {
     this.read = null;
     this.title = undefined;
     const body = read ? read() : this.base;
+    this.sending = { body, title };
     try {
       const saved = await saveNote(this.db, { id: this.id, base: this.base, body, ...(title === undefined ? {} : { title }) });
       this.base = body;
@@ -172,6 +184,8 @@ export class NoteSaver {
       keepDraft({ id: this.id, base: this.base, body, ...(title === undefined ? {} : { title }) });
       this.set('failed');
       this.soon(RETRY);
+    } finally {
+      this.sending = null;
     }
   }
 

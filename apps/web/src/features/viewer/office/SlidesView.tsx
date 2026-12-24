@@ -15,7 +15,7 @@ export default function SlidesView({ blob, target, bar, onDownload }: ViewerProp
   if (problem) return <OfficeProblem problem={problem} onDownload={onDownload} />;
   if (!model) return <Waiting />;
   return (
-    <PageArea unit="slide" total={model.slides.length} ready target={target} bar={bar} className={styles.deck}>
+    <PageArea unit="slide" total={model.slides.length} ready target={target} bar={bar} className={styles.deck} pageSize={model.size}>
       {model.slides.map((slide, i) => <OneSlide key={i} slide={slide} number={i + 1} ratio={model.ratio} urls={urls} />)}
     </PageArea>
   );
