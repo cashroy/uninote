@@ -333,11 +333,12 @@ export class TranscribeQueue {
 
 /** Whether this copy of the app comes with the models. A development build may not. */
 export async function modelsOffered(model: ModelId, base = import.meta.env.BASE_URL): Promise<boolean> {
+  // Nobody can tell without a connection. Pressing the button says so.
+  if (!navigator.onLine) return true;
   try {
     const answer = await fetch(`${base}models/${MODELS[model].folder}/tokenizer.0`, { method: 'HEAD' });
     return answer.ok && !answer.headers.get('Content-Type')?.startsWith('text/html');
   } catch {
-    // Offline. Pressing the button says so.
     return true;
   }
 }
