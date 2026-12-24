@@ -1,0 +1,79 @@
+{
+  "piece": 16777216,
+  "models": {
+    "english": {
+      "name": "Moonshine base",
+      "folder": "moonshine-base-b1e9b6aa",
+      "source": "onnx-community/moonshine-base-ONNX",
+      "revision": "b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad",
+      "copyright": "MIT licence. Copyright (c) 2024 Useful Sensors",
+      "files": [
+        {
+          "name": "encoder",
+          "path": "onnx/encoder_model_quantized.onnx",
+          "size": 20513063,
+          "hashes": [
+            "d0628348802d7e5ecfcff5be78d4389c4e0e3fdb6d740b738e1eef20747d0e69",
+            "89a33f347ce1ce0580065e85979727dc73a286b1b258a00dbfbc0cb27b54d82b"
+          ]
+        },
+        {
+          "name": "decoder",
+          "path": "onnx/decoder_model_merged_quantized.onnx",
+          "size": 42498870,
+          "hashes": [
+            "d805d86f442e0e6cb86ebd0e2e8adf7503698a93b0dfafbb8b338b5f6def5835",
+            "010a95629209580f4dd20ef05061d3de070882fa4fb698a11ce7b67a97e1e1a6",
+            "c4acf2335ece27759a6552253961e7b24f15b359065040412ccf0b9f1acbaa1c"
+          ]
+        },
+        {
+          "name": "tokenizer",
+          "path": "tokenizer.json",
+          "size": 3761754,
+          "hashes": [
+            "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f"
+          ]
+        }
+      ]
+    },
+    "many": {
+      "name": "Whisper base",
+      "folder": "whisper-base-27a07b4b",
+      "source": "onnx-community/whisper-base",
+      "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+      "copyright": "MIT licence. Copyright (c) 2022 OpenAI",
+      "files": [
+        {
+          "name": "encoder",
+          "path": "onnx/encoder_model_quantized.onnx",
+          "size": 23201314,
+          "hashes": [
+            "0a33f66fae6ee55c6d8835457490483e7fffa053fc07c668275272dc472d0fb9",
+            "467d664631f7d5abe30b7ab1c7f42c9e72689645dba255152f3a744fff4a203e"
+          ]
+        },
+        {
+          "name": "decoder",
+          "path": "onnx/decoder_model_merged_quantized.onnx",
+          "size": 53693315,
+          "hashes": [
+            "b97116eaebbc573445203a0025f01224aa1d0570dfd5008edc0e050d3dd981df",
+            "ada962b37aafc6b2b3c6ce56f376c71bcbd7d7e8ed5fcf07794c2d0cf8d436ca",
+            "47c3003bf6d4a3700d85aadf6d3ad7b04c67448937f1fcde3e9ea9be982d97da",
+            "1a342f344e46345e147f49a98777580f53d1ec6c2963153c127f398a469b7bde"
+          ]
+        },
+        {
+          "name": "tokenizer",
+          "path": "tokenizer.json",
+          "size": 2480466,
+          "hashes": [
+            "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+          ]
+        }
+      ]
+    }
+  },
+  "licence": "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+}

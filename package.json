@@ -23,7 +23,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:desktop": "npm run e2e -w @uninote/desktop",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "models": "node tools/models.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
