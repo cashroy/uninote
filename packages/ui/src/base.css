@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--canvas); }
+html { scroll-padding: 72px 0 112px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--canvas); }
 body {
   margin: 0;
   background: var(--canvas);

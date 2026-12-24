@@ -4,6 +4,8 @@
   --canvas: #ffffff;
   --soft: #f5f5f7;
   --raised: #ffffff;
+  --sheet: #ffffff;
+  --sheet-soft: #f5f5f7;
   --ink: #0b0b0b;
   --ink-2: rgba(11, 11, 11, 0.64);
   --line: rgba(11, 11, 11, 0.12);
@@ -67,6 +69,8 @@
     --canvas: #0b0b0b;
     --soft: #1c1c1e;
     --raised: #272729;
+    --sheet: #1c1c1e;
+    --sheet-soft: #2c2c2e;
     --ink: #f5f5f7;
     --ink-2: rgba(245, 245, 247, 0.66);
     --line: rgba(255, 255, 255, 0.14);
@@ -93,6 +97,8 @@
   --canvas: #0b0b0b;
   --soft: #1c1c1e;
   --raised: #272729;
+  --sheet: #1c1c1e;
+  --sheet-soft: #2c2c2e;
   --ink: #f5f5f7;
   --ink-2: rgba(245, 245, 247, 0.66);
   --line: rgba(255, 255, 255, 0.14);

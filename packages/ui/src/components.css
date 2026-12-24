@@ -32,7 +32,7 @@
 }
 
 /* ---- fields ---- */
-.u-field { display: grid; gap: 6px; min-width: 0; }
+.u-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .u-field__label { font-weight: 600; }
 .u-field__hint { color: var(--ink-2); font-size: var(--text-sm); }
 .u-field__error { display: flex; gap: 6px; font-size: var(--text-sm); font-weight: 600; }
@@ -42,6 +42,8 @@
   background: var(--canvas); outline-offset: 1px; appearance: none;
 }
 textarea.u-input { min-height: 96px; resize: vertical; line-height: 1.5; }
+/* Ink rather than red, so a field you are typing in never looks like a mistake. */
+.u-input:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .u-input:disabled { opacity: 0.5; }
 .u-input[aria-invalid='true'] { border: 2px solid var(--ink); padding: 9px 13px; }
 .u-select { position: relative; display: block; }
@@ -75,7 +77,7 @@ textarea.u-input { min-height: 96px; resize: vertical; line-height: 1.5; }
 /* ---- card and rows ---- */
 .u-card { padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
 .u-card--line { background: var(--canvas); border: 1px solid var(--line); }
-.u-row { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: 52px; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); }
+.u-row { position: relative; display: flex; min-width: 0; align-items: center; gap: var(--s-3); min-height: 52px; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); }
 .u-row__lead { display: grid; place-items: center; color: var(--ink-2); }
 .u-row__text { flex: 1; min-width: 0; }
 .u-row__main { display: block; width: 100%; text-align: left; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -90,7 +92,7 @@ button.u-row__main::after, a.u-row__main::after { content: ''; position: absolut
 /* ---- dialog and sheet ---- */
 .u-modal {
   width: min(480px, calc(100vw - 32px)); max-width: none; max-height: min(720px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 0;
-  border-radius: var(--r-lg); background: var(--canvas); color: var(--ink); overflow: hidden;
+  border-radius: var(--r-lg); background: var(--sheet); color: var(--ink); overflow: hidden;
 }
 .u-modal[open] { display: flex; flex-direction: column; animation: u-pop var(--slow) var(--ease); }
 .u-modal::backdrop { background: var(--scrim); animation: u-fade var(--slow) var(--ease); }
@@ -100,8 +102,8 @@ button.u-row__main::after, a.u-row__main::after { content: ''; position: absolut
 .u-modal__head .u-icon-button { margin: -6px -8px -6px 0; }
 .u-modal__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-2) var(--s-5) var(--s-5); }
 .u-modal__foot { display: flex; justify-content: flex-end; gap: var(--s-2); padding: var(--s-4) var(--s-5) var(--s-5); }
-:root[data-theme='dark'] .u-modal { background: var(--soft); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .u-modal { background: var(--soft); } }
+/* In dark, a sheet is lighter than the page, so what sits on it moves up a step too. */
+.u-modal > * { --canvas: var(--sheet); --soft: var(--sheet-soft); }
 @keyframes u-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @keyframes u-fade { from { opacity: 0; } }
 @keyframes u-rise { from { transform: translateY(100%); } }

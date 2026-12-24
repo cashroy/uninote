@@ -32,5 +32,6 @@ export const createRouter = () =>
         ],
       },
     ],
-    { basename: '/app' },
+    // The last slash matters: without it the home page becomes /app, which is outside the offline copy's scope.
+    { basename: '/app/' },
   );

@@ -31,7 +31,7 @@ describe('tokens', () => {
 
   for (const [name, theme] of Object.entries({ light, dark })) {
     it(`give text 4.5:1 in ${name}`, () => {
-      for (const back of ['--canvas', '--soft', '--raised']) {
+      for (const back of ['--canvas', '--soft', '--raised', '--sheet', '--sheet-soft']) {
         for (const front of ['--ink', '--ink-2', '--accent-text']) {
           expect(contrast(theme, front, back), `${front} on ${back}`).toBeGreaterThanOrEqual(4.5);
         }

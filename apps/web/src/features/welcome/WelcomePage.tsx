@@ -1,6 +1,6 @@
 import { addPaper, PAPER_WORDS, type PaperWord, termStartFrom } from '@uninote/core';
 import { Button, IconAlert, SegmentedControl, Select } from '@uninote/ui';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { usePageTitle } from '../../app/Page';
 import { paths } from '../../app/paths';
@@ -20,7 +20,7 @@ const EXAMPLES = ['COMPX101', 'STATS111', 'Intro to Philosophy'];
 
 export default function WelcomePage() {
   const db = useDb();
-  const { today } = useLibrary();
+  const { today, settings } = useLibrary();
   const navigate = useNavigate();
   const list = useRef<HTMLOListElement>(null);
   const [word, setWord] = useState<PaperWord>(() => guessWord(navigator.language));
@@ -28,9 +28,15 @@ export default function WelcomePage() {
   const [week, setWeek] = useState('');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [next, setNext] = useState<string | null>(null);
   const { one, many } = PAPER_WORDS[word];
   const filled = names.map((n) => n.trim()).filter(Boolean);
   usePageTitle('Welcome');
+
+  // Only leave once the app has seen the new setting. Any sooner, and it would send us straight back here.
+  useEffect(() => {
+    if (next && settings.welcomed) void navigate(next, { replace: true });
+  }, [next, settings.welcomed, navigate]);
 
   const finish = async (withPapers: boolean) => {
     setSaving(true);
@@ -50,7 +56,7 @@ export default function WelcomePage() {
         return opened;
       });
       if (first) void keepStorage();
-      void navigate(first ? paths.paper(first) : paths.today, { replace: true });
+      setNext(first ? paths.paper(first) : paths.today);
     } catch (error) {
       console.error(error);
       setFailed(true);

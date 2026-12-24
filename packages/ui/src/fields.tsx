@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useId, useState } from 'react';
 import { cx } from './cx';
 import { IconAlert, IconDown } from './icons';
 
@@ -49,6 +49,27 @@ export function TextArea({ label, hint, error, hideLabel, className, ...rest }: 
   );
 }
 
+/**
+ * Shows a choice at once, while the owner saves it. Values usually come from the database, a moment
+ * later. If the owner never takes the choice, it goes back to what they say it is.
+ */
+function useChoice<V>(value: V, onChange: (value: V) => void): [V, (value: V) => void] {
+  const [pending, setPending] = useState<{ value: V } | null>(null);
+  useEffect(() => setPending(null), [value]);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setPending(null), 1000);
+    return () => clearTimeout(timer);
+  }, [pending]);
+  return [
+    pending ? pending.value : value,
+    (next) => {
+      setPending({ value: next });
+      onChange(next);
+    },
+  ];
+}
+
 export interface Option<V extends string> {
   value: V;
   label: string;
@@ -61,11 +82,12 @@ export function Select<V extends string>({ label, hint, error, hideLabel, option
     value: V;
     onChange: (value: V) => void;
   }) {
+  const [shown, choose] = useChoice(value, onChange);
   return (
     <Field {...{ label, hint, error, hideLabel }}>
       {(props) => (
         <span className="u-select">
-          <select className={cx('u-input', className)} value={value} onChange={(e) => onChange(e.target.value as V)} {...rest} {...props}>
+          <select className={cx('u-input', className)} value={shown} onChange={(e) => choose(e.target.value as V)} {...rest} {...props}>
             {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
           <IconDown />
@@ -84,11 +106,12 @@ export function SegmentedControl<V extends string>({ label, options, value, onCh
   wide?: boolean;
 }) {
   const name = useId();
+  const [shown, choose] = useChoice(value, onChange);
   return (
     <div role="radiogroup" aria-label={label} className={cx('u-segments', wide && 'u-segments--wide')}>
       {options.map((o) => (
         <label key={o.value} className="u-segments__option">
-          <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} />
+          <input type="radio" name={name} value={o.value} checked={o.value === shown} onChange={() => choose(o.value)} />
           <span>{o.label}</span>
         </label>
       ))}

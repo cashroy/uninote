@@ -13,7 +13,7 @@
 .switcher { display: none; }
 .tabs { margin-bottom: var(--s-4); }
 
-.weeks { display: grid; gap: var(--s-2); }
+.weeks { display: grid; gap: var(--s-2); margin: 0 calc(-1 * var(--s-3)); }
 .week { border-top: 1px solid var(--line); padding-top: var(--s-2); }
 .week:first-child { border-top: 0; padding-top: 0; }
 .weekHead { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-md); text-align: left; font-size: var(--text-lg); font-weight: 700; }
@@ -35,5 +35,4 @@
   .switcher { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: left; letter-spacing: inherit; }
   .switcher > :global(.lucide) { width: 24px; height: 24px; color: var(--ink-2); }
   .switcher > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .weeks { margin: 0 calc(-1 * var(--s-3)); }
 }

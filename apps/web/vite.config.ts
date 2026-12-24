@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
-import { SECURITY_HEADERS } from './csp';
+import { SECURITY_HEADERS } from './csp.ts';
 
 export default defineConfig({
   base: '/app/',

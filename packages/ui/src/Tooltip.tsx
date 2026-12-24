@@ -1,5 +1,5 @@
 import {
-  cloneElement, type FocusEvent, type PointerEvent, type ReactElement, type Ref, useEffect, useId, useLayoutEffect, useRef, useState,
+  cloneElement, type FocusEvent, type PointerEvent, type ReactElement, type Ref, useCallback, useEffect, useId, useLayoutEffect, useRef, useState,
 } from 'react';
 import { Kbd } from './small';
 import { usePlacement } from './place';
@@ -38,6 +38,17 @@ export function Tooltip({ text, keys, labelled = false, children }: {
     return () => removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Something further out, such as a Menu, may need the same element.
+  const outer = children.props.ref;
+  const setRef = useCallback(
+    (el: HTMLElement | null) => {
+      anchor.current = el;
+      if (typeof outer === 'function') return outer(el);
+      if (outer) outer.current = el;
+    },
+    [outer],
+  );
+
   const hide = () => {
     clearTimeout(timer.current);
     setOpen(false);
@@ -55,7 +66,7 @@ export function Tooltip({ text, keys, labelled = false, children }: {
       onFocus={(e: FocusEvent<HTMLElement>) => e.target.matches(':focus-visible') && setOpen(true)}
       onBlur={hide}
     >
-      {cloneElement(children, { ref: anchor, ...(open && !labelled ? { 'aria-describedby': id } : {}) })}
+      {cloneElement(children, { ref: setRef, ...(open && !labelled ? { 'aria-describedby': id } : {}) })}
       {open && (
         <div ref={tip} id={id} role="tooltip" popover="manual" aria-hidden={labelled || undefined} className="u-tooltip">
           {text} {keys && <Kbd keys={keys} />}

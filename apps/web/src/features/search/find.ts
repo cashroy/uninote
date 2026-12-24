@@ -23,7 +23,7 @@ export async function find(query: string, { paperId }: AskContext, _signal: Abor
     .map((p): AskResult => ({ id: p.id, title: p.name, detail: p.archivedAt ? 'Archived' : p.title, colour: p.colour, to: paths.paper(p.id) }));
   const foundItems = items
     .filter((i) => byId.has(i.paperId) && matches(query, i.title))
-    .sort((a, b) => Number(b.paperId === paperId) - Number(a.paperId === paperId) || (b.week ?? 0) - (a.week ?? 0))
+    .sort((a, b) => Number(b.paperId === paperId) - Number(a.paperId === paperId) || (b.week ?? 0) - (a.week ?? 0) || a.title.localeCompare(b.title))
     .map((i): AskResult => ({
       id: i.id, title: i.title, icon: itemIcon(i),
       detail: `${byId.get(i.paperId)!.name}${i.week ? `, week ${i.week}` : ''}`, to: paths.item(i),
