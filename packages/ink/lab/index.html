@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pencil test</title>
+<meta name="claude:search" content="A test page for writing with an Apple Pencil on an iPad. The person writes on a white sheet, switches between six ways of drawing ink, and gets measurements of pencil speed, pressure, dropped strokes and palm touches, with a short summary to copy.">
+<style>
+:root{color-scheme:light;--ink:#0b0b0b;--ink2:rgba(11,11,11,.64);--line:rgba(11,11,11,.14);--soft:#f5f5f7;--red:#e10600}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff;color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:18px;margin:0 8px 0 0;letter-spacing:-.02em}
+button,select{font:600 16px/1 -apple-system,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--soft);color:var(--ink)}
+select{appearance:none;-webkit-appearance:none;border:1px solid rgba(11,11,11,.46);background:#fff}
+button.main{background:var(--red);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#task{padding:10px 16px;background:var(--soft);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#task p{margin:0;flex:1 1 300px}
+#sheet{position:relative;flex:1;min-height:0;touch-action:none;background-image:linear-gradient(rgba(74,120,181,.28) 1px,transparent 1px);background-size:100% 40px}
+#sheet canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#live{padding:8px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums;min-height:38px}
+#end{position:fixed;inset:0;background:#fff;overflow:auto;padding:24px 20px 60px;-webkit-user-select:text;user-select:text}
+#end>div{max-width:680px;margin:auto}
+#end h2{font-size:32px;line-height:1.05;letter-spacing:-.03em;margin:0 0 8px}
+#end h3{margin:24px 0 8px;font-size:18px}
+fieldset{border:0;padding:0;margin:20px 0}legend{font-weight:700;padding:0;margin-bottom:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:12px;padding:16px;font:14px/1.5 ui-monospace,Menlo,monospace}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pencil test</h1>
+  <select id="how" aria-label="How ink is drawn"></select>
+  <select id="scribble" aria-label="Scribble setting">
+    <option value="?">Scribble: not sure</option><option value="on">Scribble is on</option><option value="off">Scribble is off</option>
+  </select>
+  <button id="clear">Clear</button>
+  <button id="finish" class="main">Finish</button>
+</header>
+<div id="task"><p id="say"></p><button id="next">Next step</button></div>
+<div id="sheet"></div>
+<div id="live">Nothing measured yet.</div>
+<section id="end" hidden><div>
+  <h2>How did it feel?</h2>
+  <div id="ask"></div>
+  <h3>Summary</h3>
+  <pre id="out"></pre>
+  <div class="row"><button id="copy" class="main">Copy summary</button><button id="raw">Copy with stroke samples</button><button id="back">Keep testing</button></div>
+  <p id="copied" role="status"></p>
+</div></section>
+<script>
+{
+'use strict';
+const $ = (id) => document.getElementById(id);
+// Six ways to draw. The point is to feel the difference, so each one changes a single thing.
+const HOW = [
+  ['now', 'A. Draw straight away'],
+  ['frame', 'B. Draw once a frame'],
+  ['theirs', 'C. Guess ahead (Safari)'],
+  ['ours', 'D. Guess ahead (ours)'],
+  ['desync', 'E. Low-delay canvas'],
+  ['touch', 'F. Older touch input'],
+];
+const STEPS = [
+  ['write', 'Write a line or two with the Pencil. Then try A to F in the first box and see which keeps closest to the tip.'],
+  ['page', 'Press Clear, then write as you would in a lecture for a whole minute, with your hand resting. Notice any pause or missing letters.'],
+  ['ticks', 'Write exactly 20 quick ticks, as fast as you can, then press Next step.'],
+  ['palm', 'Rest your whole hand on the screen and write a few words. Nothing but the Pencil should leave ink.'],
+  ['tilt', 'Press lightly, then hard. Then lean the Pencil right over, as if shading.'],
+  ['scribble', 'Open Settings, Apple Pencil, and switch Scribble the other way. Come back, set the second box to match, and write 20 quick ticks again.'],
+];
+let how = 'now', step = 0;
+const runs = new Map();   // one set of numbers for each approach and Scribble setting
+const ticks = [];
+const samples = [];
+const run = () => {
+  const key = how + '|' + $('scribble').value;
+  if (!runs.has(key)) runs.set(key, { strokes: 0, ms: 0, events: 0, points: 0, back: 0, same: 0, tail: 0, ids: 0, cancelled: 0, palms: 0, palmWhile: 0, lag: [], handler: [], frames: [], pmin: 1, pmax: 0, tmin: 90, tmax: 0, predicted: 0, longest: 0, gaps: [] });
+  return runs.get(key);
+};
+const all = { types: {}, hover: 0, touchStylus: 0, selection: 0, menu: 0 };
+
+const sheet = $('sheet');
+let dry, wet, dryCtx, wetCtx, ratio = 1;
+function makeCanvases() {
+  const old = dry;
+  sheet.replaceChildren();
+  ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const make = (options) => {
+    const c = document.createElement('canvas');
+    c.width = Math.round(sheet.clientWidth * ratio); c.height = Math.round(sheet.clientHeight * ratio);
+    sheet.append(c);
+    const x = c.getContext('2d', options);
+    x.setTransform(ratio, 0, 0, ratio, 0, 0); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = '#0b0b0b';
+    return [c, x];
+  };
+  [dry, dryCtx] = make(how === 'desync' ? { desynchronized: true } : undefined);
+  [wet, wetCtx] = make(undefined);
+  if (old) { dryCtx.save(); dryCtx.setTransform(1, 0, 0, 1, 0, 0); dryCtx.drawImage(old, 0, 0); dryCtx.restore(); }
+}
+
+let stroke = null;        // the stroke being written
+let waiting = [];
+let guess = [];
+const width = (p) => 1 + 2.6 * Math.pow(p, 0.7);
+function ink(ctx, a, b) {
+  ctx.lineWidth = width((a.p + b.p) / 2);
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+}
+function drawPending() {
+  if (!stroke || !waiting.length) return;
+  for (const p of waiting) {
+    if (stroke.last) ink(dryCtx, stroke.last, p); else { dryCtx.beginPath(); dryCtx.arc(p.x, p.y, width(p.p) / 2, 0, 7); dryCtx.fill(); }
+    stroke.last = p;
+  }
+  waiting = [];
+  if (wetCtx && stroke.box) wetCtx.clearRect(...stroke.box);
+  stroke.box = null;
+  if (guess.length) {
+    let from = stroke.last, x0 = from.x, y0 = from.y, x1 = x0, y1 = y0;
+    for (const p of guess) { ink(wetCtx, from, p); from = p; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    stroke.box = [x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12];
+  }
+}
+/** Our own guess: carry on at the recent speed for one frame, less when turning sharply. */
+function ahead(pts) {
+  const n = pts.length;
+  if (n < 5) return [];
+  const a = pts[n - 5], m = pts[n - 3], b = pts[n - 1], dt = b.t - a.t;
+  if (!(dt > 0)) return [];
+  const v = [(b.x - a.x) / dt, (b.y - a.y) / dt];
+  const u1 = [m.x - a.x, m.y - a.y], u2 = [b.x - m.x, b.y - m.y];
+  const l = Math.hypot(...u1) * Math.hypot(...u2);
+  const straight = l ? Math.max(0, (u1[0] * u2[0] + u1[1] * u2[1]) / l) : 0;
+  const ms = 14 * straight;
+  return [{ x: b.x + v[0] * ms, y: b.y + v[1] * ms, p: b.p }];
+}
+const point = (e, r) => {
+  const tilt = e.altitudeAngle ?? (e.tiltX || e.tiltY ? Math.PI / 2 - Math.atan(Math.hypot(Math.tan(e.tiltX * Math.PI / 180), Math.tan(e.tiltY * Math.PI / 180))) : null);
+  return { x: e.clientX - r.left, y: e.clientY - r.top, p: e.pressure || 0.5, t: e.timeStamp, a: tilt, z: e.azimuthAngle ?? null };
+};
+function begin(id) {
+  const now = performance.now(), r = run();
+  if (lastEnd) r.gaps.push(now - lastEnd);
+  stroke = { id, pts: [], last: null, box: null, start: now, rect: sheet.getBoundingClientRect(), run: r, lastFrame: 0 };
+  waiting = []; guess = [];
+}
+let lastEnd = 0;
+function take(points, stamp) {
+  const { run: r, pts } = stroke;
+  for (const p of points) {
+    const q = pts[pts.length - 1];
+    if (q) { if (p.t < q.t) r.back++; else if (p.t === q.t && (p.x !== q.x || p.y !== q.y)) r.same++; }
+    pts.push(p); waiting.push(p);
+    r.pmin = Math.min(r.pmin, p.p); r.pmax = Math.max(r.pmax, p.p);
+    if (p.a != null) { const d = p.a * 180 / Math.PI; r.tmin = Math.min(r.tmin, d); r.tmax = Math.max(r.tmax, d); }
+  }
+  r.points += points.length; r.events++;
+  const wait = performance.now() - stamp;
+  if (wait >= 0 && wait < 500 && r.handler.length < 4000) r.handler.push(wait);
+  if (how === 'ours') guess = ahead(pts);
+  if (how !== 'frame') drawPending();
+  stroke.stamp = stamp;
+}
+function end(cancelled) {
+  drawPending();
+  if (stroke.box) wetCtx.clearRect(...stroke.box);
+  const r = stroke.run, ms = performance.now() - stroke.start;
+  if (cancelled) r.cancelled++;
+  r.strokes++; r.ms += ms; r.longest = Math.max(r.longest, ms);
+  if (STEPS[step][0] === 'ticks' || STEPS[step][0] === 'scribble') tickCount++;
+  if (samples.length < 24) samples.push({ how, scribble: $('scribble').value, cancelled, pts: stroke.pts.slice(0, 400).map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.p.toFixed(3), +(p.t - stroke.pts[0].t).toFixed(1), p.a == null ? null : +p.a.toFixed(2)]) });
+  stroke = null; lastEnd = performance.now();
+  show();
+}
+let tickCount = 0;
+
+// ---- pointer input ----
+const palms = new Set();
+function palm(id) {
+  if (palms.has(id)) return;
+  palms.add(id); const r = run(); r.palms++; if (stroke) r.palmWhile++;
+}
+const usesTouch = () => how === 'touch';
+sheet.addEventListener('pointerdown', (e) => {
+  all.types[e.pointerType] = (all.types[e.pointerType] || 0) + 1;
+  if (e.pointerType === 'touch') return palm(e.pointerId);
+  if (usesTouch() || stroke) return;
+  e.preventDefault();
+  try { sheet.setPointerCapture(e.pointerId); } catch {}
+  begin(e.pointerId); take([point(e, stroke.rect)], e.timeStamp);
+});
+sheet.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'pen' && !e.buttons && !stroke) all.hover++;
+  if (usesTouch() || !stroke || e.pointerId !== stroke.id) return;
+  const inner = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  if (inner.length) {
+    const last = inner[inner.length - 1];
+    if (Math.hypot(last.clientX - e.clientX, last.clientY - e.clientY) > 0.5) stroke.run.tail++;
+    if (inner.some((c) => c.pointerId !== e.pointerId)) stroke.run.ids++;
+  }
+  if (how === 'theirs') {
+    const next = e.getPredictedEvents ? e.getPredictedEvents() : [];
+    stroke.run.predicted += next.length;
+    guess = next.map((p) => point(p, stroke.rect));
+  }
+  take((inner.length ? inner : [e]).map((c) => point(c, stroke.rect)), e.timeStamp);
+});
+for (const name of ['pointerup', 'pointercancel']) sheet.addEventListener(name, (e) => {
+  palms.delete(e.pointerId);
+  if (!usesTouch() && stroke && e.pointerId === stroke.id) end(name === 'pointercancel');
+});
+// ---- touch input, and stopping Safari's own gestures ----
+const stylus = (e) => [...e.changedTouches].find((t) => t.touchType === 'stylus');
+const fromTouch = (t, e) => ({ x: t.clientX - stroke.rect.left, y: t.clientY - stroke.rect.top, p: t.force || 0.5, t: e.timeStamp, a: t.altitudeAngle ?? null, z: t.azimuthAngle ?? null });
+for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) sheet.addEventListener(name, (e) => {
+  if (e.cancelable) e.preventDefault();
+  const t = stylus(e);
+  if (!t) return;
+  if (name === 'touchstart') all.touchStylus++;
+  if (!usesTouch()) return;
+  if (name === 'touchstart' && !stroke) { begin(t.identifier); take([fromTouch(t, e)], e.timeStamp); }
+  else if (stroke && t.identifier === stroke.id) {
+    if (name === 'touchmove') take([fromTouch(t, e)], e.timeStamp); else end(name === 'touchcancel');
+  }
+}, { passive: false });
+addEventListener('selectstart', (e) => { if ($('end').hidden) { all.selection++; e.preventDefault(); } });
+addEventListener('contextmenu', (e) => { all.menu++; e.preventDefault(); });
+for (const n of ['gesturestart', 'dblclick']) addEventListener(n, (e) => e.preventDefault(), { passive: false });
+
+// ---- frames ----
+let before = 0;
+requestAnimationFrame(function frame(now) {
+  if (stroke) {
+    if (how === 'frame') drawPending();
+    const r = stroke.run;
+    if (stroke.lastFrame && r.frames.length < 6000) r.frames.push(now - stroke.lastFrame);
+    stroke.lastFrame = now;
+    if (stroke.stamp) { const lag = performance.now() - stroke.stamp; if (lag >= 0 && lag < 500 && r.lag.length < 4000) r.lag.push(lag); stroke.stamp = 0; }
+  }
+  before = now;
+  requestAnimationFrame(frame);
+});
+
+// ---- numbers ----
+const mid = (list, q = 0.5) => list.length ? [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))] : NaN;
+const n1 = (v) => Number.isFinite(v) ? v.toFixed(1) : '-';
+function numbers(r) {
+  const s = r.ms / 1000 || 1;
+  return { events: r.events / s, points: r.points / s, wait: mid(r.handler), wait95: mid(r.handler, .95), fps: 1000 / mid(r.frames), slow: r.frames.filter((f) => f > 25).length / (r.frames.length || 1) };
+}
+function show() {
+  const r = run(), n = numbers(r);
+  $('live').textContent = `${r.strokes} strokes. ${Math.round(n.events)} updates and ${Math.round(n.points)} points a second. Safari's wait ${n1(n.wait)} ms. ${Math.round(n.fps) || '-'} frames a second. Pressure ${r.pmin.toFixed(2)} to ${r.pmax.toFixed(2)}. Hand touches ${r.palms}. Cut off ${r.cancelled}.`;
+}
+const ASK = [
+  ['delay', 'Does the ink keep up with the tip?', ['Yes, like paper', 'Slightly behind', 'Clearly behind']],
+  ['missed', 'Did any strokes go missing or break?', ['No', 'A few', 'Often']],
+  ['froze', 'Did writing ever stop for a few seconds?', ['No', 'Once', 'More than once']],
+  ['best', 'Which one felt best?', ['A', 'B', 'C', 'D', 'E', 'F', 'No difference']],
+];
+const answers = {};
+function summary() {
+  const lines = ['UniNote pencil test', navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''),
+    `Screen ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}, ${matchMedia('(display-mode: standalone)').matches ? 'installed' : 'in the browser'}${self !== top ? ', in a frame' : ''}, touch points ${navigator.maxTouchPoints}`];
+  const probe = document.createElement('canvas').getContext('2d', { desynchronized: true });
+  const has = (o, k) => (k in o ? 'yes' : 'no');
+  lines.push(`Has: in-between points ${has(PointerEvent.prototype, 'getCoalescedEvents')}, guessed points ${has(PointerEvent.prototype, 'getPredictedEvents')}, angle ${has(PointerEvent.prototype, 'altitudeAngle')}, roll ${has(PointerEvent.prototype, 'twist')}, low-delay canvas ${probe.getContextAttributes?.().desynchronized === true ? 'yes' : 'no'}, secure ${isSecureContext ? 'yes' : 'no'}`);
+  lines.push(`Input seen: ${JSON.stringify(all.types)}, stylus touches ${all.touchStylus}, hover ${all.hover ? 'yes' : 'none seen'}, text selections blocked ${all.selection}, menus blocked ${all.menu}`);
+  for (const [key, r] of runs) {
+    if (!r.strokes) continue;
+    const [h, s] = key.split('|'), n = numbers(r);
+    lines.push('', `${HOW.find((x) => x[0] === h)[1]}, Scribble ${s}`,
+      `  ${r.strokes} strokes, ${r.cancelled} cut off, shortest gap between strokes ${n1(Math.min(...r.gaps))} ms`,
+      `  ${n.events.toFixed(0)} updates/s, ${n.points.toFixed(0)} points/s, ${(r.points / r.events || 0).toFixed(1)} points an update`,
+      `  order: ${r.back} went backwards, ${r.same} shared a time, ${r.tail} last point differs, ${r.ids} wrong id`,
+      `  wait before we hear: ${n1(n.wait)} ms usual, ${n1(n.wait95)} ms slow; to the next frame ${n1(mid(r.lag))} ms`,
+      `  frames ${n.fps.toFixed(0)}/s, ${(n.slow * 100).toFixed(0)}% late`,
+      `  pressure ${r.pmin.toFixed(2)} to ${r.pmax.toFixed(2)}, angle ${r.tmax ? `${r.tmin.toFixed(0)} to ${r.tmax.toFixed(0)} degrees` : 'none'}, guessed points ${r.predicted}`,
+      `  hand touches ${r.palms}, ${r.palmWhile} while writing`);
+  }
+  lines.push('', `Quick ticks, 20 written: ${ticks.length ? ticks.map((t) => `${t.seen} seen (Scribble ${t.scribble}, ${t.how})`).join('; ') : 'not tried'}`, '');
+  for (const [id, q] of ASK) lines.push(`${q} ${answers[id] || 'no answer'}`);
+  return lines.join('\n');
+}
+function renderEnd() { $('out').textContent = summary(); }
+
+// ---- controls ----
+$('how').innerHTML = HOW.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+$('how').onchange = () => { how = $('how').value; makeCanvases(); show(); };
+$('scribble').onchange = () => show();
+$('clear').onclick = () => { dryCtx.clearRect(0, 0, 1e4, 1e4); wetCtx.clearRect(0, 0, 1e4, 1e4); };
+const say = () => { $('say').textContent = `${step + 1} of ${STEPS.length}. ${STEPS[step][1]}`; $('next').textContent = step === STEPS.length - 1 ? 'Done' : 'Next step'; };
+function record() {
+  const kind = STEPS[step][0];
+  if ((kind === 'ticks' || kind === 'scribble') && tickCount) ticks.push({ seen: tickCount, scribble: $('scribble').value, how });
+  tickCount = 0;
+}
+$('next').onclick = () => { record(); if (step === STEPS.length - 1) return finish(); step++; $('clear').onclick(); say(); };
+function finish() { $('end').hidden = false; renderEnd(); }
+$('finish').onclick = () => { record(); finish(); };
+$('back').onclick = () => { $('end').hidden = true; $('copied').textContent = ''; };
+$('ask').innerHTML = ASK.map(([id, q, options]) => `<fieldset><legend>${q}</legend><div class="pick">${options.map((o) => `<button data-q="${id}" aria-pressed="false">${o}</button>`).join('')}</div></fieldset>`).join('');
+$('ask').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  answers[b.dataset.q] = b.textContent;
+  for (const o of document.querySelectorAll(`[data-q=${b.dataset.q}]`)) o.setAttribute('aria-pressed', String(o === b));
+  renderEnd();
+};
+const copy = async (text) => {
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied. Paste it into a message to whoever sent you this page.'; }
+  catch { $('copied').textContent = 'Copying was blocked. Take a screenshot of the summary instead.'; }
+};
+$('copy').onclick = () => copy(summary());
+$('raw').onclick = () => copy(summary() + '\n\nSamples ' + JSON.stringify(samples));
+let size;
+addEventListener('resize', () => { clearTimeout(size); size = setTimeout(makeCanvases, 150); });
+makeCanvases(); say();
+}
+</script>
+</body>
+</html>

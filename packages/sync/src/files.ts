@@ -82,6 +82,15 @@ export async function wantedFiles(db: Reader, now: number, binAfter: number): Pr
   // A picture can be in a note as well as being a file of its own. Read only when something might go to the bin.
   let notes: ReturnType<typeof db.notes.list> | undefined;
   const inNote = async (hash: string) => (await (notes ??= db.notes.list())).filter((n) => n.body.includes(hash)).sort(byAge)[0];
+  // Or on a handwritten page. Deleted pages and notebooks count, since they can come back. The index finds the
+  // few pieces of ink that hold this picture without reading the rest.
+  const inInk = async (hash: string): Promise<{ paperId: string | null } | undefined> => {
+    const ink = (await db.inkChunks.list({ where: { files: hash }, deleted: 'include' })).sort(byAge)[0];
+    if (!ink) return undefined;
+    const page = await db.inkPages.get(ink.pageId, { deleted: 'include' });
+    const notebook = page && (await db.notebooks.get(page.notebookId, { deleted: 'include' }));
+    return { paperId: notebook?.paperId ?? null };
+  };
 
   const wanted: Wanted = { place: new Map(), gone: new Set(), later: false };
   for (const file of files) {
@@ -90,9 +99,9 @@ export async function wantedFiles(db: Reader, now: number, binAfter: number): Pr
     if (live) {
       wanted.place.set(file.id, { paperId: live.paperId, week: live.week, name: fileName(live.title, file.name) });
     } else if (file.deletedAt || (all.length && all.every((u) => u.deletedAt))) {
-      const note = await inNote(file.id);
-      if (note) {
-        wanted.place.set(file.id, { paperId: note.paperId && open.has(note.paperId) ? note.paperId : null, week: null, name: fileName('', file.name) });
+      const shown = (await inNote(file.id)) ?? (await inInk(file.id));
+      if (shown) {
+        wanted.place.set(file.id, { paperId: shown.paperId && open.has(shown.paperId) ? shown.paperId : null, week: null, name: fileName('', file.name) });
         continue;
       }
       // Only when the deletes themselves are here. Records that are merely missing prove nothing.
@@ -100,8 +109,8 @@ export async function wantedFiles(db: Reader, now: number, binAfter: number): Pr
       if (now - since >= binAfter) wanted.gone.add(file.id);
       else wanted.later = true;
     } else if (!all.length) {
-      // Its item is probably being made right now.
-      if (now - file.createdAt >= UNREFERENCED_FOR) wanted.place.set(file.id, { paperId: null, week: null, name: fileName('', file.name) });
+      // Its item is probably being made right now. A picture on a handwritten page has none, and goes at once.
+      if (now - file.createdAt >= UNREFERENCED_FOR || (await inInk(file.id))) wanted.place.set(file.id, { paperId: null, week: null, name: fileName('', file.name) });
       else wanted.later = true;
     }
   }

@@ -17,6 +17,13 @@ export const test = base.extend<{ noErrors: void }>({
 export { expect };
 
 export const DEV = `http://localhost:${process.env.UNINOTE_DEV_PORT ?? '5173'}`;
+/** Handwriting has a button on a paper, and is in the + menu on a phone. */
+export async function newHandwriting(page: Page) {
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Add' }).getByRole('button', { name: /^Handwriting/ }).click();
+  } else await page.getByRole('main').getByRole('button', { name: 'Handwriting' }).first().click();
+}
 export const isPhone = (page: Page) => page.viewportSize()!.width < 760;
 
 export async function firstRun(page: Page, names: string[], week?: string) {

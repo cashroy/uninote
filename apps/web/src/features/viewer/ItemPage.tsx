@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { NotFound } from '../../app/ErrorPage';
 import type { Load } from '../../app/feature';
-import { PAGE_OVERLAYS } from '../../app/features';
+import { ITEM_VIEWS, PAGE_OVERLAYS } from '../../app/features';
 import { Loaded } from '../../app/lazy';
 import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
@@ -44,6 +44,9 @@ export default function ItemPage() {
   }, [itemId]);
   if (!found) return null;
   if (!found.item) return <NotFound />;
+  const { item } = found;
+  const view = ITEM_VIEWS.find((v) => v.appliesTo(item));
+  if (view) return <Loaded key={itemId} load={view.load} props={{ item }} />;
   return <OpenItem key={itemId} item={found.item} paper={found.paper} file={found.file} />;
 }
 

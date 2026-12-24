@@ -417,6 +417,40 @@ describe('files', () => {
     expect(w.google.tree(ME)).toEqual([]);
   });
 
+  it('keeps a deleted file in Drive while a handwritten page still shows it', async () => {
+    const { w, d, paper, file, item } = await withFile();
+    const notebook = await d.db.notebooks.create({ paperId: paper.id, itemId: null, layout: 'pages', template: 'ruled', colour: 'white' });
+    const page = await d.db.inkPages.create({ notebookId: notebook.id, position: 1, template: 'ruled', colour: 'white', width: 595, height: 842 });
+    const ink = await d.db.inkChunks.create({ pageId: page.id, startedAt: w.now(), files: [file.id], p0: 'AQ==' });
+    await d.db.inkChunks.create({ pageId: page.id, startedAt: w.now(), p0: 'AQ==' });
+    // Ink is only read once a file could go to the bin, and then only what holds that file.
+    const read: number[] = [];
+    const list = d.db.inkChunks.list.bind(d.db.inkChunks);
+    d.db.inkChunks.list = async (o) => {
+      const found = await list(o);
+      read.push(found.length);
+      return found;
+    };
+    await d.sync();
+    await d.db.items.remove(item.id);
+    expect(read).toEqual([]);
+    w.forward(11 * 60_000);
+    await d.sync();
+    expect(w.google.tree(ME)).toEqual(['UniNote/COMPX101/lecture11.pdf']);
+    // A deleted page or notebook can come back, so its pictures stay.
+    await d.db.inkPages.remove(page.id);
+    await d.db.notebooks.remove(notebook.id);
+    w.forward(11 * 60_000);
+    await d.sync();
+    expect(w.google.tree(ME)).toEqual(['UniNote/COMPX101/lecture11.pdf']);
+    expect(new Set(read)).toEqual(new Set([1]));
+    // Nothing shows it once the ink itself is gone.
+    await d.db.inkChunks.update(ink.id, { files: [] });
+    w.forward(11 * 60_000);
+    await d.sync();
+    expect(w.google.tree(ME)).toEqual([]);
+  });
+
   it('numbers different files that share a name', async () => {
     const { w, d, paper } = await withFile();
     w.forward(1000);

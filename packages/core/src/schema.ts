@@ -65,7 +65,7 @@ export interface Term extends RecordBase {
   archivedAt: Millis | null;
 }
 
-export type ItemType = 'file' | 'note' | 'recording' | 'link';
+export type ItemType = 'file' | 'note' | 'recording' | 'link' | 'notebook';
 export type ItemKind =
   | 'slides' | 'lecture' | 'lab' | 'tutorial' | 'assignment' | 'reading' | 'past-paper' | 'outline' | 'note' | 'other';
 
@@ -81,6 +81,8 @@ export interface Item extends RecordBase {
   fileId: string | null;
   noteId: string | null;
   recordingId: string | null;
+  /** Set when `type` is `notebook`. */
+  notebookId: string | null;
   url: string | null;
   /** Set when "Recently deleted" was emptied, on something already deleted. It can no longer be restored. */
   purgedAt: Millis | null;
@@ -268,6 +270,52 @@ export interface FocusSession extends RecordBase {
   minutes: number;
 }
 
+export type PageTemplate = 'blank' | 'ruled' | 'grid' | 'dotted' | 'cornell' | 'maths';
+export type PageColour = 'white' | 'cream' | 'dark';
+
+/** Handwriting: either pages of its own, or ink on top of a document. Its name is on the item. */
+export interface Notebook extends RecordBase {
+  paperId: string | null;
+  /** Set when this is the writing on top of that document. */
+  itemId: string | null;
+  layout: 'pages' | 'endless';
+  /** What a new page looks like. */
+  template: PageTemplate;
+  colour: PageColour;
+}
+
+export interface InkPage extends RecordBase {
+  notebookId: string;
+  /** Pages sort by this, then by id. A page put between two others takes a number between theirs. */
+  position: number;
+  template: PageTemplate;
+  colour: PageColour;
+  /** In points, 72 to the inch. The height of an endless page is only its least height. */
+  width: number;
+  height: number;
+  turned: 0 | 90 | 180 | 270;
+  /** For writing on a document: the page or slide this covers, from 1. */
+  docPage: number | null;
+  /**
+   * How many parts of writing the page had when it was deleted. If more turn up, another device was
+   * still writing on it, and the page comes back.
+   */
+  partsWhenDeleted: number | null;
+}
+
+/**
+ * Handwriting on one page, from one sitting. Only the window that started it adds to it, one part at
+ * a time (`p0`, `p1`, ...), so two devices never write the same field and nothing can be replaced.
+ * The parts are packed by `packages/ink`; see its README. Never write one by hand.
+ */
+export interface InkChunk extends RecordBase {
+  pageId: string;
+  startedAt: Millis;
+  /** Ids of the files used by pictures in here. */
+  files: string[];
+  [part: `p${number}`]: string;
+}
+
 /** One synced preference. `id` is the name; see settings.ts for the list. */
 export interface SettingRecord extends RecordBase {
   value: unknown;
@@ -291,6 +339,9 @@ export interface Tables {
   attempts: Attempt;
   recordings: Recording;
   focusSessions: FocusSession;
+  notebooks: Notebook;
+  inkPages: InkPage;
+  inkChunks: InkChunk;
   settings: SettingRecord;
 }
 
@@ -301,7 +352,7 @@ export type BaseField = keyof RecordBase;
 export type Fields<T extends TableName> = Omit<Tables[T], BaseField>;
 
 interface TableDefinition<T extends TableName, D extends Partial<Fields<T>>> {
-  /** Fields that can be used in `list({ where })` with an index. */
+  /** Fields that can be used in `list({ where })` with an index. A field that is a list matches on any one of its values. */
   indexes: readonly (keyof Fields<T> & string)[];
   /** Used on create, and on read for records written before the field existed. */
   defaults: D;
@@ -326,7 +377,7 @@ export const TABLES = {
   items: table<'items'>()({
     indexes: ['paperId', 'fileId', 'noteId', 'recordingId'],
     defaults: {
-      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, url: null,
+      kind: 'other' as ItemKind, week: null, position: 0, fileId: null, noteId: null, recordingId: null, notebookId: null, url: null,
       purgedAt: null,
     },
   }),
@@ -389,10 +440,26 @@ export const TABLES = {
     indexes: ['paperId', 'startedAt'],
     defaults: { paperId: null, taskId: null, minutes: 0 },
   }),
+  notebooks: table<'notebooks'>()({
+    indexes: ['paperId', 'itemId'],
+    defaults: {
+      paperId: null, itemId: null, layout: 'pages' as Notebook['layout'], template: 'ruled' as PageTemplate, colour: 'white' as PageColour,
+    },
+  }),
+  inkPages: table<'inkPages'>()({
+    indexes: ['notebookId'],
+    defaults: {
+      template: 'blank' as PageTemplate, colour: 'white' as PageColour, turned: 0 as InkPage['turned'], docPage: null, partsWhenDeleted: null,
+    },
+  }),
+  inkChunks: table<'inkChunks'>()({ indexes: ['pageId', 'files'], defaults: { files: [] as string[] } }),
   settings: table<'settings'>()({ indexes: [], defaults: {} }),
 } as const;
 
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
+
+/** A list field is indexed by each of its values. */
+export const isListField = (table: TableName, field: string) => Array.isArray((TABLES[table].defaults as Record<string, unknown>)[field]);
 
 export function isTableName(name: string): name is TableName {
   return Object.hasOwn(TABLES, name);

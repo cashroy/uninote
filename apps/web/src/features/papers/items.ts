@@ -58,6 +58,7 @@ export async function moveItems(db: Database, ids: readonly string[], patch: Mov
 async function setOwnerPaper(tx: Writer, item: Item, paperId: string) {
   if (item.noteId) await tx.notes.update(item.noteId, { paperId });
   if (item.recordingId) await tx.recordings.update(item.recordingId, { paperId });
+  if (item.notebookId) await tx.notebooks.update(item.notebookId, { paperId });
 }
 
 export async function renameItem(db: Database, item: Item, title: string): Promise<Undo> {
@@ -71,22 +72,13 @@ export async function renameItem(db: Database, item: Item, title: string): Promi
   return () => set(item.title);
 }
 
-/** Handwriting arrives with milestone 12. Until then this table does not exist. */
-interface MayHaveInk {
-  inkChunks?: { list(options: { deleted: 'include' }): Promise<{ files: string[] }[]> };
-}
-
 /** Says whether anything still shows a file: an item, a recording, or a picture in a note or on a handwritten page. */
 function usage(tx: Reader) {
-  let drawn: Promise<Set<string>> | undefined;
   return async (fileId: string): Promise<boolean> => {
     if ((await tx.items.list({ where: { fileId } })).length || (await tx.recordings.list({ where: { fileId } })).length) return true;
     if ((await tx.notes.list()).some((n) => n.body.includes(fileId))) return true;
-    const ink = (tx as unknown as MayHaveInk).inkChunks;
-    if (!ink) return false;
-    // Read once, because there can be a lot of ink. Deleted pages count, since they can come back.
-    drawn ??= ink.list({ deleted: 'include' }).then((all) => new Set(all.flatMap((c) => c.files)));
-    return (await drawn).has(fileId);
+    // Deleted pages count, since they can come back.
+    return (await tx.inkChunks.list({ where: { files: fileId }, deleted: 'include' })).length > 0;
   };
 }
 
@@ -100,6 +92,7 @@ export async function deleteItems(db: Database, ids: readonly string[]): Promise
       await tx.items.remove(id);
       if (item.noteId) await tx.notes.remove(item.noteId);
       if (item.recordingId) await tx.recordings.remove(item.recordingId);
+      if (item.notebookId) await tx.notebooks.remove(item.notebookId);
       if (item.fileId) fileIds.add(item.fileId);
     }
     const inUse = usage(tx);
@@ -116,6 +109,7 @@ export async function restoreItems(db: Database, ids: readonly string[]): Promis
       await tx.items.restore(id);
       if (item.noteId) await tx.notes.restore(item.noteId);
       if (item.recordingId) await tx.recordings.restore(item.recordingId);
+      if (item.notebookId) await tx.notebooks.restore(item.notebookId);
       if (item.fileId) await tx.files.restore(item.fileId);
     }
   });

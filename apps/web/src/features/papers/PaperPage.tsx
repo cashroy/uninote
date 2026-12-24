@@ -5,7 +5,9 @@ import {
 import { type TouchEvent, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router';
 import { NotFound } from '../../app/ErrorPage';
-import { PAPER_TABS } from '../../app/features';
+import type { AddAction } from '../../app/feature';
+import { ADD_ACTIONS, PAPER_TABS } from '../../app/features';
+import { Loaded } from '../../app/lazy';
 import { Page } from '../../app/Page';
 import { paths } from '../../app/paths';
 import { useCurrentWeek, useDb, useLibrary, useLive, useWords } from '../../data';
@@ -31,6 +33,7 @@ function OnePaper({ paper }: { paper: Paper }) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [adding, setAdding] = useState<AddAction | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => rememberPaper(paper.id), [paper.id]);
 
@@ -77,6 +80,7 @@ function OnePaper({ paper }: { paper: Paper }) {
         <>
           <span className={styles.adding}>
             <Button icon={IconNote} onClick={() => void newNote(db, { paperId: paper.id, week: week ?? null }).then((id) => navigate(paths.item({ id })))}>New note</Button>
+            {ADD_ACTIONS.filter((a) => a.inPaper && a.load).map((a) => <Button key={a.id} icon={a.icon} onClick={() => setAdding(a)}>{a.label}</Button>)}
             <FileButton paperId={paper.id} variant="primary" />
           </span>
           {paper.archivedAt && <Button size="sm" onClick={() => void unarchivePaper(db, paper.id)}>Bring back</Button>}
@@ -99,6 +103,7 @@ function OnePaper({ paper }: { paper: Paper }) {
         ))}
       </nav>
       <Outlet context={paper} />
+      {adding?.load && <Loaded load={adding.load} props={{ paperId: paper.id, onClose: () => setAdding(null) }} />}
       <PaperDialog open={editing} paper={paper} onClose={() => setEditing(false)} />
       <Sheet open={switching} onClose={() => setSwitching(false)} title={Many}>
         <ul className={styles.list}>

@@ -12,8 +12,8 @@ type IndexOf<T extends TableName> = (typeof TABLES)[T]['indexes'][number];
 type Key = string | number;
 
 export interface ListOptions<T extends TableName> {
-  /** Match on indexed fields. `null` works too, e.g. `{ paperId: null }`. */
-  where?: { [K in IndexOf<T> & keyof Tables[T]]?: Tables[T][K] };
+  /** Match on indexed fields. `null` works too, e.g. `{ paperId: null }`. For a list, give one value it holds. */
+  where?: { [K in IndexOf<T> & keyof Tables[T]]?: Tables[T][K] extends readonly (infer One)[] ? One : Tables[T][K] };
   /** Both ends included. Records where the field is null never match. */
   range?: { field: IndexOf<T>; from?: Key; to?: Key };
   /** Deleted records are left out unless asked for. */
@@ -152,7 +152,10 @@ async function listRecords<T extends TableName>(table: T, store: AnyStore, optio
     .filter(isWhole)
     .filter((r) => (deleted === 'include' ? true : deleted === 'only' ? !!r.deletedAt : !r.deletedAt))
     .map((r) => toPublic(table, r))
-    .filter((r) => wanted.every(([k, v]) => (r as unknown as Record<string, unknown>)[k] === v));
+    .filter((r) => wanted.every(([k, v]) => {
+      const has = (r as unknown as Record<string, unknown>)[k];
+      return Array.isArray(has) ? has.includes(v) : has === v;
+    }));
 }
 
 function perTable<V>(make: <T extends TableName>(table: T) => V): Record<TableName, V> {

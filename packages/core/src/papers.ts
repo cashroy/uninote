@@ -74,7 +74,7 @@ export async function deletePaper(db: Database, id: string): Promise<Receipt> {
     }
     const inPaper = [
       'items', 'notes', 'summaries', 'tasks', 'events', 'classes', 'assessments', 'decks', 'quizzes', 'attempts', 'recordings',
-      'focusSessions',
+      'focusSessions', 'notebooks',
     ] as const;
     for (const table of inPaper) {
       for (const record of await tx[table].list({ where: { paperId: id } })) await remove(table, record.id);

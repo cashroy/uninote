@@ -1,0 +1,8 @@
+import { IconHandwriting } from '@uninote/ui';
+import { defineFeature } from '../../app/feature';
+
+export default defineFeature({
+  id: 'ink',
+  addActions: [{ id: 'handwriting', label: 'Handwriting', icon: IconHandwriting, order: 3.5, inPaper: true, load: () => import('./NewNotebook') }],
+  itemViews: [{ appliesTo: (item) => item.type === 'notebook', load: () => import('./NotebookPage'), beside: () => import('./NotebookBeside') }],
+});

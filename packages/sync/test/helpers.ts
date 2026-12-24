@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { type Database, type FileStore, newId, openDatabase, openFileStore, TABLE_NAMES } from '@uninote/core';
+import { type Database, type FileStore, type Migration, newId, openDatabase, openFileStore, TABLE_NAMES } from '@uninote/core';
 import { createSyncEngine, linkAccount, SyncError, type SyncEngine, type SyncOptions, type SyncState } from '../src/index';
 import { FakeGoogle, type FakeOptions, seeded } from '../src/fake/google';
 
@@ -34,14 +34,14 @@ export interface Device {
   restart: () => Promise<void>;
 }
 
-export async function device(w: World, options: { name?: string; database?: string; email?: string; skew?: number; link?: boolean; engine?: Partial<SyncOptions> } = {}): Promise<Device> {
+export async function device(w: World, options: { name?: string; database?: string; email?: string; skew?: number; link?: boolean; migrations?: readonly Migration[]; engine?: Partial<SyncOptions> } = {}): Promise<Device> {
   const { name = 'device', database = `sync-${newId()}`, email = ME, skew = 0, link = true } = options;
   const tokens = { email, refused: false };
   let token: { token: string; accountId: string; email: string } | null = null;
   const d = { name, tokens, online: true } as Device;
   const open = async () => {
     const now = () => w.now() + skew;
-    d.db = await openDatabase({ name: database, now });
+    d.db = await openDatabase({ name: database, now, ...(options.migrations ? { migrations: options.migrations } : {}) });
     d.files = await openFileStore(d.db);
     if (link) await linkAccount(d.db, w.google.user(email).id);
     d.engine = createSyncEngine({

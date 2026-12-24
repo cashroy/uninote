@@ -22,7 +22,9 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
     // Safari's engine, because iPhone is a main target. It is not a real iPhone: check there too.
     // On Windows this engine takes seconds over a click once a few windows are open. So fewer at once, and more time.
-    { name: 'iphone', workers: 3, timeout: 60_000, use: { ...devices['iPhone 14'], actionTimeout: 15_000, viewport: { width: 390, height: 844 } } },
+    { name: 'iphone', timeout: 60_000, workers: 2, expect: { timeout: 15_000 }, testIgnore: /ipad-sizes\.spec/, use: { actionTimeout: 15_000, ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
+    // Safari's engine at iPad size, for the tests about writing and iPad layout. It is not a real iPad either.
+    { name: 'ipad', timeout: 90_000, workers: 2, expect: { timeout: 15_000 }, testMatch: /(ink|ipad-sizes)\.spec/, use: { actionTimeout: 15_000, ...devices['iPad Pro 11'], viewport: { width: 820, height: 1180 } } },
   ],
   webServer: [
     { command: `npm run preview -w @uninote/web -- --port ${PREVIEW}`, url: `http://localhost:${PREVIEW}/app/`, reuseExistingServer: !process.env.CI },

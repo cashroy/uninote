@@ -4,7 +4,7 @@
 
 .header {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s-1); height: calc(var(--header) + var(--safe-top));
-  padding: var(--safe-top) var(--s-4) 0; background: var(--canvas); border-bottom: 1px solid var(--line);
+  padding: var(--safe-top) max(var(--s-4), var(--safe-right)) 0 max(var(--s-4), var(--safe-left)); background: var(--canvas); border-bottom: 1px solid var(--line);
 }
 .places { display: flex; gap: var(--s-1); padding-right: var(--s-3); margin-right: var(--s-2); border-right: 1px solid var(--line); }
 .place, .paper {
@@ -26,13 +26,17 @@
 .phoneOnly { display: none; }
 @media (pointer: coarse) { .place, .paper { min-height: 44px; } }
 @media (hover: hover) { .place:hover, .paper:hover { color: var(--ink); } }
+@media (pointer: coarse) {
+  .place, .paper { min-height: 44px; }
+  .wordmark { padding-block: 8px; }
+}
 
 .update { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); padding: var(--s-2) var(--s-4); background: var(--soft); font-weight: 600; }
 .update > span { margin-right: var(--s-2); }
 .update button:first-of-type { background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
 
 .main { flex: 1; padding-bottom: 128px; }
-.askDock { position: fixed; inset: auto 0 0; z-index: 9; display: flex; justify-content: center; padding: 0 var(--s-4) var(--s-5); pointer-events: none; }
+.askDock { position: fixed; inset: auto 0 0; z-index: 9; display: flex; justify-content: center; padding: 0 var(--s-4) max(var(--s-5), var(--safe-bottom)); pointer-events: none; }
 .bottom { display: none; }
 
 .drop { position: fixed; inset: 8px; z-index: 40; display: grid; place-items: center; border: 2px dashed var(--accent-text); border-radius: var(--r-lg); background: color-mix(in srgb, var(--canvas) 88%, transparent); font-size: var(--text-xl); font-weight: 700; pointer-events: none; }

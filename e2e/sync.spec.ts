@@ -1,6 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 import { expect as within, expectAccessible, expectNoSideScroll, isPhone, test as base } from './helpers';
 import { lecturePdf } from './samples';
+import { dark, draw, line, saved, startWriting } from './writing';
 
 // Everything here talks to the pretend Google in packages/sync/dev/serve.mjs, never the real one.
 const SITE = 'http://localhost:5182';
@@ -151,6 +152,61 @@ test('a lecture added in one browser opens in another, straight from Drive', asy
   await control(second, { email, cut: true });
   await openIt();
   await expect(second.locator('canvas').first()).toBeVisible();
+});
+
+test('two browsers write on the same page offline, and both end up with all of it and the picture', async ({ browser }, info) => {
+  // Both in their own windows, because browsers log a lost connection as an error.
+  const [page, second] = [await another(browser, info.project.use.viewport!), await another(browser, info.project.use.viewport!)];
+  const email = someone();
+  await start(page, ['COMPX101']);
+  await startWriting(page);
+  await draw(page, line(100, 200, 300, 210));
+  await saved(page);
+  const place = new URL(page.url()).pathname;
+  await signIn(page, email);
+  await synced(page);
+  await second.goto(`${SITE}/app/`);
+  await second.getByRole('button', { name: 'Already use UniNote? Sign in' }).click();
+  await second.getByRole('button', { name: 'Sign in with Google' }).click();
+  await atGoogle(second, email);
+  await synced(second);
+
+  const first = { x: 90, y: 190, width: 220, height: 30 };
+  const [mine, theirs] = [{ x: 90, y: 270, width: 220, height: 20 }, { x: 90, y: 230, width: 220, height: 20 }];
+  const open = async (p: Page) => {
+    await p.goto(SITE + place);
+    await expect.poll(() => dark(p, first)).toBeGreaterThan(100);
+  };
+  await open(page);
+  await open(second);
+  await control(page, { email, cut: true });
+  for (let i = 0; i < 4; i++) await draw(page, line(100 + i * 50, 275, 140 + i * 50, 285));
+  for (let i = 0; i < 4; i++) await draw(second, line(100 + i * 50, 235, 140 + i * 50, 245));
+  await Promise.all([saved(page), saved(second)]);
+  const board = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 200 });
+    canvas.getContext('2d')!.fillRect(0, 0, 300, 200);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.locator('input[type="file"][accept^="image"]').setInputFiles({ name: 'board.png', mimeType: 'image/png', buffer: Buffer.from(board, 'base64') });
+  const whole = { x: 0, y: 60, width: 390, height: 700 };
+  await expect.poll(() => dark(page, whole)).toBeGreaterThan(5000);
+  await saved(page);
+  expect(await dark(second, mine)).toBe(0);
+  expect(await dark(second, whole)).toBeLessThan(5000);
+
+  await control(page, { email, none: true });
+  await sync(page);
+  await sync(second);
+  await sync(page);
+  expect((await control(page, { email })).tree).toEqual(['UniNote/Other files/Picture on a page.jpg']);
+  for (const p of [page, second]) {
+    await open(p);
+    await expect.poll(() => dark(p, theirs)).toBeGreaterThan(100);
+    await expect.poll(() => dark(p, whole)).toBeGreaterThan(5000);
+  }
+  await expect.poll(() => dark(second, whole)).toBe(await dark(page, whole));
+  await Promise.all([page.context().close(), second.context().close()]);
 });
 
 test('an upload whose answer was lost is finished later, once', async ({ browser }) => {
