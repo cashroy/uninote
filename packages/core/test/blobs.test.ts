@@ -25,6 +25,41 @@ describe('files', () => {
     expect(await hashBlob(new Blob(['abc']))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 
+  it('hashes a large file in pieces to the same answer', async () => {
+    const bytes = Uint8Array.from({ length: 200_003 }, (_, i) => (i * 7) ^ (i >> 5));
+    const blob = new Blob([bytes]);
+    const whole = await hashBlob(blob);
+    for (const piece of [1, 63, 64, 65, 4096, 200_003, 1_000_000].filter((p) => p > 1)) expect(await hashBlob(blob, 0, piece)).toBe(whole);
+    expect(await hashBlob(new Blob([]), -1)).toBe(await hashBlob(new Blob([])));
+  });
+
+  it('never reads a large file whole, in the database either', async () => {
+    const db = await device();
+    const backend = indexedDbBackend(db, 1000);
+    const bytes = Uint8Array.from({ length: 4500 }, (_, i) => i % 251);
+    const blob = new Blob([bytes]);
+    blob.arrayBuffer = () => Promise.reject(new Error('read whole'));
+    const hash = await hashBlob(blob, 1000, 1000);
+    await backend.put(hash, blob);
+    expect(await db.idb.count('_blobs')).toBe(6);
+    expect(new Uint8Array(await (await backend.get(hash))!.arrayBuffer())).toEqual(bytes);
+    expect(await backend.has(hash)).toBe(true);
+    expect(await backend.list()).toEqual([hash]);
+    await backend.delete(hash);
+    expect(await db.idb.count('_blobs')).toBe(0);
+  });
+
+  it('leaves nothing behind when a large file is cut short', async () => {
+    const db = await device();
+    const backend = indexedDbBackend(db, 1000);
+    const blob = new Blob([new Uint8Array(3000)]);
+    const slice = blob.slice.bind(blob);
+    blob.slice = (from, to) => (from === 2000 ? ({ arrayBuffer: () => Promise.reject(new Error('gone')) } as unknown as Blob) : slice(from, to));
+    await expect(backend.put('a'.repeat(64), blob)).rejects.toThrow('gone');
+    expect(await db.idb.count('_blobs')).toBe(0);
+    expect(await backend.has('a'.repeat(64))).toBe(false);
+  });
+
   it('keeps one copy and one record of the same contents, whatever the name', async () => {
     const db = await device();
     const files = await openFileStore(db);

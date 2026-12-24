@@ -1,10 +1,25 @@
 import type { Database } from './db';
 import type { FileRecord } from './schema';
 
-/** SHA-256 of the contents, as 64 hex characters. Reads the whole file into memory. */
-export async function hashBlob(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+/** Up to this size the browser's own hashing is quicker. It needs the whole file in memory. */
+export const HASH_WHOLE = 16 * 1024 * 1024;
+const PIECE = 4 * 1024 * 1024;
+
+/**
+ * SHA-256 of the contents, as 64 hex characters. Large files, such as a recording of a lecture, are read a
+ * piece at a time, so they never have to fit in memory. The answer is the same either way.
+ */
+export async function hashBlob(blob: Blob, whole = HASH_WHOLE, piece = PIECE): Promise<string> {
+  let digest: Uint8Array;
+  if (blob.size <= whole) {
+    digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+  } else {
+    const { sha256 } = await import('@noble/hashes/sha2.js');
+    const hash = sha256.create();
+    for (let at = 0; at < blob.size; at += piece) hash.update(new Uint8Array(await blob.slice(at, at + piece).arrayBuffer()));
+    digest = hash.digest();
+  }
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** Somewhere to keep file contents, by hash. */
@@ -19,22 +34,47 @@ export interface BlobBackend {
 
 const HASH = /^[0-9a-f]{64}$/;
 
-export function indexedDbBackend(db: Database): BlobBackend {
+/**
+ * Large files are kept in pieces, `<hash>/<n>`, so that saving one never needs all of it in memory. The row
+ * under the hash itself comes last, so a file that was cut short does not count as being here.
+ */
+export function indexedDbBackend(db: Database, piece = PIECE): BlobBackend {
   // Kept as an ArrayBuffer: some Safari versions lose Blobs that are stored directly.
-  type Row = { hash: string; bytes: ArrayBuffer };
+  type Row = { hash: string; bytes?: ArrayBuffer; pieces?: number };
+  const read = (key: string) => db.idb.get('_blobs', key) as Promise<Row | undefined>;
+  const remove = (hash: string) => db.idb.delete('_blobs', IDBKeyRange.bound(hash, `${hash}/~`));
   return {
     kind: 'indexeddb',
     async get(hash) {
-      const row = (await db.idb.get('_blobs', hash)) as Row | undefined;
-      return row && new Blob([row.bytes]);
+      const row = await read(hash);
+      if (!row?.pieces) return row && new Blob([row.bytes!]);
+      const parts: Blob[] = [];
+      for (let n = 0; n < row.pieces; n++) {
+        const part = await read(`${hash}/${n}`);
+        if (!part?.bytes) return undefined;
+        parts.push(new Blob([part.bytes]));
+      }
+      return new Blob(parts);
     },
     has: async (hash) => (await db.idb.count('_blobs', hash)) > 0,
     async put(hash, blob) {
-      const row: Row = { hash, bytes: await blob.arrayBuffer() };
-      await db.idb.put('_blobs', row);
+      if (blob.size <= piece) {
+        await db.idb.put('_blobs', { hash, bytes: await blob.arrayBuffer() } satisfies Row);
+        return;
+      }
+      const pieces = Math.ceil(blob.size / piece);
+      try {
+        for (let n = 0; n < pieces; n++) {
+          await db.idb.put('_blobs', { hash: `${hash}/${n}`, bytes: await blob.slice(n * piece, (n + 1) * piece).arrayBuffer() } satisfies Row);
+        }
+        await db.idb.put('_blobs', { hash, pieces } satisfies Row);
+      } catch (error) {
+        await remove(hash).catch(() => undefined);
+        throw error;
+      }
     },
-    delete: (hash) => db.idb.delete('_blobs', hash),
-    list: async () => (await db.idb.getAllKeys('_blobs')) as string[],
+    delete: remove,
+    list: async () => ((await db.idb.getAllKeys('_blobs')) as string[]).filter((key) => HASH.test(key)),
   };
 }
 

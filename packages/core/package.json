@@ -10,6 +10,7 @@
     "./demo": "./src/demo.ts"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "idb": "^8.0.4"
   }
 }
