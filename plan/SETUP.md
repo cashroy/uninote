@@ -99,6 +99,11 @@ everyone who uses UniNote. It is off until launch.
 4. To turn it off for everyone at any time: Cloudflare dashboard > the `uninote` Worker > **Settings** > **Variables**, add
    `AI_OFF` with the value `1`. `AI_PERSON_DAILY` (400) and `AI_TOTAL_DAILY` (9000) change the limits the same way.
 
+**Speech models for transcripts.** They are not in the repository. Before each release build of the website or the desktop
+app, run `npm run models` once in that folder. It downloads 140 MB from the official pages, checks it, and puts it where
+the build picks it up. Without it the app works, and says that this copy cannot make transcripts. It adds 140 MB to the
+desktop installer. On the website it is served like any other file, which Cloudflare does not charge for.
+
 **Decide about Gemini.** Students over 18 can add their own Gemini key. Google's terms say its API is "for professional or
 business purposes, not for consumer use", and do not say if this is fine. Read https://ai.google.dev/gemini-api/terms and
 decide before launch. If you would rather not, ask any session to set `GEMINI_OFFERED` to `false`. You never need a

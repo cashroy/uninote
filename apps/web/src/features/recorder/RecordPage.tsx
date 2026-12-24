@@ -205,7 +205,7 @@ function Running({ paper }: { paper: Paper | undefined }) {
       </section>
 
       <ul className={styles.facts}>
-        <li><IconCheck />Saved on this device every few seconds, {fileSize(bytesOf(session))} so far. An hour is about {MB_AN_HOUR} MB.</li>
+        <li><IconCheck />Saved on this device every few seconds{bytesOf(session) > 0 && `, ${fileSize(bytesOf(session))} so far`}. An hour is about {MB_AN_HOUR} MB.</li>
         {room !== undefined && room < 4 && <li><IconAlert />There is room here for {room < 0.3 ? 'only a few more minutes' : `about ${Math.max(0.5, Math.floor(room * 2) / 2)} more hours`}.</li>}
         {isPhoneOrTablet() ? (
           <li><IconAlert />Keep UniNote open on the screen. {Awake.possible ? 'The screen stays on by itself. ' : 'Set the screen to stay on in your settings. '}Locking the phone, a call or another app can stop the recording. What you had is kept.</li>

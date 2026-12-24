@@ -38,7 +38,7 @@
 .marks li > .time { min-width: 3.6em; font-weight: 600; }
 @media (max-width: 480px) {
   .recorder { padding-inline: var(--s-4); padding-top: var(--s-4); gap: var(--s-5); }
-  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); width: 100%; }
   .controls button { padding-inline: var(--s-2); }
   .controls button:last-child { grid-column: 1 / -1; }
 }
