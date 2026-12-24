@@ -11,13 +11,14 @@ const LIVE = `http://localhost:${process.env.UNINOTE_SYNC_DEV_PORT ?? '5184'}`;
 /**
  * Leaving a page while it is uploading is normal. The next page sends the same file again, and Drive answers
  * 409 because it already has it. Reading a file that another device has just replaced gives a 404, and the next
- * look finds the new one. The browser logs both as errors, though the app expects them.
+ * look finds the new one. The browser logs both as errors, though the app expects them. The same goes for the speech
+ * models, which Settings looks for: a copy made without `npm run models` does not have them.
  */
 const test = base.extend({
   noErrors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !(m.location().url.includes('/fake-google/') && /status of 40[49]/.test(m.text())) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(m.location().url.includes('/fake-google/') && /status of 40[49]/.test(m.text())) && !m.location().url.includes('/app/models/') && errors.push(m.text()));
     await use();
     within(errors).toEqual([]);
   },
@@ -325,12 +326,12 @@ test('keeps two people on one computer apart', async ({ page }) => {
   // Search reads the notes that are open, not the ones of whoever was here first.
   if (isPhone(page)) await page.getByRole('button', { name: 'Search' }).click();
   const box = page.getByRole('combobox', { name: 'Ask, find or drop a file' }).last();
-  const found = page.getByRole('option');
+  // The last row always offers to ask about whatever was typed.
+  const found = page.getByRole('listbox', { name: 'Results' }).getByRole('option').filter({ hasNotText: /^Ask/ });
   await box.fill('PHILO102');
-  await expect(found.filter({ hasText: 'PHILO102' }).first()).toBeVisible();
+  await expect(found).toHaveText(['PHILO102']);
   await box.fill('COMPX101');
-  await expect(found.filter({ hasText: 'PHILO102' })).toHaveCount(0);
-  await expect(found.filter({ has: page.getByText('COMPX101', { exact: true }) })).toHaveCount(0);
+  await expect(found).toHaveCount(0);
   await sync(page);
   expect((await control(page, { email: alex })).hidden.length).toBeGreaterThan(0);
 
