@@ -7,7 +7,7 @@ const STEP = Math.PI / 12;
 
 /** A ruler to draw along. The page itself handles dragging it, so the pencil can still reach its edges. */
 export function Ruler({ store }: { store: BoardStore }) {
-  const board = useFollow(store);
+  const board = useFollow(store, (b) => !!b.ruler);
   const r = board?.ruler;
   if (!board || !r) return null;
   const turn = (by: number) => board.setRuler({ ...r, angle: Math.round((r.angle + by) / STEP) * STEP });

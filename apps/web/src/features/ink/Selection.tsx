@@ -24,7 +24,7 @@ export const nudge = (board: Board, dx: number, dy: number) => board.editSelecti
 
 /** A box around what is selected, with what can be done to it. */
 export function SelectionBox({ store, item, onCopied }: { store: BoardStore; item: Item; onCopied: () => void }) {
-  const board = useFollow(store);
+  const board = useFollow(store, (b) => !!b.selection);
   const [colours, setColours] = useState(false);
   const s = board?.selection;
   const any = !!s;

@@ -2,7 +2,7 @@ import type { InkPage, PageColour } from '@uninote/core';
 import { inkOn, type Look, look } from './brush';
 import { bounds, LINE_HEIGHT, LINK_HEIGHT, textLines } from './geometry';
 import { PAPER, templateLines } from './templates';
-import type { Colour, Element, ElementId, Rect } from './types';
+import type { Colour, Element, ElementId, Rect, Stroke } from './types';
 
 /** Somewhere a page can be drawn: a canvas or a PDF. */
 export interface Surface {
@@ -40,10 +40,19 @@ const box = (r: Rect, radius: number): Look['build'] => (p) => {
   p.closePath();
 };
 
+/** A stroke never changes, and it is drawn once for every tile it crosses. */
+const looks = new WeakMap<Stroke, Look>();
+const paths = new WeakMap<Look, Path2D>();
+function lookOf(e: Stroke): Look {
+  let known = looks.get(e);
+  if (!known) looks.set(e, (known = look(e)));
+  return known;
+}
+
 export function paintElement(s: Surface, e: Element, { dark, revealed }: PaintOptions) {
   switch (e.kind) {
     case 'stroke':
-      return s.shape(look(e), inkOn(e.style.colour, dark));
+      return s.shape(lookOf(e), inkOn(e.style.colour, dark));
     case 'tape': {
       const open = revealed?.has(e.id);
       const line = (width: number): Look => ({
@@ -140,8 +149,12 @@ export class CanvasSurface implements Surface {
   }
   shape(l: Look, colour: Colour) {
     const { ctx } = this;
-    const path = new Path2D();
-    l.build(path);
+    let path = paths.get(l);
+    if (!path) {
+      path = new Path2D();
+      l.build(path);
+      paths.set(l, path);
+    }
     ctx.globalAlpha = l.alpha;
     if (l.how === 'fill') {
       ctx.fillStyle = (l.grain && this.grain(colour)) || colour;

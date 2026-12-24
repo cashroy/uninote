@@ -134,12 +134,6 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     if (asked) return store.board?.goTo(asked - 1);
     void db.local.get<number>('ink', `page:${notebook.id}`).then((at) => at && store.board?.goTo(at));
   }, [ready, search, db, notebook.id, store]);
-  const current = useBoard(store, (b) => b.current, 0);
-  useEffect(() => {
-    if (!placed.current) return;
-    const timer = setTimeout(() => void db.local.set('ink', `page:${notebook.id}`, current), 600);
-    return () => clearTimeout(timer);
-  }, [db, notebook.id, current]);
   const goTo = useCallback((i: number) => store.board?.goTo(i), [store]);
 
   // ---- things put on the page ----
@@ -333,6 +327,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     <div className={cx(styles.window, styles[`window-${side}`], prefs.leftHanded && styles.leftHanded)}>
       <title>{`${item.title} · UniNote`}</title>
       <h1 className="u-hidden">{item.title}</h1>
+      {ready && <Bookmark store={store} notebookId={notebook.id} />}
       {!presenting && (
         <Toolbar
           side={side} tool={tool} onTool={choose} onBack={back} backLabel={`Back to ${paper?.name ?? 'the paper'}`} store={store}
@@ -369,9 +364,23 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
       {ask === 'export' && <ExportDialog pages={pages} title={item.title} endless={endless} hidden={layers.hidden} onClose={() => setAsk(null)} />}
       {ask === 'keys' && <Shortcuts onClose={() => setAsk(null)} />}
       {ask === 'title' && <Rename item={item} onClose={() => setAsk(null)} />}
-      {ask === 'page' && <AddPage notebook={notebook} pages={pages} after={current} onClose={() => setAsk(null)} onAdded={goTo} />}
+      {ask === 'page' && <AddPage notebook={notebook} pages={pages} after={store.board?.current ?? 0} onClose={() => setAsk(null)} onAdded={goTo} />}
     </div>
   );
+}
+
+/** Remembers the page, so that it opens there next time. On its own because it changes while scrolling. */
+function Bookmark({ store, notebookId }: { store: BoardStore; notebookId: string }) {
+  const db = useDb();
+  const current = useBoard(store, (b) => b.current, 0);
+  const opened = useRef(current);
+  useEffect(() => {
+    if (current === opened.current) return;
+    opened.current = -1;
+    const timer = setTimeout(() => void db.local.set('ink', `page:${notebookId}`, current), 600);
+    return () => clearTimeout(timer);
+  }, [db, notebookId, current]);
+  return null;
 }
 
 function useWide() {

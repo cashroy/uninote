@@ -114,7 +114,10 @@ export class Board {
   private redoPages: string[] = [];
   private chosen: Selection | null = null;
   private drag: { from: Point; change: Change; how: 'move' | 'size'; page: Placed; box: Rect; sprite: HTMLCanvasElement } | null = null;
+  /** The page last written on. */
   private working: Placed | null = null;
+  private penRested: ReturnType<typeof setTimeout> | undefined;
+  private penBusy = false;
   private panning = false;
   private straight: { x: number; y: number; angle: number } | null = null;
   private rulerDrag: Point | null = null;
@@ -440,6 +443,8 @@ export class Board {
     const doc = page && this.docs.get(page.id)?.session?.doc;
     if (!page || !doc) return;
     this.working = page;
+    clearTimeout(this.penRested);
+    this.penBusy = true;
     this.hand.edge = this.straight && this.options.hand.tool.kind === 'write' ? this.edgeFor(at, page) : null;
     this.hand.down(this.desk(page, doc), r, { eraser });
     void by;
@@ -457,6 +462,12 @@ export class Board {
     this.hand.move(points, guessed);
   }
   private penUp(cut: boolean) {
+    // The next stroke usually starts at once, and must not wait for anything.
+    clearTimeout(this.penRested);
+    this.penRested = setTimeout(() => {
+      this.penBusy = false;
+      this.draw();
+    }, 500);
     if (this.panning) {
       this.panning = false;
       return;
@@ -865,10 +876,40 @@ export class Board {
       this.load(p.id);
     }
     this.closeFar(near);
+    // Then the part of the page about to scroll in, a tile at a time, in frames with little else to do.
+    if (!more && performance.now() - started < BUDGET / 2) more = this.drawAhead(scale);
     this.trim();
     if (more) this.draw();
     const { frames } = this.timing;
     if (frames.length < 5000) frames.push(performance.now() - started);
+  }
+
+  /** Draws one tile just outside the window. False when there are none left to draw. */
+  private drawAhead(scale: number): boolean {
+    const { width, height } = this.size;
+    const { scale: zoom, y } = this.view;
+    // Zoomed far in there would be too many to keep.
+    if (this.penBusy || this.drag || this.before || width * height * this.ratio ** 2 * 2.2 > TILE * TILE * MAX_TILES * 0.7) return false;
+    const reach = height * 0.6;
+    for (const p of this.placed) {
+      if (p.turned || (p.y + p.h) * zoom + y < -reach || p.y * zoom + y > height + reach || !this.doc(p.id)) continue;
+      const back = invert(this.toScreen(p));
+      const [a, b] = [apply(back, { x: 0, y: -reach }), apply(back, { x: width, y: height + reach })];
+      const size = TILE / scale;
+      const [c1, r1] = [Math.floor((Math.min(p.width, b.x) - 0.01) / size), Math.floor((Math.min(p.height, b.y) - 0.01) / size)];
+      for (let row = Math.floor(Math.max(0, a.y) / size); row <= r1; row++) {
+        for (let col = Math.floor(Math.max(0, a.x) / size); col <= c1; col++) {
+          const tile = this.tiles.get(key(p.id, scale, col, row));
+          if (tile && !tile.stale) {
+            tile.used = this.clock;
+            continue;
+          }
+          this.renderTile(p, { page: p.id, scale, col, row });
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   private stamp(t: Tile) {

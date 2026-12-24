@@ -27,8 +27,8 @@ export class BoardStore {
 /** One value from the board. Must be a plain value, so that nothing draws again unless it changes. */
 export const useBoard = <T extends string | number | boolean>(store: BoardStore, read: (b: Board) => T, before: T): T =>
   useSyncExternalStore(store.subscribe, () => (store.board ? read(store.board) : before));
-/** Draw again on every change, for things that move with the page. */
-export function useFollow(store: BoardStore): Board | null {
-  useSyncExternalStore(store.subscribe, () => store.tick);
+/** Draw again on every change, for things that move with the page. `needed` says whether there is anything to move. */
+export function useFollow(store: BoardStore, needed: (b: Board) => boolean = () => true): Board | null {
+  useSyncExternalStore(store.subscribe, () => (store.board && needed(store.board) ? store.tick : -1));
   return store.board;
 }
