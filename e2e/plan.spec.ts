@@ -251,7 +251,10 @@ test('planning, grades and focus work with no network', async ({ page, context }
 test('a student in another country sees the times of their university', async ({ page }) => {
   await firstRun(page, ['COMPX103'], '2');
   await page.goto('/app/settings#calendar');
-  await main(page).getByLabel('Your university’s time zone').selectOption('Europe/London');
+  const zone = main(page).getByLabel('Your university’s time zone');
+  await zone.selectOption('Europe/London');
+  // It shows the choice once it is saved.
+  await expect(zone).toHaveValue('Europe/London');
   await page.goto('/app/plan');
   await expect(main(page).getByText(/Times are on London’s clock/)).toBeVisible();
   // It is still Tuesday evening there, and Wednesday morning here.
