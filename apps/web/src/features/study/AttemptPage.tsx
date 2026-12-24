@@ -13,6 +13,7 @@ import { showTime } from '../plan/clock';
 import { CompareWithAi } from './CompareWithAi';
 import styles from './study.module.css';
 import { useAttempts } from './useAttempts';
+import { usePending } from './usePending';
 import { plural } from './useStudy';
 import { isBusy, StudyWindow, useBack } from './Window';
 
@@ -181,7 +182,7 @@ function Options({ question, options, response, marked, onChoose }: { question: 
         const words = marked && (right ? (yours ? 'Your answer, right' : 'The right answer') : yours && 'Your answer');
         const inside = (
           <>
-            <span className={styles.optionLead}>{right ? <IconCheck aria-hidden /> : marked && yours ? <IconClose aria-hidden /> : <Kbd keys={String(i + 1)} />}</span>
+            <span className={styles.optionLead}>{right ? <IconCheck aria-hidden /> : marked && yours ? <IconClose aria-hidden /> : !marked && <Kbd keys={String(i + 1)} />}</span>
             <MarkdownView body={o} />
             {words && <span className={styles.optionWord}>{words}</span>}
           </>
@@ -363,15 +364,7 @@ function Timed({ attempt, title, asked, questions, back }: Props) {
           </nav>
           <div ref={place} tabIndex={-1} className={styles.focusable}><MarkdownView key={question.id} body={question.prompt} label="Question" className={styles.question} /></div>
           {question.type === 'choice' ? (
-            <fieldset className={styles.radios}>
-              <legend className="u-hidden">Options</legend>
-              {options.map((o) => (
-                <label key={o} className={styles.option}>
-                  <input type="radio" name={question.id} checked={answer.response === o} onChange={() => save(question.id, { response: o })} />
-                  <MarkdownView body={o} />
-                </label>
-              ))}
-            </fieldset>
+            <Radios key={question.id} name={question.id} options={options} value={answer.response} onChange={(response) => save(question.id, { response })} />
           ) : (
             <TextArea
               key={question.id} label="Your answer" rows={6} defaultValue={answer.response} maxLength={5000} hint="You compare it with the answer yourself afterwards."
@@ -391,6 +384,21 @@ function Timed({ attempt, title, asked, questions, back }: Props) {
         <p>{blank ? `${plural(blank, 'question is', 'questions are')} not answered. ` : ''}You still have {plural(minutes, 'minute')}. After this you see how it went.</p>
       </Dialog>
     </StudyWindow>
+  );
+}
+
+function Radios({ name, options, value, onChange }: { name: string; options: string[]; value: string; onChange: (value: string) => void }) {
+  const [shown, choose] = usePending(value, onChange);
+  return (
+    <fieldset className={styles.radios}>
+      <legend className="u-hidden">Options</legend>
+      {options.map((o) => (
+        <label key={o} className={styles.option}>
+          <input type="radio" name={name} checked={shown === o} onChange={() => choose(o)} />
+          <MarkdownView body={o} />
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -416,7 +424,7 @@ function Results({ attempt, title, asked, back }: Props) {
             <p className={styles.big} role="status">{score.right} of {score.asked} right{score.unmarked ? ' so far' : ''}</p>
             {notes.length > 0 && <p className={styles.quiet}>{notes.join(' ')}</p>}
             <div className={styles.buttons}>
-              {missed.length > 0 && missed.length < asked.length && <Button variant="primary" onClick={() => again(missed.map((a) => a.question.id))}>Practise the {missed.length} you missed</Button>}
+              {missed.length > 0 && missed.length < asked.length && <Button variant="primary" onClick={() => again(missed.map((a) => a.question.id))}>Practise the {missed.length === 1 ? 'one' : missed.length} you missed</Button>}
               <Button variant={missed.length > 0 && missed.length < asked.length ? 'secondary' : 'primary'} onClick={back}>Done</Button>
               <Button variant="quiet" onClick={() => again(asked.map((a) => a.question.id))}>Try them all again</Button>
             </div>

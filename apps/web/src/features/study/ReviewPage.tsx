@@ -132,9 +132,9 @@ function Review({ session, onMore }: { session: Session; onMore: () => void }) {
       footer={card && (revealed ? (
         <div className={styles.ratings} role="group" aria-label="How well did you know it?">
           {RATINGS.map(({ rating, label }) => (
-            <button key={rating} type="button" className={styles.rating} aria-label={`${label}, back in ${waitWords(card, rating, now)}`} onClick={() => void rate(rating)}>
-              <span><strong>{label}</strong><Kbd keys={String(rating)} /></span>
-              <small>{waitWords(card, rating, now)}</small>
+            <button key={rating} type="button" className={styles.rating} onClick={() => void rate(rating)}>
+              <span><strong>{label}</strong><span aria-hidden><Kbd keys={String(rating)} /></span></span>
+              <small><span className="u-hidden">, back in </span>{waitWords(card, rating, now)}</small>
             </button>
           ))}
         </div>

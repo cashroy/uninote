@@ -110,7 +110,7 @@ function QuizTop({ quiz, attempts }: { quiz: Quiz; attempts: Attempt[] }) {
           </>
         ) : (
           <>
-            {missed.length > 0 && missed.length < quiz.questions.length && <Button variant="primary" onClick={() => void start({ ...all, questionIds: missed.map((q) => q.id) })}>Practise the {missed.length} you missed</Button>}
+            {missed.length > 0 && missed.length < quiz.questions.length && <Button variant="primary" onClick={() => void start({ ...all, questionIds: missed.map((q) => q.id) })}>Practise the {missed.length === 1 ? 'one' : missed.length} you missed</Button>}
             <Button variant={missed.length > 0 && missed.length < quiz.questions.length ? 'secondary' : 'primary'} onClick={() => void start(all)}>{last ? 'Try them all again' : 'Start'}</Button>
           </>
         )}

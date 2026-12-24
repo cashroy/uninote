@@ -203,21 +203,20 @@ export function LevelWord({ level }: { level: Level }) {
 export function topicDetail({ cards, questions, total, tried, known }: Pick<Topic, 'cards' | 'questions' | 'total' | 'tried' | 'known'>): string {
   if (!total) return 'No cards or questions yet';
   if (!tried) return [cards && plural(cards, 'card'), questions && plural(questions, 'question')].filter(Boolean).join(', ');
-  return `Knew ${known} of the ${tried} you tried${total > tried ? `, ${total - tried} not tried` : ''}`;
+  return `Knew ${known} of ${tried}${total > tried ? `, ${total - tried} not tried` : ''}`;
 }
 
 const FEW = 6;
 function Topics({ topics, paper }: { topics: Topic[]; paper: Paper | undefined }) {
   const [all, setAll] = useState(false);
-  const { many } = useWords();
   // Over every paper, only what needs work. The rest is on each paper's own page.
   const list = topics.filter((t) => paper || t.level === 'weak').sort(byNeed);
   const tried = topics.some((t) => t.tried);
-  if (!paper && !tried) return null;
+  if (!paper && !list.length) return null;
   return (
     <Section title={paper ? 'What you know' : 'Worth another look'}>
       {!tried ? <p className={styles.quiet}>This fills in from your own answers, once you have gone over some cards or questions.</p>
-        : !list.length ? <p className={styles.quiet}>Nothing stands out. Open one of your {many} to see each topic.</p> : (
+        : (
           <>
             <ul className={styles.rows}>
               {list.slice(0, all ? undefined : FEW).map((t) => {

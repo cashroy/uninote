@@ -15,5 +15,5 @@ export async function run(_model: string, body: Record<string, unknown>): Promis
 }
 const TASKS: [AiTask, string][] = [
   ['answer', "Answer the student's question"], ['cards', 'flashcards from the sources'], ['quiz', 'practice questions from the sources'],
-  ['read-outline', 'the outline of a course'], ['read-handwriting', 'The picture is a page'],
+  ['mark', 'S3 is what the student wrote'], ['read-outline', 'the outline of a course'], ['read-handwriting', 'The picture is a page'],
 ];

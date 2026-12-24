@@ -40,7 +40,12 @@
 .scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .stage { display: grid; min-height: 100%; padding: var(--s-5) calc(var(--s-5) + var(--safe-right)) var(--s-6) calc(var(--s-5) + var(--safe-left)); outline: none; }
 .card { display: grid; align-content: safe center; gap: var(--s-5); width: 100%; min-width: 0; max-width: 680px; margin: 0 auto; }
-.question { font-size: 22px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.question { font-weight: 700; overflow-wrap: anywhere; }
+.question:global(.note-text), .question :global(.note-text) { font-size: 22px; line-height: 1.35; }
+/* Text here sits inside something with its own space around it. */
+:is(.card, .sheet, .preview, .quick) :global(.note-text) > :last-child { margin-bottom: 0; }
+.titleRow { display: flex; align-items: center; gap: var(--s-1); }
+.titleRow h1 { min-width: 0; overflow-wrap: anywhere; }
 .answer { display: grid; gap: var(--s-4); min-width: 0; padding-top: var(--s-5); border-top: 1px solid var(--line); font-size: var(--text-lg); overflow-wrap: anywhere; }
 .footer { flex: none; padding: var(--s-3) calc(var(--s-4) + var(--safe-right)) calc(var(--s-3) + var(--safe-bottom)) calc(var(--s-4) + var(--safe-left)); border-top: 1px solid var(--line); background: var(--canvas); }
 .footer > * { max-width: 680px; margin-inline: auto; }
@@ -48,6 +53,7 @@
 .ratings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
 .rating { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 60px; padding: var(--s-2) 4px; border-radius: var(--r-md); background: var(--soft); transition: background var(--fast) var(--ease); }
 .rating > span { display: flex; align-items: center; gap: var(--s-2); }
+.rating > span > span { display: contents; }
 .rating small { color: var(--ink-2); font-size: var(--text-sm); }
 .rating:active { background: var(--press); }
 @media (hover: hover) { .rating:hover { background: var(--hover); } }
@@ -90,7 +96,7 @@ button.option:active { background: var(--press); }
 @media (pointer: coarse) { .dots button { min-width: 44px; height: 44px; } }
 @media (max-width: 759px) {
   .stage { padding: var(--s-4) calc(var(--s-4) + var(--safe-right)) var(--s-5) calc(var(--s-4) + var(--safe-left)); }
-  .question { font-size: 20px; }
+  .question:global(.note-text), .question :global(.note-text) { font-size: 20px; }
   .panel { padding: var(--s-4); }
 }
 @media (max-width: 520px) { .day { grid-template-columns: minmax(0, 1fr); } .day > :first-child { padding: var(--s-1) 0 0; } .dayText { padding: 0 0 var(--s-1); } }

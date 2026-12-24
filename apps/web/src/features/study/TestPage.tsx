@@ -18,6 +18,7 @@ import { coverable, pastPapers, prepTopics, setDone } from './prep';
 import { isDocument } from './sets';
 import { LevelWord, Section, topicDetail } from './StudyHome';
 import styles from './study.module.css';
+import { Tick } from './Tick';
 import { useAttempts } from './useAttempts';
 import { plural, readStudy, type Study } from './useStudy';
 
@@ -63,7 +64,7 @@ function Prep({ test, study, others, weight, paperName }: { test: Task; study: S
   return (
     <Page
       narrow title={test.title} detail={detail.map((d, i) => <span key={i}>{i > 0 && ' · '}{d}</span>)}
-      actions={<IconButton icon={IconEdit} label="Edit this test" onClick={() => setOpen({ kind: 'edit' })} />}
+      heading={<div className={styles.titleRow}><h1>{test.title}</h1><IconButton icon={IconEdit} label="Edit this test" onClick={() => setOpen({ kind: 'edit' })} /></div>}
     >
       {!test.paperId ? (
         <EmptyState icon={IconStudy} title={`Which ${one} is it for?`} action={<Button variant="primary" onClick={() => setOpen({ kind: 'edit' })}>Choose a {one}</Button>}>Then you can pick what it covers and get a plan.</EmptyState>
@@ -82,10 +83,9 @@ function Prep({ test, study, others, weight, paperName }: { test: Task; study: S
                     <span>{clock.relative(d.date)}</span>
                     <div>
                       {d.topics.map((t) => (
-                        <label key={t.id} className={cx(styles.tick, t.done && styles.tickDone)}>
-                          <input type="checkbox" checked={t.done} onChange={(e) => toggle(t.id, e.target.checked)} />
-                          <span>{topics.find((x) => x.id === t.id)!.title}{t.again && <small>Once more, it needs work</small>}</span>
-                        </label>
+                        <Tick key={t.id} strike checked={t.done} onChange={(on) => toggle(t.id, on)}>
+                          {topics.find((x) => x.id === t.id)!.title}{t.again && <small>Once more, it needs work</small>}
+                        </Tick>
                       ))}
                       {!d.topics.length && <p className={styles.dayText}>{d.timed ? 'Practise under time' : d.last ? 'Go over what went wrong, and rest' : 'Free, or catch up'}</p>}
                     </div>
@@ -203,7 +203,7 @@ function Now({ test, topics, days, study, questions, clock, onTimed, onEdit, onD
   if (day.last) {
     const ids = new Set(questions);
     const missed = missedQuestions(study.quizzes, study.attempts).filter((q) => ids.has(q.id)).map((q) => q.id);
-    return panel(starts, 'Go over what went wrong', 'Nothing new today.', <>{missed.length > 0 && <Button variant="primary" onClick={() => void start({ paperId, taskId: test.id, questionIds: missed })}>Practise the {missed.length} you missed</Button>}{allCards(!missed.length)}</>);
+    return panel(starts, 'Go over what went wrong', 'Nothing new today.', <>{missed.length > 0 && <Button variant="primary" onClick={() => void start({ paperId, taskId: test.id, questionIds: missed })}>Practise the {missed.length === 1 ? 'one' : missed.length} you missed</Button>}{allCards(!missed.length)}</>);
   }
   return panel(starts, day.topics.length ? 'That is today done' : 'Everything is gone over', 'Stop here, or do a little more.', <>{allCards(false)}{questions.length > 0 && <Button onClick={onTimed}>Practise under time</Button>}</>);
 }
@@ -240,10 +240,7 @@ function Covers({ test, study, others, onClose }: { test: Task; study: Study; ot
             {own.map((i) => {
               const before = others.find((t) => t.coverage.includes(i.id));
               return (
-                <label key={i.id} className={styles.tick}>
-                  <input type="checkbox" checked={chosen.has(i.id)} onChange={(e) => set([i.id], e.target.checked)} />
-                  <span>{i.title}{before && <small>Also in {before.title}</small>}</span>
-                </label>
+                <Tick key={i.id} checked={chosen.has(i.id)} onChange={(on) => set([i.id], on)}>{i.title}{before && <small>Also in {before.title}</small>}</Tick>
               );
             })}
           </section>
