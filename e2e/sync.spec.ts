@@ -111,25 +111,23 @@ test('two browsers end up with the same papers, including changes made offline',
   }
 });
 
-test('an upload cut off by closing the page is finished later, once', async ({ page }) => {
+test('an upload whose answer was lost is finished later, once', async ({ browser }) => {
+  // Its own window, because browsers log a lost connection as an error.
+  const page = await another(browser);
   const email = someone();
   await start(page, ['COMPX101']);
   await signIn(page, email);
   await synced(page);
-  const before = (await control(page, { email })).hidden.length;
-  await page.goto(`${SITE}/app/`);
-  // Drive gets the upload, but the answer never reaches the page.
-  let arrived!: () => void;
-  const sent = new Promise<void>((resolve) => (arrived = resolve));
-  await page.route('**/upload/**', async (route) => {
-    await route.fetch();
-    arrived();
-  });
+  const count = async () => (await control(page, { email })).hidden.length;
+  const before = await count();
+  await control(page, { email, cutUploads: true });
   await addPaper(page, 'STATS111');
-  await sent;
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await expect.poll(count).toBe(before + 1);
+  // Leave while the app still thinks it failed.
+  await page.goto(`${SITE}/app/papers/all`);
+  await control(page, { email, none: true });
   await sync(page);
-  expect((await control(page, { email })).hidden).toHaveLength(before + 1);
+  expect(await count()).toBe(before + 1);
 });
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -285,8 +283,11 @@ test('says what is wrong in plain words, keeps working, and recovers', async ({ 
   await settings(page);
   await expect(page.getByRole('heading', { name: 'Your Google Drive is full' })).toBeVisible();
   await expectAccessible(page);
-  await control(page, { email, none: true });
+  // Trying again while it is still full changes nothing. Once there is room, it recovers without being asked.
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: 'Your Google Drive is full' })).toBeVisible();
+  await control(page, { email, none: true });
+  await page.reload();
   await synced(page);
 
   // As when testing mode ends a sign-in after seven days, or the person removes access themselves.
@@ -305,10 +306,29 @@ test('says what is wrong in plain words, keeps working, and recovers', async ({ 
 });
 
 interface Dev {
-  db: { notes: { create(v: object): Promise<{ id: string }>; update(id: string, v: object): Promise<unknown>; list(): Promise<{ body: string }[]> }; files: { list(): Promise<object[]> }; papers: { list(): Promise<{ id: string }[]> }; items: { create(v: object): Promise<unknown> } };
+  db: { terms: { create(v: object): Promise<unknown>; list(): Promise<{ startDate: string }[]> }; notes: { create(v: object): Promise<{ id: string }>; update(id: string, v: object): Promise<unknown>; list(): Promise<{ body: string }[]> }; files: { list(): Promise<object[]> }; papers: { list(): Promise<{ id: string }[]> }; items: { create(v: object): Promise<unknown> } };
   files: { add(b: Blob, name: string): Promise<{ file: { id: string } }>; open(f: object): Promise<Blob | undefined>; read(f: object): Promise<Blob | undefined> };
 }
 declare const uninoteDev: Dev;
+
+test('never throws away what is here because it looks empty', async ({ page, browser }) => {
+  const email = someone();
+  await start(page, ['COMPX101'], LIVE);
+  await signIn(page, email, LIVE);
+  await synced(page);
+
+  const second = await another(browser);
+  await second.goto(`${LIVE}/app/`);
+  await second.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(second.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  // No papers, notes, files or tasks, but still something the student entered.
+  await second.evaluate(() => uninoteDev.db.terms.create({ startDate: '2027-03-01' }));
+  await signIn(second, email, LIVE);
+  await second.getByRole('dialog').getByRole('button', { name: 'Add them' }).click();
+  await synced(second);
+  await expectPapers(second, ['COMPX101']);
+  expect((await second.evaluate(() => uninoteDev.db.terms.list())).map((t) => t.startDate)).toEqual(['2027-03-01']);
+});
 
 test('keeps both versions of a note edited in two browsers, and files open in the other one', async ({ page, browser }) => {
   const email = someone();

@@ -348,7 +348,7 @@ function ChoiceDialog() {
 function list(c: Contents, one: string, many: string): string {
   const count = (n: number, single: string, plural: string) => (n ? [`${n} ${n === 1 ? single : plural}`] : []);
   const parts = [...count(c.papers, one, many), ...count(c.notes, 'note', 'notes'), ...count(c.files, 'file', 'files'), ...count(c.tasks, 'task', 'tasks')];
-  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? 'some notes');
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? 'some work');
 }
 
 /** What is stored where, in plain words. */

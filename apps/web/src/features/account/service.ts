@@ -141,9 +141,8 @@ export class AccountService {
 
     const own = await this.libraryOf(account);
     const here = await this.contents();
-    const empty = Object.values(here).every((n) => !n);
     if (!own && !(await this.hasDriveData(account))) return this.belong(account);
-    if (!empty) return this.set({ phase: 'choosing', choice: { kind: 'add-or-separate', account, here } });
+    if (!(await this.isEmpty())) return this.set({ phase: 'choosing', choice: { kind: 'add-or-separate', account, here } });
     // Nothing to lose here, so go to the notes this account already has. Joining with this library
     // instead would put settings nobody chose over the ones they did choose, because these are newer.
     await this.openLibraryOf(account);
@@ -167,6 +166,12 @@ export class AccountService {
   private async contents(): Promise<Contents> {
     const [papers, notes, files, tasks] = await Promise.all([this.db.papers.list(), this.db.notes.list(), this.db.files.list(), this.db.tasks.list()]);
     return { papers: papers.length, notes: notes.length, files: files.length, tasks: tasks.length };
+  }
+
+  /** Whether there is nothing here to lose. Every table counts, including ones added later. Settings alone do not. */
+  private async isEmpty(): Promise<boolean> {
+    const { tables } = await this.db.log.snapshot();
+    return Object.entries(tables).every(([table, all]) => table === 'settings' || !all.some((r) => !r.deletedAt));
   }
 
   /** This library is this account's from now on. */

@@ -29,15 +29,17 @@ const [{ FakeGoogle, ConnectionCut }, { default: worker }, { SECURITY_HEADERS }]
   load('../src/fake/google.ts'), load('../../../apps/worker/src/index.ts'), load('../../../apps/web/csp.ts'),
 ]);
 
-// What to do to each person's requests: { slow: ms, status, reason, cut, lag }.
+// What to do to each person's requests: { slow: ms, status, reason, cut, cutUploads }.
+// `cutUploads` takes the upload and then drops the line, so only the answer is lost.
 const trouble = new Map();
 let lagFor = 0;
 const google = new FakeGoogle({
   baseUrl: fakeUrl,
   lag: () => lagFor,
-  fault: ({ user }) => {
+  fault: ({ user, path: asked }) => {
     const t = trouble.get(user);
     if (!t) return undefined;
+    if (t.cutUploads) return asked.startsWith('/upload') ? { kind: 'cut', when: 'after' } : undefined;
     if (t.cut) return { kind: 'cut', when: 'before' };
     if (t.status) return { kind: 'error', status: t.status, reason: t.reason ?? 'backendError' };
     return t.slow ? { kind: 'slow', ms: t.slow } : undefined;
