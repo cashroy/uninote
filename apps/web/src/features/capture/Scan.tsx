@@ -13,6 +13,13 @@ import { Thumb } from './Thumb';
 
 const MOST = 20;
 
+/** Windows does not know what an iPhone photo is. Without its type it could not be shown on any device. */
+function asPhoto(file: File): File | null {
+  const heic = /\.(heic|heif)$/i.exec(file.name);
+  if (!file.type && heic) return new File([file], file.name, { type: `image/${heic[1]!.toLowerCase()}`, lastModified: file.lastModified });
+  return /^image\/(?!svg)/.test(file.type) ? file : null;
+}
+
 /** Photos of handwriting or paper into a note. The photos are saved first, so nothing depends on the AI. */
 export default function Scan({ paperId, onClose }: AddActionProps) {
   const { papers, terms, today } = useLibrary();
@@ -39,7 +46,7 @@ export default function Scan({ paperId, onClose }: AddActionProps) {
   if (saved) return <ReadPhotos from={saved} justSaved onClose={onClose} />;
 
   const take = (list: FileList | null) => {
-    const images = [...(list ?? [])].filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+    const images = [...(list ?? [])].flatMap((f) => asPhoto(f) ?? []);
     const all = [...photos, ...images];
     setProblem(all.length > MOST ? `Up to ${MOST} photos fit in one scan. The rest were left out.` : list?.length && !images.length ? 'Those are not photos. Add documents with Add files instead.' : null);
     setPhotos(all.slice(0, MOST));
@@ -51,8 +58,7 @@ export default function Scan({ paperId, onClose }: AddActionProps) {
       const id = await keepPhotos(db, files, photos, { paperId: paper, week: week === 'none' ? null : Number(week), title: title.trim() || usual });
       void keepStorage();
       const item = (await db.items.get(id))!;
-      // Drawings have no pixels to read, and were kept all the same.
-      setSaved((await picturesOf(db, item)) ?? { item, noteId: item.noteId, pictures: [] });
+      setSaved((await picturesOf(db, item))!);
     } catch (error) {
       console.warn(error);
       setSaving(false);

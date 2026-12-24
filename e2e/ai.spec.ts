@@ -7,8 +7,9 @@ import { lecturePdf, orderingMd, outlinePdf, type Sample, whiteboardPng } from '
  * Worker code. No real AI is ever called. See packages/sync/dev/serve.mjs.
  */
 const SITE = `http://localhost:${process.env.UNINOTE_SYNC_PORT ?? '5182'}`;
-const expect = within.configure({ timeout: 15_000 });
-test.use({ actionTimeout: 15_000 });
+const expect = within.configure({ timeout: 30_000 });
+// Generous, since Safari's engine on Windows can take many seconds to draw a page while other tests run.
+test.use({ actionTimeout: 30_000 });
 test.beforeEach(({ browserName }) => test.setTimeout(browserName === 'webkit' ? 180_000 : 60_000));
 
 const main = (page: Page) => page.getByRole('main');
@@ -55,6 +56,12 @@ const agree = (page: Page) => page.getByRole('button', { name: 'Agree and contin
 async function itemMenu(page: Page, title: string, entry: string) {
   await main(page).getByRole('button', { name: `More for ${title}` }).click();
   await page.getByRole('menuitem', { name: entry }).click();
+}
+/** Going offline only works once the offline copy is there, and this page was opened from it. */
+async function offlineReady(page: Page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 /** Counts what is sent for the AI to do, and keeps it. */
 function watch(page: Page) {
@@ -137,6 +144,7 @@ test('without signing in or a connection, the AI screens say why and the rest wo
   await expect(page.getByRole('heading', { name: 'Sign in to use the free AI' })).toBeVisible();
   await expectAccessible(page);
   await signIn(page);
+  await offlineReady(page);
   await page.goto(`${SITE}/app/ask`);
   await main(page).getByRole('link', { name: 'Which algorithm settles the closest vertex?' }).click();
   await agree(page);
@@ -152,23 +160,6 @@ test('without signing in or a connection, the AI screens say why and the rest wo
   await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByRole('article', { name: 'Answer' })).toContainText('Kruskal');
-});
-
-test('when the day\'s share is used up, it says so and when it comes back', async ({ page }) => {
-  await start(page, lecturePdf());
-  await signIn(page);
-  const resetsAt = Date.now() + 3_600_000;
-  const allowance = { left: 0, limit: 400, resetsAt };
-  await page.route('**/api/ai/status', (r) => r.fulfill({ json: { error: 'allowance_used', everyone: false, resetsAt, allowance } }));
-  await ask(page, 'Which algorithm settles the closest vertex?');
-  await expect(page.getByRole('heading', { name: 'You have used today\'s free AI' })).toBeVisible();
-  await expect(main(page)).toContainText('starts again at');
-  await page.goto(`${SITE}/app/settings#ai`);
-  await expect(page.getByText('You have used today\'s free AI.')).toBeVisible();
-  await page.unroute('**/api/ai/status');
-  await page.reload();
-  await expect(page.getByRole('progressbar', { name: 'Left of your free AI today' })).toHaveAttribute('aria-valuenow', '100');
-  await expectAccessible(page);
 });
 
 test('make: a study guide becomes a note, and flashcards can be changed', async ({ page }) => {
@@ -224,7 +215,8 @@ test('make: practice questions from the paper, by keyboard', async ({ page }) =>
   await dialog(page).getByRole('button', { name: 'Continue' }).press('Enter');
   await agree(page);
   await dialog(page).getByRole('radio', { name: 'Summary' }).focus();
-  await page.keyboard.press('ArrowUp');
+  // Not up from the first, which goes round to the last in some browsers only.
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
   await expect(dialog(page).getByRole('radio', { name: 'Practice questions' })).toBeChecked();
   await expect(dialog(page).getByRole('button', { name: 'Make practice questions' })).toBeEnabled();
   await page.keyboard.press('Enter');
@@ -247,6 +239,7 @@ test('scan: photos are kept without a connection, and typed out when there is on
   await signIn(page);
   await page.goto(`${SITE}/app/settings`);
   await main(page).getByRole('heading', { name: 'AI' }).waitFor();
+  await offlineReady(page);
   await page.goto(`${SITE}/app/papers`);
   if (!isPhone(page)) await page.getByRole('link', { name: 'COMPX203' }).first().click();
   const scan = async () => {
@@ -278,6 +271,22 @@ test('scan: photos are kept without a connection, and typed out when there is on
   await page.getByRole('heading', { name: 'Pretend page' }).first().click();
   await page.keyboard.type('Mine ');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+});
+
+test('scan: a photo this device cannot open is kept, and it says why it was not read', async ({ page }) => {
+  await start(page);
+  await signIn(page);
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await dialog(page).getByRole('button', { name: 'Scan a page' }).click();
+  } else await main(page).getByRole('button', { name: 'Scan a page' }).click();
+  await dialog(page).getByLabel('Photos to scan').setInputFiles({ name: 'IMG_0001.HEIC', mimeType: '', buffer: Buffer.from('not really a photo') });
+  await dialog(page).getByRole('button', { name: 'Save' }).click();
+  await agree(page);
+  await dialog(page).getByRole('button', { name: 'Type out the words' }).click();
+  await expect(dialog(page).getByRole('alert')).toContainText('This device cannot open one of the pictures.');
+  await dialog(page).getByRole('button', { name: 'Open the note' }).click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(/^Scan, /);
 });
 
 test('outline: found without AI, checked by the student, then saved', async ({ page }) => {
@@ -323,36 +332,59 @@ test('first run can start from an outline', async ({ page }) => {
   await expect(main(page).getByRole('link', { name: 'COMPX203', exact: true })).toBeVisible();
 });
 
-test('a Gemini key stays on this device and goes only to Google', async ({ page }) => {
-  await start(page, lecturePdf());
-  const key = 'pretend-key-for-tests-0000';
-  const toGoogle: { url: string; key: string | undefined; body: string }[] = [];
-  const elsewhere: string[] = [];
-  page.on('request', (r) => !r.url().startsWith('https://generativelanguage.googleapis.com/') && `${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`.includes(key) && elsewhere.push(r.url()));
-  await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
-    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'content-type,x-goog-api-key' } });
-    toGoogle.push({ url: r.request().url(), key: r.request().headers()['x-goog-api-key'], body: r.request().postData() ?? '' });
-    const answer = { covered: true, parts: [{ text: 'It is Dijkstra.', sources: [{ source: 'S1', quote: 'settles the closest vertex first' }] }] };
-    return r.fulfill({ headers: { 'Access-Control-Allow-Origin': SITE }, json: { status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(answer) }] }] } });
+test.describe('with pretend answers from the network', () => {
+  // The offline copy fetches for the page once it runs, and in Safari's engine that goes around these pretend
+  // answers, to the real address. Nothing in a test may reach Google.
+  test.use({ serviceWorkers: 'block' });
+
+  test('when the day\'s share is used up, it says so and when it comes back', async ({ page }) => {
+    await start(page, lecturePdf());
+    await signIn(page);
+    const resetsAt = Date.now() + 3_600_000;
+    const allowance = { left: 0, limit: 400, resetsAt };
+    await page.route('**/api/ai/status', (r) => r.fulfill({ json: { error: 'allowance_used', everyone: false, resetsAt, allowance } }));
+    await ask(page, 'Which algorithm settles the closest vertex?');
+    await expect(page.getByRole('heading', { name: 'You have used today\'s free AI' })).toBeVisible();
+    await expect(main(page)).toContainText('starts again at');
+    await page.goto(`${SITE}/app/settings#ai`);
+    await expect(page.getByText('You have used today\'s free AI.')).toBeVisible();
+    await page.unroute('**/api/ai/status');
+    await page.reload();
+    await expect(page.getByRole('progressbar', { name: 'Left of your free AI today' })).toHaveAttribute('aria-valuenow', '100');
+    await expectAccessible(page);
   });
-  await page.goto(`${SITE}/app/settings#ai`);
-  await page.getByRole('button', { name: 'Add a key' }).click();
-  await dialog(page).getByLabel('Key').fill(key);
-  await expectAccessible(page);
-  await dialog(page).getByRole('button', { name: 'Save key' }).click();
-  await expect(page.getByRole('button', { name: 'Remove key' })).toBeVisible();
-  await page.goto(`${SITE}/app/`);
-  await ask(page, 'Which algorithm settles the closest vertex?');
-  await agree(page);
-  await expect(page.getByText('Tick this first.')).toBeVisible();
-  await expectAccessible(page);
-  await page.getByRole('checkbox', { name: /18 or older/ }).check();
-  await agree(page);
-  await expect(page.getByRole('article', { name: 'Answer' })).toContainText('It is Dijkstra.');
-  expect(toGoogle.every((r) => r.key === key && !r.url.includes(key))).toBe(true);
-  expect(JSON.parse(toGoogle.at(-1)!.body)).toMatchObject({ store: false });
-  expect(elsewhere).toEqual([]);
-  await page.goto(`${SITE}/app/settings#ai`);
-  await page.getByRole('button', { name: 'Remove key' }).click();
-  await expect(page.getByRole('button', { name: 'Add a key' })).toBeVisible();
+
+  test('a Gemini key stays on this device and goes only to Google', async ({ page }) => {
+    await start(page, lecturePdf());
+    const key = 'pretend-key-for-tests-0000';
+    const toGoogle: { url: string; key: string | undefined; body: string }[] = [];
+    const elsewhere: string[] = [];
+    page.on('request', (r) => !r.url().startsWith('https://generativelanguage.googleapis.com/') && `${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`.includes(key) && elsewhere.push(r.url()));
+    await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'content-type,x-goog-api-key' } });
+      toGoogle.push({ url: r.request().url(), key: r.request().headers()['x-goog-api-key'], body: r.request().postData() ?? '' });
+      const answer = { covered: true, parts: [{ text: 'It is Dijkstra.', sources: [{ source: 'S1', quote: 'settles the closest vertex first' }] }] };
+      return r.fulfill({ headers: { 'Access-Control-Allow-Origin': SITE }, json: { status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(answer) }] }] } });
+    });
+    await page.goto(`${SITE}/app/settings#ai`);
+    await page.getByRole('button', { name: 'Add a key' }).click();
+    await dialog(page).getByLabel('Key').fill(key);
+    await expectAccessible(page);
+    await dialog(page).getByRole('button', { name: 'Save key' }).click();
+    await expect(page.getByRole('button', { name: 'Remove key' })).toBeVisible();
+    await page.goto(`${SITE}/app/`);
+    await ask(page, 'Which algorithm settles the closest vertex?');
+    await agree(page);
+    await expect(page.getByText('Tick this first.')).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('checkbox', { name: /18 or older/ }).check();
+    await agree(page);
+    await expect(page.getByRole('article', { name: 'Answer' })).toContainText('It is Dijkstra.');
+    expect(toGoogle.every((r) => r.key === key && !r.url.includes(key))).toBe(true);
+    expect(JSON.parse(toGoogle.at(-1)!.body)).toMatchObject({ store: false });
+    expect(elsewhere).toEqual([]);
+    await page.goto(`${SITE}/app/settings#ai`);
+    await page.getByRole('button', { name: 'Remove key' }).click();
+    await expect(page.getByRole('button', { name: 'Add a key' })).toBeVisible();
+  });
 });

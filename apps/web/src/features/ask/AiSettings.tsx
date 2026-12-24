@@ -1,8 +1,6 @@
 import { AiError } from '@uninote/ai';
 import { Button, Dialog, Progress, SegmentedControl, TextField, useToast } from '@uninote/ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { paths } from '../../app/paths';
 import styles from './ask.module.css';
 import { type Choice, GEMINI_OFFERED } from './service';
 import { useAi } from './useAi';
@@ -24,7 +22,7 @@ export default function AiSettings() {
         <div className={styles.box} role="status">
           {!state ? <p>Checking.</p> : state.ok ? (
             allowance ? <><Progress label="Left of your free AI today" value={left / 100} /><p className={styles.quiet}>It starts again at {clock(allowance.resetsAt)}. Everyone using UniNote shares what is free, so each person gets a part of it.</p></> : <p>Ready to use.</p>
-          ) : state.reason === 'signed-out' ? <p><Link to={paths.settings('account')}>Sign in with Google</Link> to get a share of the free AI each day.</p>
+          ) : state.reason === 'signed-out' ? <p>Sign in with Google, under Account and sync, to get a share of the free AI each day.</p>
             : state.reason === 'allowance-used' ? <p>{state.everyone ? 'Today\'s free AI is used up for everyone.' : 'You have used today\'s free AI.'} It starts again at {clock(state.resetsAt)}.</p>
             : state.reason === 'offline' ? <p>You are offline. AI needs a connection.</p>
             : state.reason === 'not-on-desktop' ? <p>The free AI is not in the desktop app yet. Open UniNote in your browser to use it.</p>

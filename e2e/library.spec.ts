@@ -239,9 +239,9 @@ test('search finds words inside files, forgives typing, and opens the right page
   await expect(async () => {
     await page.keyboard.press('Escape');
     await search('zeugma');
-    await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option')).toHaveCount(1, { timeout: 1000 });
+    await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option')).toHaveText([/zeugma/, /^Ask/], { timeout: 1000 });
   }).toPass();
-  await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option')).toContainText('page 29');
+  await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option').first()).toContainText('page 29');
   await expect(page.getByRole('listbox', { name: 'Results' }).getByRole('option').locator('mark')).toHaveText('zeugma');
   await page.keyboard.press('Enter');
   await expect(page.locator('.textLayer .highlight').first()).toHaveText('zeugma');

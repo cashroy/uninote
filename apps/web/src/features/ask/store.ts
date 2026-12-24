@@ -87,7 +87,11 @@ async function untilRead(db: Database, files: FileStore, { paperId, itemId }: As
     }
     return (await askIndex({ type: 'status' })).busy;
   };
-  while (Date.now() < until && !signal.aborted && (await waiting())) await new Promise((resolve) => setTimeout(resolve, 250));
+  // Twice in a row, because the index hears about a file that is done a moment later.
+  for (let settled = 0; settled < 2 && Date.now() < until && !signal.aborted; ) {
+    settled = (await waiting()) ? 0 : settled + 1;
+    if (settled < 2) await new Promise((resolve) => setTimeout(resolve, 200));
+  }
 }
 
 /** What is being worked on now, so that leaving the page and coming back does not ask twice. */
