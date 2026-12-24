@@ -168,15 +168,15 @@ export function registerGoogle(isOurs: (event: IpcMainInvokeEvent) => boolean, f
     };
   }
 
-  async function signOut(): Promise<{ revoked: boolean }> {
+  async function signOut(revoke: boolean): Promise<{ revoked: boolean }> {
     const current = await load();
     await store(null);
-    if (!current) return { revoked: true };
+    if (!current || !revoke) return { revoked: true };
     const answer = await post(pages.revoke, { token: current.refreshToken }).catch(() => null);
     return { revoked: answer?.status === 200 || answer?.status === 400 };
   }
 
-  const actions = { 'sign-in': signIn, cancel: async () => stopWaiting?.(), token, 'sign-out': signOut };
+  const actions = { 'sign-in': signIn, cancel: async () => stopWaiting?.(), token, 'sign-out': () => signOut(true), 'forget': () => signOut(false) };
   for (const [name, run] of Object.entries(actions)) {
     ipcMain.handle(`google:${name}`, async (event) => {
       if (!isOurs(event)) throw new Error('Not allowed');

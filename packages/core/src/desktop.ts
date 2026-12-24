@@ -19,7 +19,10 @@ export interface DesktopGoogle {
   /** Stop waiting for the browser. */
   cancel(): Promise<void>;
   token(): Promise<DesktopTokenResult>;
+  /** Google then ends access on all of the person's devices. */
   signOut(): Promise<{ revoked: boolean }>;
+  /** Sign out here only, for backing out of a sign-in that was never finished. */
+  forget(): Promise<unknown>;
 }
 
 /** What the desktop app adds to the page, as `window.uninote`. Absent in a browser. */

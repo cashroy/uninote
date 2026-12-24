@@ -13,6 +13,7 @@ const bridge: DesktopBridge = {
     cancel: () => ipcRenderer.invoke('google:cancel'),
     token: () => ipcRenderer.invoke('google:token'),
     signOut: () => ipcRenderer.invoke('google:sign-out'),
+    forget: () => ipcRenderer.invoke('google:forget'),
   },
   setTitleBar: (colours) => ipcRenderer.send('title-bar', { background: colours.background, symbols: colours.symbols }),
 };

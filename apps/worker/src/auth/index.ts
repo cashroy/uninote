@@ -142,11 +142,16 @@ auth.post('/token', async (c) => {
   }
 });
 
-/** Ends access at Google and forgets the cookie. The cookie goes even when Google cannot be reached. */
+/**
+ * Forgets the cookie and ends access at Google, even when Google cannot be reached. Google ends it on all
+ * of the person's devices. With `{ "revoke": false }` only this browser is signed out, for backing out
+ * of a sign-in that was never finished.
+ */
 auth.post('/sign-out', async (c) => {
   const s = await setup(c);
   const session = s && (await readSession(c, s.keys));
-  const revoked = s && session ? await s.google.revoke(session.value.refreshToken) : true;
+  const body: { revoke?: unknown } = await c.req.json<{ revoke?: unknown }>().catch(() => ({}));
+  const revoked = s && session && body.revoke !== false ? await s.google.revoke(session.value.refreshToken) : true;
   forget(c, 'session');
   return c.json({ revoked });
 });
