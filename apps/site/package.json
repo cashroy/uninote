@@ -1,0 +1,7 @@
+{
+  "name": "@uninote/site",
+  "private": true,
+  "version": "2.0.0-dev.0",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" }
+}

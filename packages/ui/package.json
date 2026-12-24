@@ -1,0 +1,19 @@
+{
+  "name": "@uninote/ui",
+  "private": true,
+  "version": "2.0.0-dev.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./icons": "./src/icons.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./fonts.css": "./src/fonts.css",
+    "./styles.css": "./src/styles.css"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0"
+  }
+}

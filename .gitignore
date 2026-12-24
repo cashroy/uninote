@@ -2,6 +2,14 @@ node_modules/
 dist/
 release/
 graphify-out/
+test-results/
+playwright-report/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
 *.log
 .DS_Store
 Thumbs.db
