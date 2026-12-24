@@ -1,8 +1,14 @@
 # make
 
-Owner: milestone 5. Summaries, explainers and formula sheets from documents.
+Owner: milestone 5. Summaries, study guides, formula sheets, flashcards and practice questions from documents.
 
 ## Contract
 
-- Provide an `itemActions` entry. It then shows in the menu on each item.
-- Save results in the `summaries` table with their `sources`.
+- Text becomes an ordinary note, plus a `summaries` row with its `sources` and `noteId`. Its `body` stays empty, since the
+  note is the one that gets edited.
+- Flashcards are an item of type `deck` (`deckId`) with a `decks` row and `cards`. Questions are an item of type `quiz`
+  (`quizId`) with a `quizzes` row. Each card and question keeps the `source` it came from, if that was real.
+- New cards have `state: 'new'` and no `dueAt`. **Milestone 7** adds studying: it takes over the `itemViews` for `deck` and
+  `quiz`, and can keep the editing in `DeckPage` and `QuizPage`.
+- `papers/items.ts` moves, renames, deletes and restores the deck or quiz along with its item.
+- Nothing is saved until the student presses Save. Long documents are made from a range of pages that fits.

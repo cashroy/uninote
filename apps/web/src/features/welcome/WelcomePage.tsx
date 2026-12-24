@@ -1,11 +1,11 @@
 import { addPaper, PAPER_WORDS, type PaperWord, termStartFrom } from '@uninote/core';
-import { Button, IconAlert, SegmentedControl, Select } from '@uninote/ui';
+import { Button, IconAlert, IconUpload, SegmentedControl, Select } from '@uninote/ui';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { usePageTitle } from '../../app/Page';
 import { paths } from '../../app/paths';
 import { keepStorage } from '../../app/storage';
-import { useDb, useLibrary } from '../../data';
+import { useDb, useFiles, useLibrary } from '../../data';
 import { guessWord } from './guess';
 import styles from './welcome.module.css';
 
@@ -20,6 +20,8 @@ const EXAMPLES = ['COMPX101', 'STATS111', 'Intro to Philosophy'];
 
 export default function WelcomePage() {
   const db = useDb();
+  const files = useFiles();
+  const outline = useRef<HTMLInputElement>(null);
   const { today, settings } = useLibrary();
   const navigate = useNavigate();
   const list = useRef<HTMLOListElement>(null);
@@ -59,6 +61,20 @@ export default function WelcomePage() {
       setNext(first ? paths.paper(first) : paths.today);
     } catch (error) {
       console.error(error);
+      setFailed(true);
+      setSaving(false);
+    }
+  };
+
+  const fromOutline = async (file: File) => {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const { startFromOutline } = await import('../capture/start');
+      setNext(paths.outline({ id: await startFromOutline(db, files, file, { word, week: week ? Number(week) : null, today }) }));
+      void keepStorage();
+    } catch (error) {
+      console.warn(error);
       setFailed(true);
       setSaving(false);
     }
@@ -112,6 +128,17 @@ export default function WelcomePage() {
               </li>
             ))}
           </ol>
+          <div>
+            <Button variant="quiet" icon={IconUpload} disabled={saving} onClick={() => outline.current?.click()}>Start from an outline</Button>
+            <input
+              ref={outline} type="file" hidden aria-label="Outline to start from" accept=".pdf,.docx,.txt,.md,.pptx"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void fromOutline(file);
+              }}
+            />
+          </div>
         </div>
         <Select label="Which week of classes is it?" options={WEEKS} value={week} onChange={setWeek} />
         <div role="alert">
