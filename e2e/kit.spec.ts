@@ -36,9 +36,12 @@ test.describe('UI kit', () => {
     await button.focus();
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu');
-    const [m, b] = [(await menu.boundingBox())!, (await button.boundingBox())!];
-    expect(Math.abs(m.x - b.x)).toBeLessThan(isPhone(page) ? 60 : 4);
-    expect(Math.min(Math.abs(m.y - (b.y + b.height)), Math.abs(m.y + m.height - b.y))).toBeLessThan(12);
+    // The page may still be scrolling to the button.
+    await expect(async () => {
+      const [m, b] = [(await menu.boundingBox())!, (await button.boundingBox())!];
+      expect(Math.abs(m.x - b.x)).toBeLessThan(isPhone(page) ? 60 : 4);
+      expect(Math.min(Math.abs(m.y - (b.y + b.height)), Math.abs(m.y + m.height - b.y))).toBeLessThan(12);
+    }).toPass({ timeout: 3_000 });
     await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(page.getByRole('menuitem', { name: 'Archive' })).toBeFocused();
