@@ -16,7 +16,7 @@ describe('reading and writing', () => {
   it('has every table in the plan', () => {
     expect([...TABLE_NAMES].sort()).toEqual(
       ('papers, terms, items, notes, files, summaries, tasks, events, classes, assessments, decks, cards, reviews, ' +
-        'quizzes, attempts, recordings, focusSessions, settings').split(', ').sort(),
+        'quizzes, attempts, recordings, focusSessions, settings, notebooks, inkPages, inkChunks').split(', ').sort(),
     );
   });
 

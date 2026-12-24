@@ -31,6 +31,17 @@ export const MIGRATIONS: readonly Migration[] = [
       db.createObjectStore('_blobs', { keyPath: 'hash' });
     },
   },
+  {
+    version: 2,
+    about: 'Handwriting: notebooks, their pages, and the ink on them',
+    up(db) {
+      for (const name of ['notebooks', 'inkPages', 'inkChunks'] as const) {
+        if (db.objectStoreNames.contains(name)) continue;
+        const store = db.createObjectStore(name, { keyPath: 'id' });
+        for (const field of TABLES[name].indexes) store.createIndex(field, field);
+      }
+    },
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;
