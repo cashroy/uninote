@@ -100,4 +100,21 @@ describe('files', () => {
     expect(map.has(old.id)).toBe(false);
     expect(map.size).toBe(2);
   });
+
+  it('opens a file from this device first, and downloads it only when it has to', async () => {
+    const db = await device();
+    const files = await openFileStore(db);
+    const { file } = await files.add(pdf('here'), 'a.pdf');
+    const elsewhere = { id: await hashBlob(pdf('elsewhere')), mime: 'application/pdf' };
+    const asked: string[] = [];
+    expect(await files.open(elsewhere)).toBeUndefined();
+    files.source = async (hash) => {
+      asked.push(hash);
+      return pdf('elsewhere');
+    };
+    expect(await (await files.open(file))!.text()).toBe('here');
+    expect(asked).toEqual([]);
+    expect(await (await files.open(elsewhere))!.text()).toBe('elsewhere');
+    expect(asked).toEqual([elsewhere.id]);
+  });
 });

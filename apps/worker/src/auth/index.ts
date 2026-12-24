@@ -151,7 +151,7 @@ auth.post('/sign-out', async (c) => {
   const s = await setup(c);
   const session = s && (await readSession(c, s.keys));
   const body: { revoke?: unknown } = await c.req.json<{ revoke?: unknown }>().catch(() => ({}));
-  const revoked = s && session && body.revoke !== false ? await s.google.revoke(session.value.refreshToken) : true;
+  const revoked = body.revoke !== false && (!s || !session || (await s.google.revoke(session.value.refreshToken)));
   forget(c, 'session');
   return c.json({ revoked });
 });

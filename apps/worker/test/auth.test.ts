@@ -200,6 +200,15 @@ describe('staying signed in', () => {
     expect(await (await post('sign-out')).json()).toEqual({ revoked: false });
     expect(jar.size).toBe(0);
   });
+
+  it('can leave this browser without ending access on other devices', async () => {
+    await signIn();
+    const other = jar.get('uninote-session')!;
+    expect(await (await post('sign-out', { revoke: false })).json()).toEqual({ revoked: false });
+    expect(jar.size).toBe(0);
+    jar.set('uninote-session', other);
+    expect((await post('token')).status).toBe(200);
+  });
 });
 
 describe('for other parts of the Worker', () => {

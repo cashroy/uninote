@@ -219,6 +219,39 @@ describe('syncing two devices', () => {
     expect(await b.papers.get(id)).toMatchObject({ name: 'One', title: 'Late' });
   });
 
+  it('can create a record that has only half arrived', async () => {
+    const [a, b] = [await device(), await device()];
+    const { id } = await a.papers.create({ name: 'One' });
+    const [created] = await a.log.since(0);
+    await a.papers.update(id, { name: 'Two' });
+    await b.applyChanges((await a.log.since(created!.seq)));
+    expect(await b.papers.get(id)).toBeUndefined();
+    const made = await b.papers.create({ id, name: 'Mine' });
+    expect(made.createdAt).toBeTruthy();
+    await b.applyChanges(await a.log.since(0));
+    await a.applyChanges(await b.log.since(0));
+    expect((await a.papers.get(id))!.name).toBe('Mine');
+    expect((await b.papers.get(id))!.name).toBe('Mine');
+  });
+
+  it('becomes a new device when told it is a copy, keeping what both copies share', async () => {
+    const [a, other] = [await device(), await device()];
+    const { id } = await a.notes.create({ title: 'Shared', body: 'first' });
+    const split = (await a.log.since(0)).at(-1)!.at;
+    await a.notes.update(id, { body: 'after the copy was made' });
+    const old = a.deviceId;
+    const fresh = await a.log.changeDevice(split);
+    expect(a.deviceId).toBe(fresh);
+    expect(fresh).not.toBe(old);
+    const changes = await a.log.since(0);
+    expect(changes.filter((c) => c.at <= split).every((c) => c.at.endsWith(old))).toBe(true);
+    expect(changes.filter((c) => c.fields.body === 'after the copy was made').every((c) => c.at.endsWith(fresh))).toBe(true);
+    await other.applyChanges(changes);
+    expect((await other.notes.get(id))!.body).toBe('after the copy was made');
+    await a.notes.update(id, { title: 'Later' });
+    expect((await a.log.since(0)).at(-1)!.at.endsWith(fresh)).toBe(true);
+  });
+
   it('reports changes for tables it does not know instead of failing', async () => {
     const db = await device();
     const result = await db.applyChanges([

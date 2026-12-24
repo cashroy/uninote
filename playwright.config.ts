@@ -22,5 +22,8 @@ export default defineConfig({
   webServer: [
     { command: 'npm run preview -w @uninote/web', url: 'http://localhost:4173/app/', reuseExistingServer: !process.env.CI },
     { command: 'npm run dev -w @uninote/web', url: 'http://localhost:5173/app/', reuseExistingServer: !process.env.CI },
+    // Sync: the app, the Worker's sign-in and a pretend Google together. The build, then the live source.
+    { command: 'node packages/sync/dev/serve.mjs --built --port=5182', url: 'http://localhost:5182/app/', reuseExistingServer: !process.env.CI },
+    { command: 'node packages/sync/dev/serve.mjs --port=5184', url: 'http://localhost:5184/app/', reuseExistingServer: !process.env.CI },
   ],
 });

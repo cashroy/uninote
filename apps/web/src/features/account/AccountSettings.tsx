@@ -128,12 +128,12 @@ function SignedIn() {
       <dl className={styles.facts}>
         <div>
           <dt>Sync</dt>
-          <dd role="status">
+          <dd><span role="status">
             {sync.status === 'syncing' ? 'Syncing'
               : sync.status === 'offline' ? (sync.waiting ? 'Offline. Changes are waiting' : 'Offline')
               : trouble ? (sync.status === 'error' && sync.waiting ? 'Changes are waiting' : 'Stopped')
               : sync.status === 'idle' && sync.waiting ? 'Changes are waiting' : 'Up to date'}
-          </dd>
+          </span></dd>
         </div>
         <div><dt>Last synced</dt><dd>{last ? ago(last, now) : 'Not yet'}</dd></div>
         {usage && <div><dt>UniNote uses</dt><dd>{size(usage.records + usage.files)} of your Drive</dd></div>}
