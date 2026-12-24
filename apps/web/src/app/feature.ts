@@ -1,6 +1,7 @@
 import type { Item } from '@uninote/core';
 import type { Icon } from '@uninote/ui';
 import type { ComponentType } from 'react';
+import type { PageOverlayProps } from '../features/viewer/overlay';
 
 /**
  * How a feature joins the app. Each folder in `src/features` exports one of these from its
@@ -24,6 +25,8 @@ export interface Feature {
   settings?: SettingsSection[];
   /** What the Ask bar can do. */
   ask?: AskProvider;
+  /** Drawn on top of the pages of a PDF or slide show. See `features/viewer/overlay.ts`. */
+  pageOverlays?: PageOverlay[];
   /** Mounted once while the app is open, with nothing visible. For sync, reminders and the like. */
   background?: Load<object>;
   /** Small status control in the header, such as sync state. Render nothing when there is nothing to say. */
@@ -79,6 +82,11 @@ export interface SettingsSection {
   load: Load<object>;
 }
 
+export interface PageOverlay {
+  appliesTo?: (item: Item) => boolean;
+  load: Load<PageOverlayProps>;
+}
+
 export interface AskContext {
   paperId: string | null;
 }
@@ -88,6 +96,8 @@ export interface AskResult {
   title: string;
   detail?: string;
   icon?: Icon;
+  /** The words that were found, in a second line. `marks` are the parts of `text` to pick out. */
+  snippet?: { text: string; marks: [start: number, end: number][] };
   /** Paper colour, shown as a dot when there is no icon. */
   colour?: string;
   /** In-app path to open. */

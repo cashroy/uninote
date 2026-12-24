@@ -584,6 +584,18 @@ class LocalStore {
   async remove(area: string, key: string): Promise<void> {
     await this.idb.delete('_local', [area, key]);
   }
+  /** Several entries in one go: all of them land, or none do. An undefined value removes the entry. */
+  async setMany(entries: readonly (readonly [area: string, key: string, value: unknown])[]): Promise<void> {
+    const tx = this.idb.transaction('_local', 'readwrite');
+    for (const [area, key, value] of entries) {
+      void (value === undefined ? tx.store.delete([area, key]) : tx.store.put(value, [area, key])).catch(() => undefined);
+    }
+    await tx.done;
+  }
+  async getMany<V>(area: string, keys: readonly string[]): Promise<(V | undefined)[]> {
+    const tx = this.idb.transaction('_local');
+    return Promise.all(keys.map((key) => tx.store.get([area, key]) as Promise<V | undefined>));
+  }
   async entries<V>(area: string): Promise<[key: string, value: V][]> {
     const range = IDBKeyRange.bound([area], [area, []]);
     const tx = this.idb.transaction('_local');

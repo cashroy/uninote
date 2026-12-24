@@ -109,5 +109,5 @@ const server = createServer(async (incoming, outgoing) => {
 });
 const vite = built
   ? null
-  : await (await import('vite')).createServer({ root: at('../../../apps/web/'), configFile: at('../../../apps/web/vite.config.ts'), server: { middlewareMode: true, hmr: { server } }, appType: 'spa' });
+  : await (await import('vite')).createServer({ root: at('../../../apps/web/'), configFile: at('../../../apps/web/vite.config.ts'), cacheDir: 'node_modules/.vite-sync', server: { middlewareMode: true, hmr: { server } }, appType: 'spa' });
 server.listen(port, 'localhost', () => console.log(`UniNote with a pretend Google: ${origin}/app/`));

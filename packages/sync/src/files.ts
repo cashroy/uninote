@@ -79,6 +79,10 @@ export async function wantedFiles(db: Reader, now: number, binAfter: number): Pr
     use(recording.fileId, { ...recording, week: item?.week ?? null });
   }
 
+  // A picture can be in a note as well as being a file of its own. Read only when something might go to the bin.
+  let notes: ReturnType<typeof db.notes.list> | undefined;
+  const inNote = async (hash: string) => (await (notes ??= db.notes.list())).filter((n) => n.body.includes(hash)).sort(byAge)[0];
+
   const wanted: Wanted = { place: new Map(), gone: new Set(), later: false };
   for (const file of files) {
     const all = uses.get(file.id) ?? [];
@@ -86,6 +90,11 @@ export async function wantedFiles(db: Reader, now: number, binAfter: number): Pr
     if (live) {
       wanted.place.set(file.id, { paperId: live.paperId, week: live.week, name: fileName(live.title, file.name) });
     } else if (file.deletedAt || (all.length && all.every((u) => u.deletedAt))) {
+      const note = await inNote(file.id);
+      if (note) {
+        wanted.place.set(file.id, { paperId: note.paperId && open.has(note.paperId) ? note.paperId : null, week: null, name: fileName('', file.name) });
+        continue;
+      }
       // Only when the deletes themselves are here. Records that are merely missing prove nothing.
       const since = Math.max(deletedAt(file.deletedAt), ...all.map((u) => deletedAt(u.deletedAt)));
       if (now - since >= binAfter) wanted.gone.add(file.id);

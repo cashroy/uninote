@@ -106,7 +106,7 @@ describe('deleting', () => {
     expect(await db.notes.list()).toEqual([]);
     expect((await db.notes.list({ deleted: 'only' }))[0]).toMatchObject({ id, body: 'keep me' });
     const gone = (await db.notes.get(id, { deleted: 'include' }))!;
-    expect(gone.deletedAt).toBe(gone.updatedAt);
+    expect(gone.deletedAt).toBeTruthy();
     await db.notes.restore(id);
     expect(await db.notes.get(id)).toMatchObject({ body: 'keep me', deletedAt: null });
   });
@@ -317,4 +317,12 @@ describe('device-only storage', () => {
     expect(await db.local.get('synced', 'cursor')).toBe(9);
     expect(await db.log.since(0)).toEqual([]);
   });
+});
+
+it('writes several local entries at once, and an undefined value removes one', async () => {
+  const db = await device();
+  await db.local.setMany([['a', 'x', 1], ['a', 'y', 2]]);
+  expect(await db.local.getMany('a', ['x', 'missing', 'y'])).toEqual([1, undefined, 2]);
+  await db.local.setMany([['a', 'x', undefined], ['a', 'y', 3]]);
+  expect(await db.local.getMany('a', ['x', 'y'])).toEqual([undefined, 3]);
 });

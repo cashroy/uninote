@@ -1,5 +1,6 @@
 import type { Browser, Page } from '@playwright/test';
 import { expect as within, expectAccessible, expectNoSideScroll, isPhone, test as base } from './helpers';
+import { lecturePdf } from './samples';
 
 // Everything here talks to the pretend Google in packages/sync/dev/serve.mjs, never the real one.
 const SITE = 'http://localhost:5182';
@@ -110,6 +111,44 @@ test('two browsers end up with the same papers, including changes made offline',
     await expectPapers(p, ['COMPX101', 'STATS111']);
     await expect(p.getByText('Introduction to Programming')).toBeVisible();
   }
+});
+
+test('a lecture added in one browser opens in another, straight from Drive', async ({ page, browser }) => {
+  const email = someone();
+  await start(page, ['COMPX203']);
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^File/ }).click();
+  }
+  const picking = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: isPhone(page) ? 'Choose files or photos' : 'Add files' }).click();
+  await (await picking).setFiles([lecturePdf()]);
+  await expect(page.getByRole('region', { name: 'Files being added' }).getByRole('status')).toHaveText('Added 1 file');
+  await signIn(page, email);
+  await synced(page);
+
+  const second = await another(browser, page.viewportSize()!);
+  await second.goto(`${SITE}/app/`);
+  await second.getByRole('button', { name: 'Already use UniNote? Sign in' }).click();
+  await second.getByRole('button', { name: 'Sign in with Google' }).click();
+  await atGoogle(second, email);
+  await synced(second);
+  const openIt = async () => {
+    await second.goto(`${SITE}/app/papers/all`);
+    await second.getByRole('main').getByRole('link', { name: 'COMPX203' }).click();
+    await second.getByRole('main').getByRole('link', { name: 'Week 5 Lecture - Graph algorithms' }).first().click();
+  };
+  // Drive refuses at first. It says so, and trying again works.
+  await second.route('**/fake-google/**alt=media**', (route) => route.abort());
+  await openIt();
+  await expect(second.getByRole('heading', { name: 'This file is not on this device' })).toBeVisible({ timeout: 60_000 });
+  await second.unroute('**/fake-google/**alt=media**');
+  await second.getByRole('button', { name: 'Try again' }).click();
+  await expect(second.locator('canvas').first()).toBeVisible();
+  // Kept now, so it opens without a connection to Drive.
+  await second.route('**/fake-google/**', (route) => route.abort());
+  await openIt();
+  await expect(second.locator('canvas').first()).toBeVisible();
 });
 
 test('an upload whose answer was lost is finished later, once', async ({ browser }) => {

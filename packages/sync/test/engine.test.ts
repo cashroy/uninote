@@ -404,6 +404,19 @@ describe('files', () => {
     expect(w.google.tree(ME)).toHaveLength(1);
   });
 
+  it('keeps a deleted file in Drive while a note still shows it', async () => {
+    const { w, d, paper, file, item } = await withFile();
+    const note = await d.db.notes.create({ paperId: paper.id, title: 'Board', body: `![Board](uninote:files/${file.id})` });
+    await d.db.items.remove(item.id);
+    w.forward(11 * 60_000);
+    await d.sync();
+    expect(w.google.tree(ME)).toEqual([expect.stringContaining('lecture11.pdf')]);
+    await d.db.notes.remove(note.id);
+    w.forward(11 * 60_000);
+    await d.sync();
+    expect(w.google.tree(ME)).toEqual([]);
+  });
+
   it('numbers different files that share a name', async () => {
     const { w, d, paper } = await withFile();
     w.forward(1000);

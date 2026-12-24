@@ -10,9 +10,13 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   // The preview server sends the real headers, so the smoke tests run under the real policy.
   preview: { port: 4173, strictPort: true, headers: SECURITY_HEADERS },
+  // Workers load the reader for each kind of file only when it is needed.
+  worker: { format: 'es' },
   build: {
     target: ['chrome111', 'safari16.4', 'firefox114'],
     sourcemap: false,
+    // The security policy allows fonts from our own address only, so small ones must stay files.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
     rolldownOptions: {
       output: {
         // Shared code in two files, instead of one tiny file for every icon.
@@ -50,6 +54,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         navigateFallback: '/app/index.html',
         cleanupOutdatedCaches: true,
+        // Fonts, character maps and decoders that only some PDFs need. Kept after the first use.
+        runtimeCaching: [
+          { urlPattern: /\/app\/assets\/[^/]+\.(?:bcmap|pfb|ttf|wasm)$/, handler: 'CacheFirst', options: { cacheName: 'uninote-pdf-parts' } },
+        ],
       },
     }),
   ],
