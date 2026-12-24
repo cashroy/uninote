@@ -28,7 +28,8 @@ export function CardDialog({ card, deckId, position, onClose, onSaved }: { card:
     if (!front.trim() || !back.trim()) return setTried(true);
     const text = { front: front.trim(), back: back.trim() };
     if (card) {
-      onSaved?.(await db.cards.update(card.id, text));
+      const saved = await db.cards.update(card.id, text);
+      onSaved?.(saved);
       return onClose();
     }
     await db.cards.create({ deckId, position: position + added, ...text });

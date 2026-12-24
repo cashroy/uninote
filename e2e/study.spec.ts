@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect as within, expectAccessible, expectNoSideScroll, firstRun, isPhone, seedDemo, test } from './helpers';
+import { lecturePdf } from './samples';
 
 /** Cards, questions, what you know and test prep. Only the last two tests need the Worker, with a pretend Google and AI. */
 const SITE = `http://localhost:${process.env.UNINOTE_SYNC_PORT ?? '5182'}`;
@@ -70,6 +71,11 @@ test('cards: written by hand, gone over, undone, left halfway and picked up agai
   await expect(dialog(page).getByRole('status')).toContainText('1 card added');
   await expectAccessible(page);
   await dialog(page).getByRole('button', { name: 'Done' }).click();
+
+  await button(page, 'Edit card 4').click();
+  await dialog(page).getByRole('textbox', { name: 'Back' }).fill('water through a thin skin');
+  await dialog(page).getByRole('button', { name: 'Save' }).click();
+  await expect(main(page).getByText('water through a thin skin')).toBeVisible();
 
   await main(page).getByRole('link', { name: 'Start' }).click();
   await expect(page.getByText('4 left')).toBeVisible();
@@ -325,6 +331,38 @@ test.describe('with a pretend Google and AI', () => {
     await button(page, 'Not quite').click();
     await expect(main(page).getByText('Not right')).toBeVisible();
     expect(sent).toHaveLength(1);
+  });
+
+  test('questions follow the style of a past paper, but are never about it', async ({ page }) => {
+    const sent: string[] = [];
+    page.on('request', (r) => r.url().endsWith('/api/ai/generate') && sent.push(r.postData() ?? ''));
+    await start(page, someone());
+    const files = [lecturePdf(), { name: 'Past exam 2025.md', mimeType: 'text/markdown', buffer: Buffer.from('# Past exam\n\nExplain in one line why zebras graze.') }];
+    await page.goto(`${SITE}/app/papers`);
+    await page.locator('input[aria-label="Files to add"]').first().setInputFiles(files);
+    await expect(page.getByRole('region', { name: 'Files being added' }).getByRole('status')).toHaveText('Added 2 files');
+    await page.goto(`${SITE}/app/study`);
+    await button(page, 'Add a test').click();
+    await dialog(page).getByRole('textbox', { name: 'What is it?' }).fill('Midterm');
+    await dialog(page).getByRole('combobox', { name: 'Paper' }).selectOption({ label: 'COMPX203' });
+    await dialog(page).getByRole('button', { name: 'Add task' }).click();
+    await button(page, 'Choose what it covers').click();
+    await dialog(page).getByRole('checkbox', { name: 'Week 5 Lecture - Graph algorithms' }).check();
+    await expect(dialog(page).getByText('Past exam 2025')).toHaveCount(0);
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await button(page, 'Make questions like it').click();
+    await dialog(page).getByRole('button', { name: 'Continue' }).click();
+    await button(page, 'Agree and continue').click();
+    await expect(dialog(page).getByRole('combobox', { name: 'In the style of' }).locator('option:checked')).toHaveText('Past exam 2025');
+    await expectAccessible(page);
+    await dialog(page).getByRole('button', { name: 'Make practice questions' }).click();
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Practice questions/ })).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('zebras');
+    expect(sent[0]).toContain('are a past paper');
+    await expect(main(page).getByRole('link', { name: /^Past exam/ })).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: /^Week 5 Lecture/ }).first()).toBeVisible();
   });
 
   test('two browsers go over the same cards offline, and no answer is lost', async ({ browser, page: shape }) => {
