@@ -12,5 +12,11 @@
     // Files that exist are served directly, at no cost in Worker time. Only these run the Worker.
     "run_worker_first": ["/api/*"]
   },
+  // Counts what the built-in AI uses, so that it can never go past what is free. See src/ai/ledger.ts.
+  "durable_objects": { "bindings": [{ "name": "AI_ALLOWANCE", "class_name": "AiAllowance" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AiAllowance"] }],
+  // Launch adds this line, which turns the built-in AI on. It is left out because `wrangler dev` has no
+  // pretend version: it would call the real service, and use the real free amount, from this computer.
+  // "ai": { "binding": "AI" },
   "dev": { "port": 8787 }
 }

@@ -11,6 +11,18 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   /** Local development only: a pretend Google. Ignored unless the site itself is on localhost. */
   FAKE_GOOGLE_URL?: string;
+
+  // The built-in AI allowance (milestone 5). Without the first two, the app says it is not set up.
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  /** Counts what is used. See ai/ledger.ts. */
+  AI_ALLOWANCE?: DurableObjectNamespace;
+  /** Neurons a day for one person and for everyone. Never more than what is free. Defaults: 400 and 9000. */
+  AI_PERSON_DAILY?: string;
+  AI_TOTAL_DAILY?: string;
+  /** `1` turns the built-in AI off for everyone. */
+  AI_OFF?: string;
+  /** Local development only: `1` for pretend answers. Ignored unless the site itself is on localhost. */
+  FAKE_AI?: string;
 }
 
 export type App = { Bindings: Env };
