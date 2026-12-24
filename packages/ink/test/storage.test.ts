@@ -197,9 +197,10 @@ describe('two devices', () => {
           s.doc.change([e]);
           const all = s.doc.all();
           const any = all[Math.floor(random() * all.length)]!;
-          if (random() < 0.15) s.doc.change([], [any.id]);
-          else if (random() < 0.1) s.doc.change([{ ...any, layer: 1 }], [any.id]);
-          else if (random() < 0.1) s.doc.undo();
+          const what = random();
+          if (what < 0.15) s.doc.change([], [any.id]);
+          else if (what < 0.25) s.doc.change([{ ...any, layer: 1 }], [any.id]);
+          else if (what < 0.35) s.doc.undo();
           if (random() < 0.4) await s.flush();
         }
         await s.flush();
