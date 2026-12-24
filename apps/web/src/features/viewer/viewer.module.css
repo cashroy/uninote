@@ -86,3 +86,8 @@
   .body { position: relative; }
   .pages input { font-size: 16px; }
 }
+/* In the desktop app this bar is the title bar, as the header is elsewhere (see Shell.module.css). */
+:global(html[data-desktop]) .top { -webkit-app-region: drag; user-select: none; }
+:global(html[data-desktop]) .top :is(button, label, input) { -webkit-app-region: no-drag; }
+:global(html[data-desktop='win32']) .top, :global(html[data-desktop='linux']) .top { padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 8px); }
+:global(html[data-desktop='darwin']) .top { padding-left: 88px; }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SearchIndex } from './engine';
+import { Fresh } from './fresh';
 import { locate, makeSnippet } from './snippet';
 import { decodeText, notebookToMarkdown, plainText, splitText } from './text/split';
 import { distance, matchTitle, wordsOf } from './words';
@@ -86,4 +87,17 @@ describe('text', () => {
     const book = JSON.stringify({ cells: [{ cell_type: 'markdown', source: ['# Hi'] }, { cell_type: 'code', source: 'print(1)', outputs: [{ text: ['1\n'] }] }] });
     expect(notebookToMarkdown(book)).toBe('# Hi\n\n````python\nprint(1)\n````\n\n````\n1\n````');
   });
+});
+
+it('never goes back to an older answer when something changes while it loads', async () => {
+  const loads: ((value: string) => void)[] = [];
+  const fresh = new Fresh(() => new Promise<string>((resolve) => loads.push(resolve)));
+  const first = fresh.get();
+  fresh.mark();
+  const second = fresh.get();
+  loads[0]!('before the change');
+  await expect.poll(() => loads.length).toBe(2);
+  loads[1]!('after the change');
+  expect(await Promise.all([first, second, fresh.get()])).toEqual(['after the change', 'after the change', 'after the change']);
+  expect(loads).toHaveLength(2);
 });

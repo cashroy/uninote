@@ -1,5 +1,6 @@
 import { type Database, type Item, openDatabase, type Paper } from '@uninote/core';
 import { INDEX_FORMAT, type SavedIndex, SearchIndex } from './engine';
+import { Fresh } from './fresh';
 import { makeSnippet, type Snippet } from './snippet';
 import { plainText, splitText } from './text/split';
 import { onText, readMeta, readPage, readPages, TEXT_VERSION, type TextUnit } from './text/store';
@@ -64,11 +65,11 @@ async function open() {
   const db = await openDatabase({});
   const saved = await db.local.get<SavedIndex>(AREA, KEY).catch(() => undefined);
   const index = new SearchIndex(saved?.format === INDEX_FORMAT ? saved : undefined);
-  const state = { db, index, library: await readLibrary(db), stale: false, busy: true };
+  const state = { db, index, library: new Fresh(() => readLibrary(db)), busy: true };
   const catchUp = keepUp(state);
   db.onChange((tables) => {
     if (!['papers', 'items', 'notes', 'files'].some((t) => tables.has(t as 'items'))) return;
-    state.stale = true;
+    state.library.mark();
     catchUp(150);
   });
   onText(() => catchUp(50));
@@ -90,7 +91,7 @@ async function readLibrary(db: Database): Promise<Library> {
 }
 
 /** Brings the index in line with the library, a file at a time, so that searches can run in between. */
-function keepUp(state: { db: Database; index: SearchIndex; library: Library; stale: boolean; busy: boolean }) {
+function keepUp(state: { db: Database; index: SearchIndex; library: Fresh<Library>; busy: boolean }) {
   let timer = 0;
   let running = false;
   let again = false;
@@ -105,8 +106,8 @@ function keepUp(state: { db: Database; index: SearchIndex; library: Library; sta
     try {
       do {
         again = false;
-        await refresh(state);
-        const { db, index, library } = state;
+        const { db, index } = state;
+        const library = await state.library.get();
         for (const id of index.ids()) if (!library.bySource.has(id)) index.remove(id);
         for (const source of library.bySource.keys()) {
           if (again) break;
@@ -143,30 +144,24 @@ function keepUp(state: { db: Database; index: SearchIndex; library: Library; sta
   };
 }
 
-async function refresh(state: { db: Database; library: Library; stale: boolean }) {
-  if (!state.stale) return;
-  state.stale = false;
-  state.library = await readLibrary(state.db);
-}
-
 const notePages = (body: string) => splitText(body).map(plainText);
 
-async function pageOf(state: State, source: string, page: number): Promise<{ text: string; unit: TextUnit; pages: number }> {
+async function pageOf({ db }: State, library: Library, source: string, page: number): Promise<{ text: string; unit: TextUnit; pages: number }> {
   const id = source.slice(2);
   if (source.startsWith('n:')) {
-    const pages = notePages(state.library.notes.get(id)?.body ?? '');
+    const pages = notePages(library.notes.get(id)?.body ?? '');
     return { text: pages[page - 1] ?? '', unit: 'part', pages: pages.length };
   }
-  const [meta, text] = await Promise.all([readMeta(state.db, id), readPage(state.db, id, page)]);
+  const [meta, text] = await Promise.all([readMeta(db, id), readPage(db, id, page)]);
   return { text: text ?? '', unit: meta?.unit ?? 'part', pages: meta?.total ?? 0 };
 }
 
 async function find({ query, paperId, limit }: FindRequest, id: number): Promise<Answers['find']> {
   const state = await ready;
-  await refresh(state);
+  const library = await state.library.get();
   // Someone typed another letter while this one waited.
   if (id < latestFind) return { papers: [], items: [] };
-  const { library, index } = state;
+  const { index } = state;
   const typed = wordsOf(query);
   if (!typed.length) return { papers: [], items: [] };
 
@@ -201,7 +196,7 @@ async function find({ query, paperId, limit }: FindRequest, id: number): Promise
     top.map(async ({ item, source, page }): Promise<FoundItem> => {
       const found: FoundItem = { item, paper: library.papers.get(item.paperId)! };
       if (!page) return found;
-      const { text, unit, pages } = await pageOf(state, source, page);
+      const { text, unit, pages } = await pageOf(state, library, source, page);
       const made = makeSnippet(text, typed);
       return made ? { ...found, inside: { page, unit, pages, ...made } } : found;
     }),
@@ -211,8 +206,8 @@ async function find({ query, paperId, limit }: FindRequest, id: number): Promise
 
 async function passages({ query, paperIds, itemIds, limit }: PassagesRequest): Promise<FoundPassage[]> {
   const state = await ready;
-  await refresh(state);
-  const { library, index } = state;
+  const library = await state.library.get();
+  const { index } = state;
   const all = wordsOf(query);
   const useful = all.filter((w) => !STOP_WORDS.has(w));
   const allowed = new Map<string, Item>();
@@ -224,7 +219,7 @@ async function passages({ query, paperIds, itemIds, limit }: PassagesRequest): P
   return Promise.all(
     hits.map(async ({ source, page, score }) => {
       const item = allowed.get(source)!;
-      const { text, unit } = await pageOf(state, source, page);
+      const { text, unit } = await pageOf(state, library, source, page);
       return { itemId: item.id, paperId: item.paperId, title: item.title, page, unit, text, score };
     }),
   );

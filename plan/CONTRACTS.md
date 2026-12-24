@@ -36,7 +36,7 @@ change in the pull request. When two milestones run together, whoever merges sec
 running `npm install` again, never by hand.
 
 Install a dependency in the workspace that uses it: `npm i <name> -w @uninote/web`. Load anything large with
-`import()`: the build fails when the first load passes 200 KB (it is 125 KB now).
+`import()`: the build fails when the first load passes 200 KB (it is 129 KB now).
 
 ## Add a feature
 
@@ -87,6 +87,7 @@ toast({ text: 'Note deleted', undo: () => db.notes.restore(id) });
   `tx`. Waiting for anything else ends the transaction.
 - `where` and `range` take the fields listed under `indexes` in `schema.ts`.
 - Live queries notice which tables they read. They update after writes in this tab, other tabs and sync.
+- Many `db.local` entries at once: `setMany` and `getMany`. They are one transaction, and far quicker.
 - After a write, `useLibrary()` catches up a moment later. Do not navigate on the strength of a value you just wrote.
 - Records are plain JSON. No `Date`, `Blob` or `undefined`; clear a field with `null`.
 - Dates a person picks are local strings (`2027-03-01`, `09:30`). Things that happened are epoch milliseconds.
@@ -101,6 +102,16 @@ toast({ text: 'Note deleted', undo: () => db.notes.restore(id) });
 `useFiles().add(blob, name)` saves the contents once and returns the record. **A file's `id` is the SHA-256 of its
 contents**, so the same file added twice, or on two devices, is one record; `items.title` holds the name shown.
 `read(record)` gives a `Blob`, or undefined when the contents are not on this device. An `items` row puts the file in a paper.
+
+To put files in a paper use `features/papers/add.ts`, which also guesses the type and week and handles duplicates.
+`purgedAt` on an item or paper means it was deleted for good: its contents are gone and it cannot be restored.
+
+### Links, passages and Markdown
+
+- `paths.item(item, page?, passage?)` opens an item at a page with the passage marked. Use it for every citation.
+- `features/search/passages.ts` finds and reads the text of files and notes, with the item and page.
+- Results from `ask.find` can carry a `snippet` with the matching letters marked.
+- `features/notes/MarkdownView.tsx` shows Markdown safely, with maths.
 
 ### Change the data model
 

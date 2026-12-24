@@ -53,7 +53,8 @@
 .ProseMirror-gapcursor::after { content: ''; display: block; position: absolute; top: -2px; width: 20px; border-top: 1px solid var(--ink); }
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 .ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
-.note-text .differs { margin-left: -14px; padding-left: 11px; border-left: 3px solid var(--accent-text); }
+/* A shadow, because it moves nothing, whatever kind of block it is. */
+.note-text .differs { border-radius: 0; box-shadow: -11px 0 0 var(--canvas), -14px 0 0 var(--accent-text); }
 
 .note-tools { position: sticky; top: var(--tools-top, 0px); z-index: 5; margin: 0 -8px 16px; background: var(--canvas); border-bottom: 1px solid var(--line); outline: none; }
 .note-tools > div { display: flex; align-items: center; gap: 2px; overflow-x: auto; padding: 6px 4px; scrollbar-width: none; }
@@ -64,6 +65,13 @@
 .note-tool:disabled { opacity: 0.4; }
 .note-tools-line { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
 @media (min-width: 760px) { .note-tools > div { flex-wrap: wrap; } }
+/* Room for the list buttons, so that they do not start a second row and push the words down. */
+@media (min-width: 760px) {
+  .note-tools { margin-inline: -20px; }
+  .note-tools > div { gap: 0; padding-inline: 14px 0; }
+  .note-tools-line { margin: 0 3px; }
+}
+@media (min-width: 760px) and (pointer: fine) { .note-tool { min-width: 32px; padding: 0 6px; } }
 @media (hover: hover) { .note-tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); } }
 @media (max-width: 759px) {
   .note-tools {

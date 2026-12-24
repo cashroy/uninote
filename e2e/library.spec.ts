@@ -1,4 +1,4 @@
-import { expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, test } from './helpers';
+import { DEV, expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, test } from './helpers';
 import type { Page } from '@playwright/test';
 import { codePy, hostileDocx, hostileHtml, hostilePdf, hostileSvg, labDocx, lecturePdf, longPdf, readingMd, type Sample, scannedPdf, sheetXlsx, slidesPptx, unknownFile, whiteboardPng } from './samples';
 
@@ -252,4 +252,45 @@ test('search finds words inside files, forgives typing, and opens the right page
   if (isPhone(page)) await page.keyboard.press('Escape');
   await open(page, 'Scanned handout');
   await expect(page.getByText('Scanned, no words to search')).toBeAttached();
+});
+
+test('a picture can be pasted, and a full device says so', async ({ page }) => {
+  await firstRun(page, ['COMPX203']);
+  const paste = (name: string, bytes: string) =>
+    page.evaluate(([n, b]) => {
+      const data = new DataTransfer();
+      data.items.add(new File([Uint8Array.from(atob(b!), (c) => c.charCodeAt(0))], n!, { type: 'image/png' }));
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: data });
+      document.body.dispatchEvent(event);
+    }, [name, bytes]);
+  await paste('image.png', whiteboardPng().buffer.toString('base64'));
+  await expect(tray(page).getByRole('link', { name: /^Pasted picture/ })).toBeVisible();
+  await closeTray(page);
+  await page.evaluate(() => (navigator.storage.estimate = async () => ({ quota: 1000, usage: 995 })));
+  await paste('second.png', codePy().buffer.toString('base64'));
+  await expect(tray(page)).toContainText('There is not enough space on this device.');
+});
+
+test('reading a long PDF carries on after a reload', async ({ page }) => {
+  // How far it got is only visible in the database, which development hands out.
+  await page.goto(`${DEV}/app/`);
+  await page.getByRole('textbox', { name: 'Paper 1' }).fill('COMPX203');
+  await page.getByRole('button', { name: /^Start with/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'COMPX203' })).toBeVisible();
+  await page.locator('input[aria-label="Files to add"]').first().setInputFiles(longPdf(1500));
+  const progress = () =>
+    page.evaluate(async () => {
+      const { db } = (window as unknown as { uninoteDev: { db: import('@uninote/core').Database } }).uninoteDev;
+      const [file] = await db.files.list();
+      return (file && (await db.local.get<{ state: string; done: number; total: number }>('text', file.id))) ?? { state: 'none', done: 0, total: 0 };
+    });
+  await expect.poll(async () => (await progress()).done, { intervals: [10] }).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'COMPX203' })).toBeVisible();
+  const half = await progress();
+  expect(half.done).toBeGreaterThan(0);
+  expect(half.done).toBeLessThan(1500);
+  await expect.poll(async () => (await progress()).state, { timeout: 30_000 }).toBe('done');
+  expect(await progress()).toMatchObject({ done: 1500, total: 1500 });
 });

@@ -82,7 +82,8 @@ async function readFile(db: Database, files: FileStore, file: FileRecord) {
   meta = { ...meta, attempts: meta.attempts + 1 };
   await writeMeta(db, file.id, meta);
   const blob = await files.read(file);
-  if (!blob) return;
+  // It went away in between. Failing here leaves it for the next visit, where returning would try for ever.
+  if (!blob) throw new Error('The contents are gone.');
 
   let letters = 0;
   let pending: string[] = [];
