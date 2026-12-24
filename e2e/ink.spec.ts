@@ -243,6 +243,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await firstRun(page, ['COMPX101'], '6');
     await newHandwriting(page);
+    await expect(page.getByRole('button', { name: 'Start writing' })).toBeVisible();
     await expectAccessible(page);
     await page.keyboard.press('Escape');
     await startWriting(page);
