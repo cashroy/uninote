@@ -95,3 +95,28 @@ export function mastery(data: StudyData, now: Millis, zone: string): Topic[] {
 const NEED: Record<Level, number> = { weak: 0, unsure: 1, mixed: 2, untried: 3, strong: 4 };
 /** What needs work first. */
 export const byNeed = (a: Topic, b: Topic) => NEED[a.level] - NEED[b.level] || a.known / (a.tried || 1) - b.known / (b.tried || 1) || (a.title < b.title ? -1 : 1);
+
+export interface Covered extends Topic {
+  cardIds: string[];
+  questionIds: string[];
+}
+
+/** What there is to study for each item a test covers, in the order given. Items that are gone are left out. */
+export function covered(data: Omit<StudyData, 'items'> & { items: readonly Item[] }, coverage: readonly string[], now: Millis, zone: string): Covered[] {
+  const find = topicFinder(data);
+  const marks = lastMarks(data.attempts);
+  const cards = data.cards.map((card) => ({ card, topic: find.card(card)?.id }));
+  const questions = data.quizzes.flatMap((quiz) => quiz.questions.map((q) => ({ id: q.id, quizId: quiz.id, topic: find.question(quiz, q).id })));
+  return coverage.flatMap((id): Covered[] => {
+    const item = data.items.find((i) => i.id === id);
+    if (!item) return [];
+    const ownCards = cards.filter((c) => (item.type === 'deck' ? c.card.deckId === item.deckId : c.topic === id)).map((c) => c.card);
+    const questionIds = questions.filter((q) => (item.type === 'quiz' ? q.quizId === item.quizId : q.topic === id)).map((q) => q.id);
+    const counts = {
+      total: ownCards.length + questionIds.length,
+      tried: ownCards.filter((c) => c.reps).length + questionIds.filter((q) => marks.has(q)).length,
+      known: ownCards.filter((c) => c.reps && isKnown(c, now, zone)).length + questionIds.filter((q) => marks.get(q)).length,
+    };
+    return [{ id, itemId: id, title: item.title, cards: ownCards.length, questions: questionIds.length, ...counts, level: levelOf(counts), cardIds: ownCards.map((c) => c.id), questionIds }];
+  });
+}

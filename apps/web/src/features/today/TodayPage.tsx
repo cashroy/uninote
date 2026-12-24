@@ -2,6 +2,8 @@ import { addDays, dueInstant, instantOf, type Task, termMoment } from '@uninote/
 import { Button, cx, EmptyState, IconAdd, IconPapers, IconTime, ListRow, PaperDot } from '@uninote/ui';
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { TODAY } from '../../app/features';
+import { Extra } from '../../app/lazy';
 import { Page } from '../../app/Page';
 import { paths } from '../../app/paths';
 import { useLibrary, useWords } from '../../data';
@@ -46,6 +48,7 @@ export default function TodayPage() {
           {pick && <First task={pick} plan={plan} clock={clock} />}
           <Classes plan={plan} clock={clock} onAdd={() => setAdding('class')} />
           <Due plan={plan} clock={clock} leaveOut={pick} />
+          {TODAY.map((load, i) => <Extra key={i} load={load} />)}
           <section className={styles.section}>
             <div className={styles.head}><h2>{Many}</h2></div>
             <ul className={styles.rows}>

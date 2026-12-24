@@ -29,6 +29,8 @@ export interface Feature {
   ask?: AskProvider;
   /** Drawn on top of the pages of a PDF or slide show. See `features/viewer/overlay.ts`. */
   pageOverlays?: PageOverlay[];
+  /** A short section on the home screen. Render nothing when there is nothing to say. */
+  today?: Load<object>;
   /** Mounted once while the app is open, with nothing visible. For sync, reminders and the like. */
   background?: Load<object>;
   /** Small status control in the header, such as sync state. Render nothing when there is nothing to say. */

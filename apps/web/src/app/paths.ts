@@ -5,6 +5,16 @@ export const paths = {
   today: '/',
   plan: '/plan',
   study: '/study',
+  /** Goes over cards: what is due, in one deck, one paper, or what a test covers. `all` takes every card, due or not. */
+  studyCards: (scope: { deck?: string; paper?: string; test?: string; topic?: string; all?: boolean } = {}) => {
+    const { all, ...ids } = scope;
+    const query = new URLSearchParams({ ...ids, ...(all ? { all: '1' } : {}) }).toString();
+    return `/study/cards${query && `?${query}`}`;
+  },
+  /** One sitting of practice questions: under way, or its results. */
+  attempt: (attemptId: string) => `/study/questions/${attemptId}`,
+  /** Getting ready for a test or exam. */
+  testPrep: (taskId: string) => `/study/test/${taskId}`,
   /** Opens the details of one task on top of the plan. */
   task: (taskId: string) => `/plan?task=${taskId}`,
   focus: '/focus',

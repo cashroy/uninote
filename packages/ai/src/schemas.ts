@@ -114,6 +114,23 @@ export const quizSchema = (sources: number): OutputSchema<MadeQuestion[]> => ({
   },
 });
 
+/** A second opinion on a short answer. The student gives the mark. */
+export interface Marked {
+  verdict: 'right' | 'partly' | 'wrong';
+  why: string;
+}
+
+export const markSchema: OutputSchema<Marked> = {
+  name: 'mark',
+  jsonSchema: object({ verdict: oneOf('right', 'partly', 'wrong'), why: text }),
+  parse(value) {
+    const { verdict, why } = record(value);
+    const said = String(verdict).toLowerCase().trim();
+    if (said !== 'right' && said !== 'partly' && said !== 'wrong') throw new Error('"verdict" must be right, partly or wrong');
+    return { verdict: said, why: plainField(why, 1000) };
+  },
+};
+
 /** What the model says about one assessment. `outline.ts` checks it against the document. */
 export interface RawAssessment {
   title: string;

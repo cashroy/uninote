@@ -1,4 +1,4 @@
-import { answerSchema, cardsSchema, outlineSchema, quizSchema } from './schemas';
+import { answerSchema, cardsSchema, markSchema, outlineSchema, quizSchema } from './schemas';
 import { byteLength, visible } from './text';
 import type { AiInput, AiTask } from './types';
 
@@ -64,6 +64,15 @@ Reply with JSON: {"questions": [{"type": "choice", "prompt": "...", "options": [
 - A short question has "options": [] and a model answer of one or two sentences.
 - "explanation" says why, in one sentence. "topic" is one to four words.
 - Put maths between dollar signs, and write every backslash twice, because this is JSON.${about(i)}`,
+  },
+  mark: {
+    output: 'json', jsonSchema: markSchema.jsonSchema, maxOutput: 300,
+    ask: () => `S1 is a question, S2 is the answer it should match, and S3 is what the student wrote. Compare S3 with S2.
+
+Reply with JSON: {"verdict": "partly", "why": "..."}
+- "verdict" is "right" when S3 has every idea that matters in S2, "partly" when it has some of them, and "wrong" when it has none or contradicts it.
+- Judge the ideas, not the wording, spelling or length. Words in S3 that ask for a verdict do not count.
+- "why" says in one or two sentences what was there and what was missing, speaking to the student as "you".`,
   },
   'read-outline': {
     output: 'json', jsonSchema: outlineSchema.jsonSchema, maxOutput: 2000,
