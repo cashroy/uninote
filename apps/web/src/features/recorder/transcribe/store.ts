@@ -18,7 +18,7 @@ export interface Model {
 }
 export const MODELS = list.models as Record<ModelId, Model>;
 /** The program that runs the models. It is part of the app, and is kept with them so that it works offline. */
-export const RUNTIME_SIZE = 14_300_000;
+export const RUNTIME_SIZE = 14_848_852;
 export const sizeOf = (id: ModelId) => RUNTIME_SIZE + MODELS[id].files.reduce((n, f) => n + f.size, 0);
 
 const CACHE = 'uninote-speech';

@@ -36,13 +36,12 @@ async function write(decoder: ort.InferenceSession, heard: ort.Tensor, start: nu
   let next = start;
   while (out.length < options.most) {
     const later = out.length > 0;
-    const result = await decoder.run({ input_ids: int64(next), encoder_hidden_states: heard, use_cache_branch: flag(later), ...memory });
+    // What it remembers of the sound is only worked out the first time. It is megabytes, so it is not asked for again.
+    const wanted = later ? decoder.outputNames.filter((n) => !n.includes('.encoder.')) : decoder.outputNames;
+    const result = await decoder.run({ input_ids: int64(next), encoder_hidden_states: heard, use_cache_branch: flag(later), ...memory }, wanted);
     const token = best(result.logits!, later ? options.banned : new Set([...options.banned, ...(options.first ?? [])]));
     for (const [name, tensor] of Object.entries(result)) {
-      if (!name.startsWith('present')) continue;
-      // What it remembers of the sound is only worked out the first time.
-      if (later && name.includes('encoder')) continue;
-      memory[name.replace('present', 'past_key_values')] = tensor;
+      if (name.startsWith('present')) memory[name.replace('present', 'past_key_values')] = tensor;
     }
     if (token === options.end) break;
     out.push(token);

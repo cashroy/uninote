@@ -12,7 +12,8 @@ import { onText, readMeta, readPages, type TextState, type TextUnit } from './te
  * What other features use to read the student's material. Milestone 5 builds answers on this.
  *
  * Everything is addressed by item and page. `page` counts from 1, and what it means is in `unit`: a PDF
- * page, a slide, a sheet, or a `part` of something that has no pages. Link to it with
+ * page, a slide, a sheet, two minutes of a recording (`time`), or a `part` of something that has no pages. Write it
+ * with `placeWords` from `./place`. Link to it with
  * `paths.item(item, page, passage)`: the viewer opens there and picks out the passage.
  */
 export type { TextState, TextUnit } from './text/store';
@@ -35,7 +36,7 @@ export function findPassages(question: string, options: { paperIds?: string[]; i
   return ask({ type: 'passages', query: question, limit: 8, ...options });
 }
 
-/** All the text of one item: a file or a note. */
+/** All the text of one item: a file, a note or the transcript of a recording. */
 export async function readItemText(db: Database, itemId: string): Promise<ItemText | undefined> {
   const item = await db.items.get(itemId);
   if (!item) return undefined;
@@ -43,6 +44,12 @@ export async function readItemText(db: Database, itemId: string): Promise<ItemTe
     const note = await db.notes.get(item.noteId);
     const pages = splitText(note?.body ?? '').map(plainText);
     return { state: pages.some(Boolean) ? 'done' : 'empty', unit: 'part', pages };
+  }
+  const recording = item.recordingId ? await db.recordings.get(item.recordingId) : undefined;
+  if (recording) {
+    const { hasWords, linesOf, pagesOf } = await import('../recorder/transcript');
+    const pages = hasWords(recording) ? pagesOf(linesOf(recording)) : [];
+    return { state: pages.length ? 'done' : 'empty', unit: 'time', pages };
   }
   const file = item.fileId ? await db.files.get(item.fileId) : undefined;
   if (!file || !hasText(formatOf(file))) return { state: 'unsupported', unit: 'part', pages: [] };

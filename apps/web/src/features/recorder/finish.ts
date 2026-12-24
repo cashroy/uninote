@@ -62,11 +62,12 @@ async function finishApart(db: Database, files: FileStore, session: Session, seg
 async function keep(db: Database, files: FileStore, session: Session, whole: Whole) {
   const { id, itemId, paperId, week, title, startedAt } = session;
   const { file } = await files.add(whole.blob, `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Recording'}.${whole.ending}`);
+  const language = (await db.local.get<string>('transcribe', 'language')) ?? 'en';
   await db.write(async (tx) => {
     if (!(await tx.recordings.get(id, { deleted: 'include' }))) {
       await tx.recordings.create({
         id, paperId, title, fileId: file.id, recordedAt: startedAt, durationSeconds: Math.round(whole.seconds * 10) / 10,
-        marks: placeMarks(session, whole.offsets), transcriptState: 'waiting',
+        marks: placeMarks(session, whole.offsets), transcriptState: 'waiting', language,
       });
     }
     if (!(await tx.items.get(itemId, { deleted: 'include' }))) {

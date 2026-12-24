@@ -1,6 +1,7 @@
 import type { Database, FileStore } from '@uninote/core';
 import { useSyncExternalStore } from 'react';
 import { useDb, useFiles } from '../../data';
+import { keepPublished } from './publish';
 import { recorderService } from './service';
 import { transcribeQueue } from './transcribe/queue';
 
@@ -16,6 +17,7 @@ export function startTranscripts(db: Database, files: FileStore) {
   const { recorder, queue } = make(db, files);
   recorder.onFinish(() => queue.poke());
   queue.start();
+  keepPublished(db);
 }
 export function useTranscripts() {
   const { queue } = make(useDb(), useFiles());
