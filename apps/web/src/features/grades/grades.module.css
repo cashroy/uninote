@@ -1,0 +1,34 @@
+.top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin-bottom: var(--s-4); }
+.top dt { color: var(--ink-2); font-size: var(--text-sm); }
+.top dd { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.top dd small { font-size: var(--text); font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
+.need { display: grid; grid-template-columns: minmax(130px, 170px) minmax(0, 1fr); align-items: center; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-5); padding: var(--s-4) var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
+.need select, .need input { background: var(--raised); }
+.need strong { font-size: var(--text-xl); letter-spacing: -0.02em; }
+.need p + p { margin-top: 4px; }
+.quiet { color: var(--ink-2); }
+.small { font-size: 14px; }
+.work { width: 100%; border-collapse: collapse; }
+.work th { padding: 0 var(--s-2) var(--s-2) 0; color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; text-align: left; }
+.work td { padding: var(--s-2) var(--s-2) var(--s-2) 0; border-top: 1px solid var(--line); vertical-align: middle; }
+.work td:first-child { width: 45%; overflow-wrap: anywhere; }
+.work td:last-child, .work th:last-child { width: 44px; padding-right: 0; text-align: right; }
+.title { font-weight: 600; text-align: left; min-height: 36px; }
+.guess { display: inline-flex; align-items: center; gap: 6px; }
+.guess input { width: 84px; min-height: 40px; padding: 6px 10px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-4) 0; }
+.section { margin-top: var(--s-6); }
+.section ul { margin: var(--s-1) calc(-1 * var(--s-3)); }
+.form { display: grid; gap: var(--s-4); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); }
+.bands { display: grid; gap: var(--s-2); }
+.band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+@media (hover: hover) { .title:hover { text-decoration: underline; text-underline-offset: 3px; } }
+@media (pointer: coarse) { .title, .guess input { min-height: 44px; } }
+@media (max-width: 759px) {
+  .top { gap: var(--s-3); }
+  .top dd { font-size: 22px; }
+  .need { grid-template-columns: minmax(0, 1fr); padding: var(--s-4); }
+  .work td:first-child { width: 40%; }
+  .guess input { width: 70px; }
+}
