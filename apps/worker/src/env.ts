@@ -11,6 +11,9 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   /** Local development only: a pretend Google. Ignored unless the site itself is on localhost. */
   FAKE_GOOGLE_URL?: string;
+
+  /** Moodle calendar (milestone 6): how often one address may ask. Without it, a simpler count in memory is used. */
+  ICS_LIMIT?: RateLimit;
 }
 
 export type App = { Bindings: Env };
