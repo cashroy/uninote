@@ -76,7 +76,7 @@ test('paper shows this week first, with older weeks closed', async ({ page }) =>
   await expect(old).toBeHidden();
   await page.getByRole('button', { name: /Week 4/ }).click();
   await old.click();
-  await expect(page.getByRole('heading', { name: 'This cannot be opened yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This file is not on this device' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to COMPX101' }).click();
   await expect(weeks.first()).toBeVisible();
 });
@@ -92,7 +92,7 @@ test('finds things from the keyboard', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'The normal distribution' })).toBeVisible();
 });
 
-test('dropping a file does not replace the app, and says what happened', async ({ page }) => {
+test('dropping a file does not replace the app, and asks where it goes', async ({ page }) => {
   await seedDemo(page);
   const data = await page.evaluateHandle(() => {
     const transfer = new DataTransfer();
@@ -102,7 +102,7 @@ test('dropping a file does not replace the app, and says what happened', async (
   await page.dispatchEvent('main', 'dragover', { dataTransfer: data });
   await expect(page.getByText('Drop to add')).toBeVisible();
   await page.dispatchEvent('main', 'drop', { dataTransfer: data });
-  await expect(page.locator('.u-toast')).toHaveText(/not built yet/);
+  await expect(page.getByRole('heading', { name: 'Where does this file go?' })).toBeVisible();
 });
 
 test('papers move by dragging them along the row', async ({ page }) => {
