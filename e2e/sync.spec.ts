@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { expect as within, expectAccessible, expectNoSideScroll, isPhone, test as base } from './helpers';
+import { expect as within, expectAccessible, expectNoSideScroll, isMissingModel, isPhone, test as base } from './helpers';
 import { lecturePdf } from './samples';
 import { dark, draw, line, saved, startWriting } from './writing';
 
@@ -11,14 +11,13 @@ const LIVE = `http://localhost:${process.env.UNINOTE_SYNC_DEV_PORT ?? '5184'}`;
 /**
  * Leaving a page while it is uploading is normal. The next page sends the same file again, and Drive answers
  * 409 because it already has it. Reading a file that another device has just replaced gives a 404, and the next
- * look finds the new one. The browser logs both as errors, though the app expects them. The same goes for the speech
- * models, which Settings looks for: a copy made without `npm run models` does not have them.
+ * look finds the new one. The browser logs both as errors, though the app expects them.
  */
 const test = base.extend({
   noErrors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !(m.location().url.includes('/fake-google/') && /status of 40[49]/.test(m.text())) && !m.location().url.includes('/app/models/') && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(m.location().url.includes('/fake-google/') && /status of 40[49]/.test(m.text())) && !isMissingModel(m) && errors.push(m.text()));
     await use();
     within(errors).toEqual([]);
   },

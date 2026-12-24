@@ -159,8 +159,8 @@ test.describe('recording', () => {
     const next = await context.newPage();
     await expect(clock(page)).toHaveText('0:06', { timeout: 10_000 });
     // Nothing gets a chance to tidy up.
-    const crashed = page.waitForEvent('crash');
-    void page.goto('chrome://crash').catch(() => undefined);
+    const crashed = page.waitForEvent('crash', { timeout: 15_000 });
+    void context.newCDPSession(page).then((cdp) => cdp.send('Page.crash')).catch(() => undefined);
     await crashed;
     await pretendModel(next, { offered: false });
     await next.goto('/app/');
