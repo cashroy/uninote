@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
 import { iconPng, OPTIONS } from './render.mjs';
 
 const ABOUT = {
-  '1-folded': ['Folded page', 'One strip of paper folded into a U, ending in the red full stop. The dot also makes an i. Recommended.'],
+  '1-folded': ['Folded page', 'One strip of paper folded into a U, ending in the red full stop. The dot also makes an i. Chosen.'],
   '2-tabs': ['Paper tabs', 'Three papers stepping up from the page in front.'],
   '3-letter': ['The letter', 'LT Superior Black with a full stop, like the cashroy logo.'],
   '4-pocket': ['Pocket', 'A page dropped into a pocket. The thumb cut makes the U.'],
@@ -50,7 +50,7 @@ section .row{display:flex;gap:20px;margin-top:20px}section .row>img{border-radiu
 .phone em{position:absolute;inset:66px 0 auto;text-align:center;font:700 14px LT}.phone.dark em{color:#fff}
 .bars{flex:1;display:grid;gap:20px;align-content:start}.bar{display:flex;align-items:center;justify-content:center;gap:20px;border-radius:12px;padding:12px}
 .win i{width:32px;height:32px;border-radius:7px}.dock{border-radius:26px;gap:4px;padding:8px}.dock i{width:62px;height:62px;border-radius:14px;margin:0 8px}.dock.light{background:#dfe4ea}
-</style><h1>UniNote icon<span>.</span></h1><p>Six options. Reply with a number.</p>
+</style><h1>UniNote icon<span>.</span></h1><p>The six options. Number 1 was chosen.</p>
 <div class="grid">${(await Promise.all(OPTIONS.map(card))).join('')}</div>
 <div class="mock"><div><h3>iPhone Home Screen</h3><div style="display:flex;gap:16px">${await phone('light')}${await phone('dark')}</div></div>
 <div class="bars"><h3 style="margin:0">Windows taskbar</h3>${await bar('win', 'light', 32)}${await bar('win', 'dark', 32)}<h3 style="margin:12px 0 0">Mac Dock</h3>${await bar('dock', 'light', 78, 'mac')}${await bar('dock', 'dark', 78, 'mac')}</div></div>`;
