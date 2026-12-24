@@ -29,12 +29,20 @@ export const CAPTURES = {
     wants: 'A file just dropped into a paper, with its guessed type and week showing.',
   },
   today: {
-    ready: false, milestone: 6, device: 'computer', theme: 'dark',
-    wants: 'Today with classes, what is due and what to study next.',
+    ready: true, milestone: 6, device: 'computer', theme: 'dark',
+    alt: 'Today in UniNote. Lab 5 is suggested first, due tomorrow, with a button to focus on it. The next classes and deadlines are below.',
+    open: async (page) => {
+      await page.getByRole('link', { name: 'Today' }).filter({ visible: true }).click();
+      await page.getByRole('heading', { name: 'Start with' }).waitFor();
+    },
   },
   plan: {
-    ready: false, milestone: 6, device: 'phone', theme: 'dark',
-    wants: 'Plan on a phone, as a list or a week.',
+    ready: true, milestone: 6, device: 'phone', theme: 'dark',
+    alt: 'Plan on a phone. A line to type a deadline in is at the top, and a lab, a test and a to-do are listed by when they are due.',
+    open: async (page) => {
+      await page.getByRole('link', { name: 'Plan', exact: true }).filter({ visible: true }).click();
+      await page.getByRole('heading', { name: /^Tomorrow/ }).waitFor();
+    },
   },
   ask: {
     ready: false, milestone: 5, device: 'computer', theme: 'light',
