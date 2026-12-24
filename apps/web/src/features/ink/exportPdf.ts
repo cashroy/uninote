@@ -1,6 +1,6 @@
 import type { Database, FileStore, InkPage } from '@uninote/core';
 import { FONT, loadDoc, type PdfPicture, toPdf } from '@uninote/ink';
-import { pictureForPdf } from './pictures';
+import { openPicture, pictureForPdf } from './pictures';
 
 /** Letters that a PDF's own font does not have, such as Greek, drawn with the ones this device has. */
 function drawText(text: string, size: number, colour: string): PdfPicture | null {
@@ -21,17 +21,18 @@ function drawText(text: string, size: number, colour: string): PdfPicture | null
 /** A PDF of these pages. Hidden layers stay out, and tape stays on. */
 export async function exportPdf(db: Database, files: FileStore, pages: readonly InkPage[], title: string, o: {
   endless: boolean; hidden: readonly boolean[]; progress: (done: number) => void; signal: AbortSignal;
-}): Promise<Blob> {
+}): Promise<{ blob: Blob; missing: number }> {
+  const missing = new Set<string>();
   const pictures = new Map<string, PdfPicture>();
   async function* each() {
     for (const page of pages) {
       const doc = await loadDoc(db, page.id);
       for (const e of doc.all()) {
-        if (e.kind !== 'image' || pictures.has(e.file)) continue;
-        const record = await db.files.get(e.file);
-        const blob = record && (await files.read(record));
+        if (e.kind !== 'image' || pictures.has(e.file) || missing.has(e.file)) continue;
+        const blob = await openPicture(db, files, e.file);
         const made = blob && (await pictureForPdf(blob));
         if (made) pictures.set(e.file, made);
+        else missing.add(e.file);
       }
       const all = doc.extent();
       // PDF readers refuse pages over 200 inches.
@@ -41,7 +42,8 @@ export async function exportPdf(db: Database, files: FileStore, pages: readonly 
       await new Promise((done) => setTimeout(done));
     }
   }
-  return toPdf(each(), { title, pictures, drawText, count: pages.length, progress: o.progress, hidden: o.hidden, signal: o.signal });
+  const blob = await toPdf(each(), { title, pictures, drawText, count: pages.length, progress: o.progress, hidden: o.hidden, signal: o.signal });
+  return { blob, missing: missing.size };
 }
 
 /** Hand a file to the student: the share sheet where downloads are awkward, otherwise a download. */

@@ -74,13 +74,11 @@ export async function renameItem(db: Database, item: Item, title: string): Promi
 
 /** Says whether anything still shows a file: an item, a recording, or a picture in a note or on a handwritten page. */
 function usage(tx: Reader) {
-  let drawn: Promise<Set<string>> | undefined;
   return async (fileId: string): Promise<boolean> => {
     if ((await tx.items.list({ where: { fileId } })).length || (await tx.recordings.list({ where: { fileId } })).length) return true;
     if ((await tx.notes.list()).some((n) => n.body.includes(fileId))) return true;
-    // Read once, because there can be a lot of ink. Deleted pages count, since they can come back.
-    drawn ??= tx.inkChunks.list({ deleted: 'include' }).then((all) => new Set(all.flatMap((c) => c.files)));
-    return (await drawn).has(fileId);
+    // Deleted pages count, since they can come back.
+    return (await tx.inkChunks.list({ where: { files: fileId }, deleted: 'include' })).length > 0;
   };
 }
 

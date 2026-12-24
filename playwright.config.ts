@@ -21,7 +21,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
     // Safari's engine, because iPhone is a main target. It is not a real iPhone: check there too.
-    // It is slow on Windows: a flow that takes Chrome 2 seconds takes it 10, so it gets longer.
+    // On Windows this engine takes seconds over a click once a few windows are open. So fewer at once, and more time.
     { name: 'iphone', timeout: 60_000, workers: 2, expect: { timeout: 15_000 }, testIgnore: /ipad-sizes\.spec/, use: { actionTimeout: 15_000, ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
     // Safari's engine at iPad size, for the tests about writing and iPad layout. It is not a real iPad either.
     { name: 'ipad', timeout: 90_000, workers: 2, expect: { timeout: 15_000 }, testMatch: /(ink|ipad-sizes)\.spec/, use: { actionTimeout: 15_000, ...devices['iPad Pro 11'], viewport: { width: 820, height: 1180 } } },
@@ -29,5 +29,8 @@ export default defineConfig({
   webServer: [
     { command: `npm run preview -w @uninote/web -- --port ${PREVIEW}`, url: `http://localhost:${PREVIEW}/app/`, reuseExistingServer: !process.env.CI },
     { command: `npm run dev -w @uninote/web -- --port ${DEV}`, url: `http://localhost:${DEV}/app/`, reuseExistingServer: !process.env.CI },
+    // Sync: the app, the Worker's sign-in and a pretend Google together. The build, then the live source.
+    { command: 'node packages/sync/dev/serve.mjs --built --port=5182', url: 'http://localhost:5182/app/', reuseExistingServer: !process.env.CI },
+    { command: 'node packages/sync/dev/serve.mjs --port=5184', url: 'http://localhost:5184/app/', reuseExistingServer: !process.env.CI },
   ],
 });

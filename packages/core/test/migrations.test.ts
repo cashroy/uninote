@@ -79,8 +79,11 @@ describe('version 2', () => {
     };
     (await openDatabase({ name, migrations: [first] })).close();
     const db = await openDatabase({ name });
-    await db.inkChunks.create({ pageId: 'page', startedAt: 1, p0: 'AQ==' });
-    expect((await db.inkChunks.list({ where: { pageId: 'page' } }))[0]).toMatchObject({ p0: 'AQ==', files: [] });
+    await db.inkChunks.create({ pageId: 'page', startedAt: 1, p0: 'AQ==', files: ['one', 'two'] });
+    expect((await db.inkChunks.list({ where: { pageId: 'page' } }))[0]).toMatchObject({ p0: 'AQ==' });
+    // Found by any picture it holds, without reading the rest of the ink.
+    for (const files of ['one', 'two']) expect(await db.inkChunks.list({ where: { files } })).toHaveLength(1);
+    expect(await db.inkChunks.list({ where: { files: 'three' } })).toEqual([]);
     expect(await db.notebooks.list({ where: { paperId: 'none' } })).toEqual([]);
   });
 });

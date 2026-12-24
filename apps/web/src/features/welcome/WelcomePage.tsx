@@ -64,6 +64,12 @@ export default function WelcomePage() {
     }
   };
 
+  const signIn = async () => {
+    // Nothing else is saved, so that what was chosen here cannot replace what they chose before.
+    await db.settings.put('welcomed', { value: true });
+    setNext(paths.settings('account'));
+  };
+
   const setName = (index: number, value: string) =>
     setNames((was) => {
       const next = was.with(index, value);
@@ -118,6 +124,7 @@ export default function WelcomePage() {
           <Button variant="quiet" size="lg" disabled={saving} onClick={() => void finish(false)}>Skip for now</Button>
         </div>
         <p className={styles.fine}>No account needed. Everything stays on this device.</p>
+        <Button variant="quiet" disabled={saving} onClick={() => void signIn()}>Already use UniNote? Sign in</Button>
       </form>
     </div>
   );

@@ -179,6 +179,8 @@ function OpenItem({ item, paper, file }: { item: Item; paper: Paper | undefined;
 function Contents({ item, file, target, bar, onDownload }: { item: Item; file: FileRecord | undefined; target: Target | null; bar: Bar; onDownload: () => void }) {
   const files = useFiles();
   const [blob, setBlob] = useState<Blob | null>();
+  const [getting, setGetting] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const id = file?.id;
   const record = useRef(file);
   record.current = file;
@@ -186,22 +188,46 @@ function Contents({ item, file, target, bar, onDownload }: { item: Item; file: F
     if (!id) return setBlob(null);
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
-    const look = () =>
-      void files.read(record.current!).catch(() => undefined).then((b) => {
-        if (stopped) return;
-        setBlob(b ?? null);
-        // Sync may be bringing it here right now.
-        if (!b) timer = setTimeout(look, 3000);
-      });
-    look();
+    // Sync may be bringing it here right now, or may only just have signed in.
+    let asked = false;
+    let found = false;
+    const look = async () => {
+      let b = await files.read(record.current!).catch(() => undefined);
+      if (!b && !stopped) {
+        setBlob(null);
+        if (files.source && !asked) {
+          // Once for each visit or press. A download that fails over and over would only waste data.
+          asked = true;
+          setGetting(true);
+          b = await files.open(record.current!).catch(() => undefined);
+          if (!stopped) setGetting(false);
+          if (b) readFirst(record.current!.id);
+        }
+      }
+      if (stopped) return;
+      if (b) {
+        found = true;
+        setBlob(b);
+      }
+      else timer = setTimeout(() => void look(), 3000);
+    };
+    void look();
+    const again = () => !found && setAttempt((n) => n + 1);
+    window.addEventListener('online', again);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      window.removeEventListener('online', again);
     };
-  }, [files, id]);
+  }, [files, id, attempt]);
   if (blob === undefined || !target) return <Waiting />;
   if (!file || !blob) {
-    return <Problem title="This file is not on this device">It opens by itself once it arrives. Until then, open it on the device you added it on.</Problem>;
+    if (getting) return <Waiting />;
+    return (
+      <Problem title="This file is not on this device" action={files.source && <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>
+        {files.source ? 'It could not be downloaded from your Drive. Check your connection, or open UniNote on the device you added it on.' : 'It opens by itself once it arrives. Until then, open it on the device you added it on.'}
+      </Problem>
+    );
   }
   const format = formatOf(file);
   if (format === 'other') {

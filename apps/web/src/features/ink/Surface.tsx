@@ -46,8 +46,8 @@ export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, 
           } else if (state === 'saved') failing.delete(id);
           latest.current.onSaved(failing.size === 0);
         };
-        void pictures.need(session.doc);
-        session.doc.onChange(({ remote }) => remote && void pictures.need(session.doc));
+        pictures.need(session.doc);
+        session.doc.onChange(({ remote }) => remote && pictures.need(session.doc));
         return session;
       },
     }, {
@@ -67,9 +67,15 @@ export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, 
     const hidden = () => document.visibilityState === 'hidden' && save();
     document.addEventListener('visibilitychange', hidden);
     addEventListener('pagehide', save);
+    // A picture can reach Drive after the page that shows it.
+    const retry = () => pictures.retry();
+    addEventListener('online', retry);
+    const unwatch = db.onChange((tables) => tables.has('files') && retry());
     return () => {
       document.removeEventListener('visibilitychange', hidden);
       removeEventListener('pagehide', save);
+      removeEventListener('online', retry);
+      unwatch();
       latest.current.onPictures?.(null);
       store.set(null);
       board.destroy();

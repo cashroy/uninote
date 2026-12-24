@@ -352,7 +352,7 @@ export type BaseField = keyof RecordBase;
 export type Fields<T extends TableName> = Omit<Tables[T], BaseField>;
 
 interface TableDefinition<T extends TableName, D extends Partial<Fields<T>>> {
-  /** Fields that can be used in `list({ where })` with an index. */
+  /** Fields that can be used in `list({ where })` with an index. A field that is a list matches on any one of its values. */
   indexes: readonly (keyof Fields<T> & string)[];
   /** Used on create, and on read for records written before the field existed. */
   defaults: D;
@@ -452,11 +452,14 @@ export const TABLES = {
       template: 'blank' as PageTemplate, colour: 'white' as PageColour, turned: 0 as InkPage['turned'], docPage: null, partsWhenDeleted: null,
     },
   }),
-  inkChunks: table<'inkChunks'>()({ indexes: ['pageId'], defaults: { files: [] as string[] } }),
+  inkChunks: table<'inkChunks'>()({ indexes: ['pageId', 'files'], defaults: { files: [] as string[] } }),
   settings: table<'settings'>()({ indexes: [], defaults: {} }),
 } as const;
 
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
+
+/** A list field is indexed by each of its values. */
+export const isListField = (table: TableName, field: string) => Array.isArray((TABLES[table].defaults as Record<string, unknown>)[field]);
 
 export function isTableName(name: string): name is TableName {
   return Object.hasOwn(TABLES, name);

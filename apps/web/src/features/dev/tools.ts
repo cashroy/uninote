@@ -1,4 +1,4 @@
-import type { Database, FileStore } from '@uninote/core';
+import { type Database, type FileStore, libraryFolder, listLibraries } from '@uninote/core';
 
 /**
  * Development only: this file is not in a production build. In the browser console:
@@ -14,10 +14,14 @@ export function installDevTools(db: Database, files: FileStore) {
   };
   const wipe = async () => {
     db.close();
-    indexedDB.deleteDatabase('uninote');
+    const names = (await listLibraries()).map((l) => l.name);
     localStorage.clear();
     const root = await navigator.storage.getDirectory();
-    await root.removeEntry('files', { recursive: true }).catch(() => undefined);
+    for (const name of new Set([db.idb.name, ...names])) {
+      indexedDB.deleteDatabase(name);
+      await root.removeEntry(libraryFolder(name), { recursive: true }).catch(() => undefined);
+    }
+    indexedDB.deleteDatabase('uninote-libraries');
     location.assign('/app/');
   };
   Object.assign(window, { uninoteDev: { db, files, seed, wipe } });

@@ -28,10 +28,21 @@ export async function preparePicture(file: Blob): Promise<{ blob: Blob; width: n
   return { blob, width, height };
 }
 
+/**
+ * The contents of a picture on a page, downloaded when it is only in Drive. Undefined when it cannot be had now.
+ * A page still shows a picture whose file was deleted on another device, so deleted records count.
+ */
+export async function openPicture(db: Database, files: FileStore, id: string): Promise<Blob | undefined> {
+  const record = await db.files.get(id, { deleted: 'include' });
+  return record && files.open(record).catch(() => undefined);
+}
+
 /** The pictures on the pages that are open, decoded once each. */
 export class PictureBox {
   readonly map = new Map<string, ImageBitmap>();
-  private readonly asked = new Set<string>();
+  /** Asked for and could not be had: no connection, or another device has not sent it yet. */
+  private readonly missing = new Set<string>();
+  private readonly loading = new Map<string, Promise<void>>();
   private readonly db: Database;
   private readonly files: FileStore;
   private stopped = false;
@@ -42,27 +53,29 @@ export class PictureBox {
     this.files = files;
   }
 
-  /** Fetch whatever a page needs. Returns when all that are on this device are ready. */
-  async need(doc: PageDoc): Promise<void> {
-    const wanted = new Set(doc.all().flatMap((e) => (e.kind === 'image' && !this.asked.has(e.file) ? [e.file] : [])));
-    if (!wanted.size) return;
-    for (const id of wanted) this.asked.add(id);
-    await Promise.all([...wanted].map(async (id) => {
-      const blob = await this.read(id);
-      const bitmap = blob && (await createImageBitmap(blob).catch(() => null));
-      if (!bitmap) {
-        // Sync may still bring it, so ask again next time.
-        this.asked.delete(id);
-        return;
-      }
-      if (this.stopped) return bitmap.close();
-      this.map.set(id, bitmap);
-    }));
-    this.onArrive?.();
+  /** Fetch whatever a page needs. Each picture appears as it arrives. */
+  need(doc: PageDoc) {
+    for (const e of doc.all()) if (e.kind === 'image') void this.get(e.file);
   }
-  async read(id: string): Promise<Blob | undefined> {
-    const record = await this.db.files.get(id);
-    return record && this.files.read(record);
+  /** Try again for the ones that could not be had. */
+  retry() {
+    for (const id of this.missing) void this.get(id);
+  }
+  get(id: string): Promise<void> {
+    if (this.stopped || this.map.has(id)) return Promise.resolve();
+    const now = this.loading.get(id) ?? this.load(id).finally(() => this.loading.delete(id));
+    this.loading.set(id, now);
+    return now;
+  }
+  private async load(id: string) {
+    this.missing.add(id);
+    const blob = await openPicture(this.db, this.files, id);
+    const bitmap = blob && (await createImageBitmap(blob).catch(() => null));
+    if (!bitmap) return;
+    if (this.stopped) return bitmap.close();
+    this.missing.delete(id);
+    this.map.set(id, bitmap);
+    this.onArrive?.();
   }
   close() {
     this.stopped = true;

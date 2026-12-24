@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@uninote/ui';
 import { isPersisted, keepStorage } from '../../app/storage';
 import { useFiles } from '../../data';
+import { useAccount } from '../account/useAccount';
 import styles from './settings.module.css';
 
 function size(bytes: number): string {
@@ -11,6 +12,7 @@ function size(bytes: number): string {
 
 export default function Storage() {
   const files = useFiles();
+  const synced = useAccount().phase === 'signed-in';
   const [used, setUsed] = useState<number>();
   const [kept, setKept] = useState<boolean>();
   const [refused, setRefused] = useState(false);
@@ -21,7 +23,7 @@ export default function Storage() {
   return (
     <>
       <dl className={styles.facts}>
-        <div><dt>Where your work is</dt><dd>On this device only</dd></div>
+        <div><dt>Where your work is</dt><dd>{synced ? 'On this device and in your Google Drive' : 'On this device only'}</dd></div>
         {used !== undefined && <div><dt>Space used</dt><dd>{size(used)}</dd></div>}
         <div><dt>Files are kept in</dt><dd>{files.kind === 'opfs' ? 'Private file storage' : 'The app database'}</dd></div>
         {kept !== undefined && !window.uninote && (

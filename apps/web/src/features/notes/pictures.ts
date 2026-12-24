@@ -11,7 +11,7 @@ export function pictureLoader(db: Database, files: FileStore): { load: LoadPictu
     if (/^data:image\/(png|jpeg|gif|webp);base64,/.test(src)) return src;
     if (!src.startsWith(PREFIX)) return null;
     const file = await db.files.get(src.slice(PREFIX.length));
-    const blob = file && SHOWN.test(file.mime) && (await files.read(file));
+    const blob = file && SHOWN.test(file.mime) && (await files.open(file));
     return blob ? URL.createObjectURL(blob) : null;
   };
   return {

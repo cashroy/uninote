@@ -152,8 +152,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
       const [w, h] = [width * k, height * k];
       const x = Math.max(0, Math.min(page.width - w, at.x - w / 2));
       const made = board.change(at.pageId, [{ kind: 'image', layer: layers.active, at: Date.now(), file: record.id, x, y: Math.max(0, at.y - h / 2), width: w, height: h }]);
-      const doc = board.doc(at.pageId);
-      if (doc) await pictures.need(doc);
+      await pictures.get(record.id);
       setTool('lasso');
       // After the tool has changed, which puts down whatever was held.
       requestAnimationFrame(() => board.select({ pageId: at.pageId, ids: made.map((e) => e.id) }));

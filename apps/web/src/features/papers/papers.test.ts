@@ -48,10 +48,7 @@ describe('changing items', () => {
 
   it('keeps a file that a handwritten page still shows', async () => {
     const [drawn, spare] = [await add('drawn'), await add('spare')];
-    // Milestone 12 adds the table, so it is stood in for here.
-    const write = db.write.bind(db);
-    db.write = (work) =>
-      write((tx) => work(new Proxy(tx, { get: (t, key) => (key === 'inkChunks' ? { list: async () => [{ files: [drawn.fileId] }] } : Reflect.get(t, key)) })));
+    await db.inkChunks.create({ pageId: 'page', startedAt: 1, files: [drawn.fileId!] });
     await deleteItems(db, [drawn.id, spare.id]);
     await emptyDeleted(db, files);
     expect(await db.files.get(drawn.fileId!)).toBeDefined();

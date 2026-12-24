@@ -1,5 +1,5 @@
 import type { IDBPDatabase, IDBPTransaction } from 'idb';
-import { TABLE_NAMES, TABLES } from './schema';
+import { isListField, TABLE_NAMES, TABLES } from './schema';
 
 export type UpgradeTransaction = IDBPTransaction<unknown, string[], 'versionchange'>;
 
@@ -23,7 +23,7 @@ export const MIGRATIONS: readonly Migration[] = [
     up(db) {
       for (const name of TABLE_NAMES) {
         const store = db.createObjectStore(name, { keyPath: 'id' });
-        for (const field of TABLES[name].indexes) store.createIndex(field, field);
+        for (const field of TABLES[name].indexes) store.createIndex(field, field, { multiEntry: isListField(name, field) });
       }
       db.createObjectStore('_changes', { keyPath: 'seq', autoIncrement: true });
       db.createObjectStore('_meta');
@@ -38,7 +38,7 @@ export const MIGRATIONS: readonly Migration[] = [
       for (const name of ['notebooks', 'inkPages', 'inkChunks'] as const) {
         if (db.objectStoreNames.contains(name)) continue;
         const store = db.createObjectStore(name, { keyPath: 'id' });
-        for (const field of TABLES[name].indexes) store.createIndex(field, field);
+        for (const field of TABLES[name].indexes) store.createIndex(field, field, { multiEntry: isListField(name, field) });
       }
     },
   },

@@ -112,7 +112,15 @@ export function mergeInto(
     const theirs = incoming.stampOf(field);
     if (!isHlc(theirs)) continue;
     const mine = record._s[field];
-    if (mine === theirs) continue;
+    if (mine === theirs) {
+      // The same write. Two copies of one device can describe its history differently, so keep both.
+      const joined = careful.includes(field) ? mergeVectors(record._v?.[field], incoming.vectors?.[field]) : undefined;
+      if (joined && !sameValue(joined, record._v?.[field] ?? {})) {
+        record._v = { ...record._v, [field]: joined };
+        changed = true;
+      }
+      continue;
+    }
     const theyWin = !mine || theirs > mine;
 
     if (careful.includes(field)) {
