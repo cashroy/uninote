@@ -1,0 +1,8 @@
+/* LT Superior by LyonsType, SIL Open Font License 1.1 (fonts/OFL.txt).
+   These are the original fonts, losslessly compressed as WOFF2. "LT Superior" is a reserved name:
+   a subset or any other change must be renamed. */
+@font-face { font-family: 'LT Superior'; font-weight: 400 500; font-display: swap; src: url('./fonts/LTSuperior-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'LT Superior'; font-weight: 600; font-display: swap; src: url('./fonts/LTSuperior-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'LT Superior'; font-weight: 700; font-display: swap; src: url('./fonts/LTSuperior-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'LT Superior'; font-weight: 800; font-display: swap; src: url('./fonts/LTSuperior-ExtraBold.woff2') format('woff2'); }
+@font-face { font-family: 'LT Superior'; font-weight: 900; font-display: swap; src: url('./fonts/LTSuperior-Black.woff2') format('woff2'); }

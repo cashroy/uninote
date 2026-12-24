@@ -167,6 +167,8 @@ type Listener = (tables: ReadonlySet<TableName>) => void;
  *   await db.papers.create({ name: 'COMPX101' });
  *   await db.write(async (tx) => { ...several writes that land together... });
  */
+// The table properties (`db.papers` and so on) are declared by the interface below and set in the constructor.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Database {
   readonly deviceId: string;
   readonly schema: number;
@@ -404,7 +406,6 @@ export class Database {
   }
 }
 
-// The table properties are added in the constructor.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging
 export interface Database extends Writer {}
 

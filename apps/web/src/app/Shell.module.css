@@ -1,0 +1,63 @@
+.shell { --header: 56px; min-height: 100dvh; display: flex; flex-direction: column; }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 30; padding: 10px 16px; border-radius: var(--r-full); background: var(--ink); color: var(--canvas); font-weight: 600; transform: translateY(-80px); }
+.skip:focus { transform: none; }
+
+.header {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--s-1); height: calc(var(--header) + var(--safe-top));
+  padding: var(--safe-top) var(--s-4) 0; background: var(--canvas); border-bottom: 1px solid var(--line);
+}
+.places { display: flex; gap: var(--s-1); padding-right: var(--s-3); margin-right: var(--s-2); border-right: 1px solid var(--line); }
+.place, .paper {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 14px; border-radius: var(--r-full); font-weight: 600; color: var(--ink-2);
+  white-space: nowrap; transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.place[aria-current='page'], .paper[aria-current='page'] { background: var(--soft); color: var(--ink); }
+.papers { display: flex; gap: 2px; min-width: 0; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.papers::-webkit-scrollbar { display: none; }
+.paper { flex: none; max-width: 220px; }
+.paper span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.dropTarget { box-shadow: 0 0 0 2px var(--accent-text); }
+/* A fade here is a mask that shows there is more to scroll to, not decoration. */
+.fadeRight { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.fadeLeft { mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+.fadeLeft.fadeRight { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.tools { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
+.wordmark { display: none; font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+.phoneOnly { display: none; }
+@media (hover: hover) { .place:hover, .paper:hover { color: var(--ink); } }
+
+.update { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); padding: var(--s-2) var(--s-4); background: var(--soft); font-weight: 600; }
+.update > span { margin-right: var(--s-2); }
+.update button:first-of-type { background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
+
+.main { flex: 1; padding-bottom: 128px; }
+.askDock { position: fixed; inset: auto 0 0; z-index: 9; display: flex; justify-content: center; padding: 0 var(--s-4) var(--s-5); pointer-events: none; }
+.bottom { display: none; }
+
+.drop { position: fixed; inset: 8px; z-index: 40; display: grid; place-items: center; border: 2px dashed var(--accent-text); border-radius: var(--r-lg); background: color-mix(in srgb, var(--canvas) 88%, transparent); font-size: var(--text-xl); font-weight: 700; pointer-events: none; }
+
+/* The header doubles as the title bar in the desktop app. */
+:global(html[data-desktop]) .header { -webkit-app-region: drag; user-select: none; }
+:global(html[data-desktop]) .header :is(a, button) { -webkit-app-region: no-drag; }
+:global(html[data-desktop='win32']) .header, :global(html[data-desktop='linux']) .header { padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 8px); }
+:global(html[data-desktop='darwin']) .header { padding-left: 88px; }
+
+@media (max-width: 759px) {
+  .header { --header: 52px; padding: var(--safe-top) calc(var(--s-2) + var(--safe-right)) 0 calc(var(--s-4) + var(--safe-left)); border-bottom: 0; }
+  .places, .papers, .addPaper, .askDock { display: none; }
+  .wordmark { display: block; }
+  .phoneOnly { display: contents; }
+  .main { padding-bottom: calc(96px + var(--safe-bottom)); }
+  .bottom {
+    position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+    padding: 6px var(--safe-right) calc(6px + var(--safe-bottom)) var(--safe-left); background: var(--canvas); border-top: 1px solid var(--line);
+  }
+  .bottomTab { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 48px; border-radius: var(--r-md); color: var(--ink-2); font-size: 12px; font-weight: 600; }
+  .bottomTab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .bottomTab :global(.lucide) { width: 24px; height: 24px; }
+  .bottomTab[aria-current='page'] { color: var(--ink); }
+  .bottomTab[aria-current='page'] :global(.lucide) { stroke-width: 2.25; }
+  .add { display: grid; place-items: center; min-height: 48px; border-radius: var(--r-md); }
+  .add span { display: grid; place-items: center; width: 48px; height: 40px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); }
+  .add:active span { background: var(--accent-press); }
+}

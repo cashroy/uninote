@@ -1,0 +1,14 @@
+.welcome { min-height: 100dvh; padding: calc(var(--s-5) + var(--safe-top)) var(--s-5) calc(var(--s-7) + var(--safe-bottom)); }
+.wordmark { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; }
+.form { display: grid; gap: var(--s-5); max-width: 480px; margin: clamp(24px, 7vh, 72px) auto 0; }
+.lede { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--text-lg); text-wrap: pretty; }
+.block { display: grid; gap: var(--s-2); }
+.names { display: grid; gap: var(--s-2); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.fine { color: var(--ink-2); font-size: var(--text-sm); }
+:global(html[data-desktop]) .wordmark { -webkit-app-region: drag; }
+:global(html[data-desktop='darwin']) .wordmark { padding-left: 64px; }
+@media (max-width: 759px) {
+  .form { margin-top: var(--s-5); }
+  .buttons { display: grid; }
+}

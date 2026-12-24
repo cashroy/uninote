@@ -15,5 +15,8 @@
   },
   "dependencies": {
     "lucide-react": "^1.96.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
   }
 }

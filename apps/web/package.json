@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node budget.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@uninote/core": "*",
+    "@uninote/ui": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5"
