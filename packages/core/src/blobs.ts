@@ -93,6 +93,8 @@ export async function opfsBackend(folder = 'files'): Promise<BlobBackend | undef
 
 /** File contents by hash. New files go to the first backend; reads look in all of them. */
 export class FileStore {
+  /** Set by sync while signed in: gets the contents of a file that is only in Drive. */
+  source: ((hash: string) => Promise<Blob>) | null = null;
   private readonly db: Database;
   private readonly backends: readonly BlobBackend[];
 
@@ -126,6 +128,17 @@ export class FileStore {
       if (blob) return blob.slice(0, blob.size, file.mime);
     }
     return undefined;
+  }
+
+  /**
+   * Contents of a file someone wants to open, downloading them when they are only in Drive.
+   * Undefined when they are not here and there is nowhere to get them. Throws when a download fails.
+   */
+  async open(file: Pick<FileRecord, 'id' | 'mime'>): Promise<Blob | undefined> {
+    const here = await this.read(file);
+    if (here || !this.source) return here;
+    const blob = await this.source(file.id);
+    return blob.slice(0, blob.size, file.mime);
   }
 
   async has(hash: string): Promise<boolean> {
@@ -174,8 +187,9 @@ export class FileStore {
   }
 }
 
-export async function openFileStore(db: Database): Promise<FileStore> {
-  const opfs = typeof navigator === 'undefined' ? undefined : await opfsBackend();
+/** `folder` keeps each library's files apart when a device holds more than one. See libraries.ts. */
+export async function openFileStore(db: Database, folder?: string): Promise<FileStore> {
+  const opfs = typeof navigator === 'undefined' ? undefined : await opfsBackend(folder);
   const fallback = indexedDbBackend(db);
   return new FileStore(db, opfs ? [opfs, fallback] : [fallback]);
 }

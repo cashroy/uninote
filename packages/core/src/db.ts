@@ -1,9 +1,9 @@
 import { type IDBPDatabase, type IDBPObjectStore, type IDBPTransaction, openDB } from 'idb';
-import { type Hlc, isHlc, maxHlc, nextHlc } from './clock';
+import { type Hlc, isHlc, maxHlc, nextHlc, parseHlc } from './clock';
 import { newId } from './ids';
 import {
   type Change, type Conflict, conflictCopy, dropSupersededText, keepBothFields, mergeChange, mergeRecord, type MergeResult,
-  mergeVectors, sameValue, type StoredRecord,
+  mergeVectors, sameValue, type StoredRecord, type VersionVector,
 } from './merge';
 import { type Migration, MIGRATIONS, runMigrations } from './migrations';
 import { type NewRecord, type Patch, type TableName, TABLE_NAMES, TABLES, type Tables, isTableName } from './schema';
@@ -170,7 +170,7 @@ type Listener = (tables: ReadonlySet<TableName>) => void;
 // The table properties (`db.papers` and so on) are declared by the interface below and set in the constructor.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Database {
-  readonly deviceId: string;
+  private currentDevice: string;
   readonly schema: number;
   /** Device-only storage. Never synced. */
   readonly local: LocalStore;
@@ -185,7 +185,7 @@ export class Database {
   /** @internal */
   constructor(idb: IDBPDatabase, deviceId: string, now: () => number) {
     this.idb = idb;
-    this.deviceId = deviceId;
+    this.currentDevice = deviceId;
     this.schema = idb.version;
     this.now = now;
     this.local = new LocalStore(idb);
@@ -210,6 +210,11 @@ export class Database {
         restore: (id: string) => this.write((tx) => tx[table].restore(id)),
       })),
     );
+  }
+
+  /** Who writes here. Only changes when sync finds another copy of this library using the same id. */
+  get deviceId(): string {
+    return this.currentDevice;
   }
 
   /**
@@ -247,7 +252,7 @@ export class Database {
           save(table, id, existing, {
             ...TABLES[table].defaults,
             ...data,
-            createdAt: existing?.createdAt ?? this.now(),
+            createdAt: existing && isWhole(existing) ? existing.createdAt : this.now(),
             deletedAt: null,
           });
         const change = async (current: StoredRecord, patch: object) => {
@@ -262,7 +267,8 @@ export class Database {
           async create(input: { id?: string }) {
             const { id = newId(), ...data } = input;
             const existing = await load(id);
-            if (existing && !existing.deletedAt) throw new Error(`${table} ${id} already exists`);
+            // One that is only half here, because sync brought an edit before the record itself, is not in the way.
+            if (existing && isWhole(existing) && !existing.deletedAt) throw new Error(`${table} ${id} already exists`);
             return toPublic(table, await insert(id, existing, clean(table, data)));
           },
           async update(id: string, patch: object | ((current: unknown) => object)) {
@@ -353,6 +359,44 @@ export class Database {
     });
   }
 
+  /** @internal See `ChangeLog.changeDevice`. */
+  async changeDevice(after: Hlc | null): Promise<string> {
+    return this.mutate(async ({ tx }) => {
+      const old = this.deviceId;
+      const fresh = newId(12);
+      const mine = (stamp: Hlc) => isHlc(stamp) && parseHlc(stamp).deviceId === old && (!after || stamp > after);
+      const restamp = (stamp: Hlc) => (mine(stamp) ? stamp.slice(0, -old.length) + fresh : stamp);
+      const vector = (v: VersionVector): VersionVector => {
+        const seen = v[old];
+        if (!seen || !mine(seen)) return v;
+        const { [old]: _, ...rest } = v;
+        return { ...rest, ...(after ? { [old]: after } : {}), [fresh]: restamp(seen) };
+      };
+      const vectors = (all: Record<string, VersionVector>) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, vector(v)]));
+      for (const table of TABLE_NAMES) {
+        const store = tx.objectStore(table);
+        for (const record of (await store.getAll()) as StoredRecord[]) {
+          if (!Object.values(record._s).some(mine) && !Object.values(record._v ?? {}).some((v) => v[old] && mine(v[old]))) continue;
+          const updatedAt = restamp(record.updatedAt);
+          await store.put({
+            ...record,
+            updatedAt,
+            deviceId: isHlc(updatedAt) ? parseHlc(updatedAt).deviceId : record.deviceId,
+            _s: Object.fromEntries(Object.entries(record._s).map(([k, v]) => [k, restamp(v)])),
+            ...(record._v ? { _v: vectors(record._v) } : {}),
+          });
+        }
+      }
+      const log = tx.objectStore('_changes');
+      for (const change of (await log.getAll()) as LoggedChange[]) {
+        await log.put({ ...change, at: restamp(change.at), ...(change.seen ? { seen: vectors(change.seen) } : {}) });
+      }
+      await tx.objectStore('_meta').put(fresh, 'deviceId');
+      this.currentDevice = fresh;
+      return fresh;
+    });
+  }
+
   private async mutate<R>(
     work: (context: { tx: AnyTx<'readwrite'>; touched: Set<TableName>; tick: () => Hlc; clock: Clock }) => Promise<R>,
   ): Promise<R> {
@@ -366,6 +410,8 @@ export class Database {
     let value: R;
     try {
       const meta = tx.objectStore('_meta');
+      // Read every time, because sync in another tab may have given this library a new id.
+      this.currentDevice = ((await meta.get('deviceId')) as string | undefined) ?? this.currentDevice;
       const start = ((await meta.get('clock')) as Hlc | undefined) ?? null;
       const clock = new Clock(start, this.deviceId, this.now);
       value = await work({ tx, touched, tick: () => clock.tick(), clock });
@@ -457,7 +503,7 @@ class ChangeLog {
     for (const name of TABLE_NAMES) tables[name] = (await tx.objectStore(name).getAll()) as StoredRecord[];
     return {
       schema: this.db.schema,
-      deviceId: this.db.deviceId,
+      deviceId: ((await tx.objectStore('_meta').get('deviceId')) as string | undefined) ?? this.db.deviceId,
       seq: Math.max(cursor ? Number(cursor.key) : 0, trimmed),
       clock: ((await tx.objectStore('_meta').get('clock')) as Hlc | undefined) ?? null,
       tables,
@@ -470,6 +516,16 @@ class ChangeLog {
     await tx.objectStore('_changes').delete(IDBKeyRange.upperBound(seq));
     await tx.objectStore('_meta').put(seq, 'trimmed');
     await tx.done;
+  }
+
+  /**
+   * Take a new device id, because another copy of this library (a restored backup, a cloned computer)
+   * is writing with the same one. Everything written here after `after`, the last stamp both copies
+   * share, is stamped again as the new device. Without that, one copy's edit would look as if it had
+   * seen the other's, and would replace it without keeping both. Returns the new id.
+   */
+  changeDevice(after: Hlc | null): Promise<string> {
+    return this.db.changeDevice(after);
   }
 }
 
