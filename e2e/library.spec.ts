@@ -1,3 +1,4 @@
+import type { Database } from '@uninote/core';
 import { DEV, expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, test } from './helpers';
 import type { Page } from '@playwright/test';
 import { codePy, hostileDocx, hostileHtml, hostilePdf, hostileSvg, labDocx, lecturePdf, longPdf, readingMd, type Sample, scannedPdf, sheetXlsx, slidesPptx, unknownFile, whiteboardPng } from './samples';
@@ -281,7 +282,7 @@ test('reading a long PDF carries on after a reload', async ({ page }) => {
   await page.locator('input[aria-label="Files to add"]').first().setInputFiles(longPdf(1500));
   const progress = () =>
     page.evaluate(async () => {
-      const { db } = (window as unknown as { uninoteDev: { db: import('@uninote/core').Database } }).uninoteDev;
+      const { db } = (window as unknown as { uninoteDev: { db: Database } }).uninoteDev;
       const [file] = await db.files.list();
       return (file && (await db.local.get<{ state: string; done: number; total: number }>('text', file.id))) ?? { state: 'none', done: 0, total: 0 };
     });

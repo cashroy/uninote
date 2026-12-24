@@ -21,7 +21,8 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
     // Safari's engine, because iPhone is a main target. It is not a real iPhone: check there too.
-    { name: 'iphone', use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
+    // It is slow on Windows: a flow that takes Chrome 2 seconds takes it 10, so it gets longer.
+    { name: 'iphone', timeout: 45_000, use: { ...devices['iPhone 14'], viewport: { width: 390, height: 844 } } },
   ],
   webServer: [
     { command: `npm run preview -w @uninote/web -- --port ${PREVIEW}`, url: `http://localhost:${PREVIEW}/app/`, reuseExistingServer: !process.env.CI },

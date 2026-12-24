@@ -1,3 +1,4 @@
+import type { Database } from '@uninote/core';
 import type { Page } from '@playwright/test';
 import { DEV, expect, expectAccessible, expectNoSideScroll, firstRun, isPhone, test } from './helpers';
 import { lecturePdf } from './samples';
@@ -76,7 +77,7 @@ test('a conflict copy is compared and both can be kept', async ({ page }) => {
   await page.goto(`${DEV}/app/`);
   await firstRunHere(page);
   const id = await page.evaluate(async () => {
-    const { db } = (window as unknown as { uninoteDev: { db: import('@uninote/core').Database } }).uninoteDev;
+    const { db } = (window as unknown as { uninoteDev: { db: Database } }).uninoteDev;
     const [paper] = await db.papers.list();
     const note = await db.notes.create({ title: 'Shared', body: 'Same line\n\nMine only', paperId: paper!.id });
     await db.notes.create({ body: 'Same line\n\nOther only', conflictOf: note.id });
