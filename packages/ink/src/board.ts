@@ -37,6 +37,8 @@ export interface BoardEvents {
   /** Tapped with a finger, for example to hear what was being said then. Return true if you used it. */
   element?: (e: Element, pageId: string) => boolean;
   failed?: (error: unknown) => void;
+  /** Fingers moved the page. */
+  moved?: () => void;
 }
 
 const GAP = 16;
@@ -136,7 +138,8 @@ export class Board {
     this.ctx = this.base.getContext('2d')!;
     this.live = new LiveInk(this.el, 1, 1);
     this.hand = new Hand(options.hand, {
-      done: () => this.did(this.working!.id),
+      done: () => this.noteStep(this.working!.id),
+      link: (link) => events.link?.(link),
       select: (ids) => this.select(ids.length ? { pageId: this.working!.id, ids } : null),
       type: (at, existing) => events.type?.({ pageId: this.working!.id, ...at }, existing),
       tape: (tape) => this.toggleTape(tape),
@@ -185,6 +188,7 @@ export class Board {
         const o = old.get(p.id);
         if (o && (o.template !== p.template || o.colour !== p.colour || o.width !== p.width || o.height !== p.height)) this.stale(p.id, null);
       }
+      for (const id of [...this.docs.keys()]) if (!this.placed.some((p) => p.id === id)) void this.closePage(id);
       if (this.chosen && !this.placed.some((p) => p.id === this.chosen!.pageId)) this.select(null);
       this.hold();
       this.changed();
@@ -306,6 +310,17 @@ export class Board {
   zoomFit() {
     this.zoomBy(this.fitScale / this.view.scale);
   }
+  /** Show one whole page, for presenting. */
+  fitPage(index: number) {
+    const p = this.placed[clamp(index, 0, this.placed.length - 1)];
+    if (!p) return;
+    const scale = Math.min(this.size.width / p.w, this.size.height / p.h);
+    this.stopGlide();
+    this.view = { scale, x: this.size.width / 2 - (p.x + p.w / 2) * scale, y: this.size.height / 2 - (p.y + p.h / 2) * scale };
+    this.sharp = scale;
+    this.draw();
+    this.changed();
+  }
   scrollBy(dx: number, dy: number) {
     this.shift(-dx, -dy, 1, 0, 0);
   }
@@ -370,6 +385,7 @@ export class Board {
       },
       viewEnd: ({ x, y }) => {
         this.before = null;
+        this.events.moved?.();
         if (Math.hypot(x, y) > 0.15) this.slide(x, y);
       },
       viewCancel: () => {
@@ -506,8 +522,8 @@ export class Board {
       this.draw();
       this.changed();
     }, (error) => {
-      this.docs.delete(id);
-      this.events.failed?.(error);
+      // Kept as failed, or every frame would try again.
+      if (!this.gone) this.events.failed?.(error);
     });
     return entry;
   }
@@ -533,7 +549,8 @@ export class Board {
 
   // ---- undo ----
 
-  private did(pageId: string) {
+  /** Something was done on a page outside the board, such as in the zoom box, which undo should take back. */
+  noteStep(pageId: string) {
     this.undoPages.push(pageId);
     this.redoPages = [];
     this.changed();
@@ -567,7 +584,7 @@ export class Board {
     if (!doc) return [];
     const ids = [...remove];
     const made = doc.change(add, ids);
-    if (made.length || ids.length) this.did(pageId);
+    if (made.length || ids.length) this.noteStep(pageId);
     return made;
   }
 
@@ -581,6 +598,11 @@ export class Board {
     const elements = s.ids.flatMap((id) => doc.get(id) ?? []);
     const area = this.drag ? this.dragged(this.drag) : unionAll(elements.map(bounds));
     return area && { ...s, elements, box: this.screenBox(page, area) };
+  }
+  /** A place on a page, in pixels within the board. */
+  toBoard(pageId: string, at: Point): Point | null {
+    const p = this.placed.find((q) => q.id === pageId);
+    return p ? apply(this.toScreen(p), at) : null;
   }
   /** A part of a page, in pixels within the board. */
   screenBox(page: PageView | string, r: Rect): Rect {

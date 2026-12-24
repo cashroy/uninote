@@ -43,6 +43,26 @@ export function widthAt(style: Style, pressure: number, altitude: number, dir: n
   }
 }
 
+/**
+ * Which way, and how fast, the curve leaves sample `i` and arrives at the next. Takes the uneven gaps
+ * between samples into account (centripetal), so a sharp corner after a long line stays sharp instead
+ * of swinging past it.
+ */
+function tangents(points: Samples, i: number): [ax: number, ay: number, bx: number, by: number] {
+  const n = points.length / STRIDE;
+  const at = (k: number, f: number) => points[Math.min(n - 1, Math.max(0, k)) * STRIDE + f]!;
+  const gap = (a: number, b: number) => Math.sqrt(Math.hypot(at(a, 0) - at(b, 0), at(a, 1) - at(b, 1)));
+  const [d1, d2, d3] = [gap(i, i - 1), gap(i + 1, i), gap(i + 2, i + 1)];
+  const axis = (f: number): [number, number] => {
+    const [p0, p1, p2, p3] = [at(i - 1, f), at(i, f), at(i + 1, f), at(i + 2, f)];
+    const m1 = d1 ? p2 - p1 + d2 * ((p1 - p0) / d1 - (p2 - p0) / (d1 + d2)) : p2 - p1;
+    const m2 = d3 ? p2 - p1 + d2 * ((p3 - p2) / d3 - (p3 - p1) / (d2 + d3)) : p2 - p1;
+    return [m1, m2];
+  };
+  const [[ax, bx], [ay, by]] = [axis(0), axis(1)];
+  return [ax, ay, bx, by];
+}
+
 /** The curve through the samples, close enough together to draw as straight pieces: x, y, half width. */
 export function outline(points: Samples, style: Style): Float32Array {
   const n = points.length / STRIDE;
@@ -56,15 +76,18 @@ export function outline(points: Samples, style: Style): Float32Array {
     out.push(x, y, last);
   };
   for (let i = 0; i < n - 1; i++) {
-    const [x0, y0, x1, y1, x2, y2, x3, y3] = [at(i - 1, 0), at(i - 1, 1), at(i, 0), at(i, 1), at(i + 1, 0), at(i + 1, 1), at(i + 2, 0), at(i + 2, 1)];
-    const bend = Math.hypot(x0 - 2 * x1 + x2, y0 - 2 * y1 + y2) + Math.hypot(x1 - 2 * x2 + x3, y1 - 2 * y2 + y3);
+    const [x1, y1, x2, y2] = [at(i, 0), at(i, 1), at(i + 1, 0), at(i + 1, 1)];
+    // Two readings in one place add nothing but a knob.
+    if (x1 === x2 && y1 === y2) continue;
+    const [ax, ay, bx, by] = tangents(points, i);
+    const bend = Math.hypot(ax - x2 + x1, ay - y2 + y1) + Math.hypot(bx - x2 + x1, by - y2 + y1);
     const steps = Math.min(12, Math.max(1, Math.ceil(Math.sqrt(bend / 0.35))));
     const dir = Math.atan2(y2 - y1, x2 - x1);
     for (let k = 0; k < steps; k++) {
       const t = k / steps;
-      const mix = (a: number, b: number, c: number, d: number) =>
-        0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-      add(mix(x0, x1, x2, x3), mix(y0, y1, y2, y3), at(i, 2) + (at(i + 1, 2) - at(i, 2)) * t, at(i, 3) + (at(i + 1, 3) - at(i, 3)) * t, dir);
+      const mix = (p: number, q: number, m: number, k: number) =>
+        p + m * t + (3 * (q - p) - 2 * m - k) * t * t + (2 * (p - q) + m + k) * t * t * t;
+      add(mix(x1, x2, ax, bx), mix(y1, y2, ay, by), at(i, 2) + (at(i + 1, 2) - at(i, 2)) * t, at(i, 3) + (at(i + 1, 3) - at(i, 3)) * t, dir);
     }
   }
   add(at(n - 1, 0), at(n - 1, 1), at(n - 1, 2), at(n - 1, 3), n > 1 ? Math.atan2(at(n - 1, 1) - at(n - 2, 1), at(n - 1, 0) - at(n - 2, 0)) : 0);
@@ -91,12 +114,13 @@ function ribbon(path: Path, c: Float32Array) {
   let from = 0;
   const angle = (i: number) => Math.atan2(c[3 * i + 4]! - c[3 * i + 1]!, c[3 * i + 3]! - c[3 * i]!);
   const piece = (a: number, b: number) => {
+    // Goes round the same way as `dot`, or the two would cancel out where they overlap.
     const right: [number, number][] = [];
     for (let i = a; i <= b; i++) {
       const [px, py] = [c[3 * Math.max(a, i - 1)]!, c[3 * Math.max(a, i - 1) + 1]!];
       const [qx, qy] = [c[3 * Math.min(b, i + 1)]!, c[3 * Math.min(b, i + 1) + 1]!];
       const l = Math.hypot(qx - px, qy - py) || 1;
-      const [nx, ny, w] = [(-(qy - py) / l), (qx - px) / l, c[3 * i + 2]!];
+      const [nx, ny, w] = [(qy - py) / l, -(qx - px) / l, c[3 * i + 2]!];
       const [x, y] = [c[3 * i]!, c[3 * i + 1]!];
       if (i === a) path.moveTo(x + nx * w, y + ny * w);
       else path.lineTo(x + nx * w, y + ny * w);
@@ -123,10 +147,8 @@ function curve(path: Path, points: Samples) {
   path.moveTo(at(0, 0), at(0, 1));
   if (n === 1) path.lineTo(at(0, 0) + 0.01, at(0, 1));
   for (let i = 0; i < n - 1; i++) {
-    path.bezierCurveTo(
-      at(i, 0) + (at(i + 1, 0) - at(i - 1, 0)) / 6, at(i, 1) + (at(i + 1, 1) - at(i - 1, 1)) / 6,
-      at(i + 1, 0) - (at(i + 2, 0) - at(i, 0)) / 6, at(i + 1, 1) - (at(i + 2, 1) - at(i, 1)) / 6, at(i + 1, 0), at(i + 1, 1),
-    );
+    const [ax, ay, bx, by] = tangents(points, i);
+    path.bezierCurveTo(at(i, 0) + ax / 3, at(i, 1) + ay / 3, at(i + 1, 0) - bx / 3, at(i + 1, 1) - by / 3, at(i + 1, 0), at(i + 1, 1));
   }
 }
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { look, outline } from '../src/brush';
 import { eraseAlong } from '../src/erase';
 import { PageDoc } from '../src/doc';
 import { transformed } from '../src/geometry';
@@ -66,6 +67,24 @@ const line = (x1: number, y1: number, x2: number, y2: number, extra: Partial<Str
   kind: 'stroke', layer: 0, at: 1000, shape: 'free', style: { tool: 'pen', colour: '#0b0b0b', width: 2 }, points: walk([[x1, y1], [x2, y2]], 1, 0), ...extra,
 });
 const any = () => true;
+
+describe('ink', () => {
+  const style = { tool: 'pen' as const, colour: '#0b0b0b', width: 2 };
+  it('keeps a sharp corner sharp, however far apart the readings are', () => {
+    const c = outline(toSamples([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 101, y: 1 }, { x: 100, y: 100 }]), style);
+    const xs = Array.from({ length: c.length / 3 }, (_, i) => c[3 * i]!);
+    expect(Math.max(...xs)).toBeLessThan(102.5);
+  });
+  it('draws every part the same way round, so that overlaps never cancel out', () => {
+    const loops: Point[][] = [];
+    look({ shape: 'free', style, points: walk([[0, 0], [80, 60], [160, 0]]) }).build({
+      moveTo: (x, y) => void loops.push([{ x, y }]), lineTo: (x, y) => void loops.at(-1)!.push({ x, y }),
+      bezierCurveTo: (_a, _b, _c, _d, x, y) => void loops.at(-1)!.push({ x, y }), closePath: () => undefined,
+    });
+    const area = (l: Point[]) => l.reduce((s, p, i) => s + p.x * l[(i + 1) % l.length]!.y - l[(i + 1) % l.length]!.x * p.y, 0);
+    expect(new Set(loops.map((l) => Math.sign(area(l))))).toEqual(new Set([1]));
+  });
+});
 
 describe('erasing', () => {
   it('takes whole strokes, cuts them, or takes only highlighter', () => {

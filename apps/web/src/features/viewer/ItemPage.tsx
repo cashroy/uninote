@@ -1,6 +1,8 @@
 import { Button, EmptyState, IconBack } from '@uninote/ui';
 import { useNavigate, useParams } from 'react-router';
 import { NotFound } from '../../app/ErrorPage';
+import { ITEM_VIEWS } from '../../app/features';
+import { Loaded } from '../../app/lazy';
 import { Page } from '../../app/Page';
 import { paths } from '../../app/paths';
 import { useLive } from '../../data';
@@ -16,6 +18,8 @@ export default function ItemPage() {
   if (!found) return null;
   const { item, paper } = found;
   if (!item) return <NotFound />;
+  const view = ITEM_VIEWS.find((v) => v.appliesTo(item));
+  if (view) return <Loaded key={item.id} load={view.load} props={{ item }} />;
   return (
     <Page
       title={item.title} detail={[paper?.name, itemLabel(item), item.week && `Week ${item.week}`].filter(Boolean).join(' · ')}

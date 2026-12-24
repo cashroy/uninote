@@ -6,7 +6,7 @@ import { eraseAlong, type EraseMode } from './erase';
 import type { Reading } from './input';
 import { apply, invert, type LiveInk, type Matrix, scaleOf } from './live';
 import { type Clean, follow, isScratch, recognise } from './shapes';
-import { type Colour, type Element, type ElementId, type Layer, type Point, type Samples, STRIDE, type Style, type Tape, type TextBox } from './types';
+import { type Colour, type Element, type ElementId, type Layer, type LinkBox, type Point, type Samples, STRIDE, type Style, type Tape, type TextBox } from './types';
 
 export type ToolState =
   | { kind: 'write'; style: Style }
@@ -55,6 +55,8 @@ export interface HandEvents {
   /** Tapped to type here, or tapped some text to change it. */
   type(at: Point, existing: TextBox | null): void;
   tape(tape: Tape): void;
+  /** Tapped a link while writing. */
+  link?(link: LinkBox): void;
   /** The layer is locked or hidden, so nothing was drawn. */
   refused(why: 'locked' | 'hidden'): void;
 }
@@ -317,6 +319,8 @@ export class Hand {
       const at = { x: raw[0]!, y: raw[1]! };
       const tape = doc.near(grow({ ...at, width: 0, height: 0 }, 2)).reverse().find((e): e is Tape => e.kind === 'tape' && !this.options.hidden[e.layer] && touches(e, at, at, 0));
       if (tape) return this.events.tape(tape);
+      const link = this.events.link && doc.near({ ...at, width: 0, height: 0 }).reverse().find((e): e is LinkBox => e.kind === 'link' && !this.options.hidden[e.layer]);
+      if (link) return this.events.link!(link);
     }
     if (this.options.scratch && raw[raw.length - 1]! >= SCRATCH && style.tool !== 'highlighter' && !this.edge && isScratch(raw)) {
       const under = this.scratched(doc, raw);

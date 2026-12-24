@@ -20,6 +20,8 @@ export interface Feature {
   addActions?: AddAction[];
   /** Entries in the menu on each item in a paper. */
   itemActions?: ItemAction[];
+  /** Kinds of item with a screen of their own, in place of the document viewer. */
+  itemViews?: ItemView[];
   /** Sections on the settings page. */
   settings?: SettingsSection[];
   /** What the Ask bar can do. */
@@ -54,6 +56,8 @@ export interface AddAction {
   icon: Icon;
   order: number;
   load?: Load<AddActionProps>;
+  /** Also a button at the top of each paper, for things started from there every week. */
+  inPaper?: boolean;
 }
 
 export interface AddActionProps {
@@ -70,6 +74,14 @@ export interface ItemAction {
   order: number;
   appliesTo?: (item: Item) => boolean;
   load: Load<{ item: Item; onClose: () => void }>;
+}
+
+export interface ItemView {
+  appliesTo: (item: Item) => boolean;
+  /** Fills the window, so it needs its own way back. */
+  load: Load<{ item: Item }>;
+  /** The same thing in part of the window, next to something else. Whatever is around it closes it. */
+  beside?: Load<{ item: Item }>;
 }
 
 export interface SettingsSection {
