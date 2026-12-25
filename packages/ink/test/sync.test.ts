@@ -127,7 +127,7 @@ it('brings in ink that a device skipped before its app was updated', async () =>
   // The owner updates the app. Nothing new is written anywhere.
   delete options.migrations;
   await old.restart();
-  expect(old.db.schema).toBe(2);
+  expect(old.db.schema).toBe(MIGRATIONS.length);
   expect(await old.db.inkChunks.list()).toEqual([]);
   await old.sync();
   expect((await page(old, id)).length).toBeGreaterThan(0);

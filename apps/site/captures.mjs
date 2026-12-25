@@ -133,7 +133,7 @@ export const CAPTURES = {
           marks: [{ at: 63, label: 'On the test' }], parts: [], transcriptState: 'done', transcriptId: 'demo', language: 'en',
           transcript: lines.map((text, i) => ({ start: i * 9, end: i * 9 + 8.5, text })),
         });
-        const item = await db.items.create({ paperId: paper.id, type: 'recording', kind: 'recording', title: recording.title, week: 6, position: 9, recordingId: recording.id, fileId: file.id });
+        const item = await db.items.create({ paperId: paper.id, type: 'recording', kind: 'lecture', title: recording.title, week: 6, position: 9, recordingId: recording.id, fileId: file.id });
         history.replaceState(null, '', `/app/items/${item.id}`);
       }, audio);
       await page.reload();

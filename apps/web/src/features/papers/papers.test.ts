@@ -3,6 +3,7 @@ import { type Database, FileStore, indexedDbBackend, newId, openDatabase } from 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { guessFromName, guessFromText, titleFrom } from './guess';
 import { addItem, deleteItems, emptyDeleted, listDeleted, moveItems, renameItem, restoreItems, restorePaper } from './items';
+import { placeLabel } from './kinds';
 
 describe('guessing from a name', () => {
   const pdf = (name: string) => guessFromName({ name, mime: '' });
@@ -117,4 +118,9 @@ describe('changing items', () => {
     await restorePaper(slow, paper.id);
     expect((await slow.items.list({ where: { paperId: paper.id } })).map((i) => i.title)).toEqual(['during']);
   });
+});
+
+it('names an item of a kind that only a newer version knows', () => {
+  const item = { type: 'file', kind: 'hologram' as never, week: 3 } as const;
+  expect(placeLabel(item)).toBe('Week 3 file');
 });
