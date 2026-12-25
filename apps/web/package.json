@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node budget.mjs",
+    "build": "vite build && node budget.mjs && node ../../tools/notices.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "markdown-it": "^15.2.1",
     "mediabunny": "^1.66.8",
     "onnxruntime-web": "^1.31.1",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "prosemirror-commands": "^1.7.3",
     "prosemirror-dropcursor": "^1.8.4",

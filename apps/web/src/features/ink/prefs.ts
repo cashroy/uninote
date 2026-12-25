@@ -1,6 +1,6 @@
 import type { Database } from '@uninote/core';
 import type { EraseMode, Style } from '@uninote/ink';
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useDb } from '../../data';
 import type { PaperChoice } from './notebooks';
 
@@ -22,6 +22,8 @@ export interface Prefs {
   paper: PaperChoice & { layout: 'pages' | 'endless' };
   /** Whether the tip about drawing with a finger has been shown. */
   fingerTip: boolean;
+  /** Read new handwriting without being asked, which uses the day's AI. */
+  autoRead: boolean;
 }
 
 /** Nothing smaller than an iPad works with an Apple Pencil, so there a finger is the only pen. */
@@ -39,7 +41,7 @@ export const defaultPrefs = (): Prefs => ({
   tape: { colour: '#e3b341', width: 22 },
   text: { size: 16, colour: '#0b0b0b' },
   paper: { template: 'ruled', colour: 'white', landscape: false, layout: 'pages' },
-  fingerTip: false,
+  fingerTip: false, autoRead: false,
 });
 
 export async function readPrefs(db: Database): Promise<Prefs> {
@@ -61,6 +63,13 @@ export function useStoredPrefs(): [Prefs | undefined, SetPrefs] {
     });
   }, [db]);
   return [prefs, set];
+}
+
+/** What has been chosen for writing, for everything inside. Waits until it is read. */
+export function WithPrefs({ children }: { children: ReactNode }) {
+  const [prefs, setPrefs] = useStoredPrefs();
+  const value = useMemo(() => (prefs ? ([prefs, setPrefs] as [Prefs, SetPrefs]) : null), [prefs, setPrefs]);
+  return value && createElement(PrefsContext.Provider, { value }, children);
 }
 
 export const PrefsContext = createContext<[Prefs, SetPrefs] | null>(null);

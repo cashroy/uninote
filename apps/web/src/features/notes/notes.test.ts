@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { type Database, newId, openDatabase } from '@uninote/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { draftKey, forgetDrafts } from './drafts';
 import { parseMarkdown, toMarkdown } from './markdown';
 import { conflicts, nameFrom, newNote, NoteSaver, saveNote } from './save';
 
@@ -52,9 +53,9 @@ describe('saving', () => {
     paperId = (await db.papers.create({ name: 'P' })).id;
   });
   /** Opening the app again. It looks for drafts once each time, so it needs a fresh copy of the module. */
-  const nextVisit = async () => {
+  const nextVisit = async (opened = db) => {
     vi.resetModules();
-    await (await import('./save')).recoverDrafts(db);
+    await (await import('./save')).recoverDrafts(opened);
   };
   const make = async (body = '') => {
     const item = (await db.items.get(await newNote(db, { paperId, week: 1, body })))!;
@@ -98,6 +99,30 @@ describe('saving', () => {
     expect(store.size).toBe(1);
     await nextVisit();
     expect((await db.notes.get(note.id))!.body).toBe('start and more');
+    expect(store.size).toBe(0);
+  });
+
+  it('keeps them for their own library when another one opens first, and until that library is removed', async () => {
+    const { note } = await make('start');
+    const saver = new NoteSaver(db, note);
+    const typeAndClose = async (body: string) => {
+      saver.change(() => body);
+      vi.spyOn(db, 'write').mockReturnValueOnce(new Promise(() => undefined) as never);
+      saver.leave();
+      await Promise.resolve();
+    };
+    await typeAndClose('start and more');
+    const other = await openDatabase({ name: `t-${newId()}` });
+    await nextVisit(other);
+    expect(await other.notes.list()).toEqual([]);
+    forgetDrafts(other.idb.name);
+    expect(store.size).toBe(1);
+    await vi.waitFor(() => expect(vi.mocked(db.write)).toHaveBeenCalled());
+    await nextVisit();
+    expect((await db.notes.get(note.id))!.body).toBe('start and more');
+    expect(store.size).toBe(0);
+    store.set(draftKey(db.idb.name, note.id), '{}');
+    forgetDrafts(db.idb.name);
     expect(store.size).toBe(0);
   });
 

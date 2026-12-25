@@ -39,7 +39,7 @@ it('adds, moves, turns, copies and removes pages', async () => {
   expect(await ids()).toEqual([front, first!.id, last, middle]);
   await movePage(db, await pages(), 0, 9);
   expect(await ids()).toEqual([front, first!.id, last, middle]);
-  await turnPage(db, (await pages())[0]!);
+  await turnPage(db, notebook, (await pages())[0]!);
   expect((await pages())[0]!.turned).toBe(90);
 
   const session = await PageSession.open(db, first!.id);

@@ -2,6 +2,7 @@ import type { Feature } from './feature';
 import account from '../features/account';
 import ask from '../features/ask';
 import capture from '../features/capture';
+import desktop from '../features/desktop';
 import dev from '../features/dev';
 import focus from '../features/focus';
 import grades from '../features/grades';
@@ -21,7 +22,7 @@ import welcome from '../features/welcome';
 
 /** Every feature. All milestones are already listed, so filling one in does not touch this file. */
 export const FEATURES: readonly Feature[] = [
-  account, ask, capture, dev, focus, grades, ink, make, notes, papers, plan, recorder, search, settings, sharing, study, today, viewer, welcome,
+  account, ask, capture, desktop, dev, focus, grades, ink, make, notes, papers, plan, recorder, search, settings, sharing, study, today, viewer, welcome,
 ];
 
 const byOrder = (a: { order: number }, b: { order: number }) => a.order - b.order;

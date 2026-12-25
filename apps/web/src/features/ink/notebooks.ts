@@ -1,5 +1,6 @@
 import type { Database, InkPage, Notebook, PageColour, PageTemplate, Reader } from '@uninote/core';
 import { newId } from '@uninote/core';
+import { ensureNotebook, ensurePage } from './document';
 import { deletePage, loadDoc, PAGE_SIZES, PageDoc, without, writeSaves } from '@uninote/ink';
 
 export interface PaperChoice {
@@ -37,8 +38,10 @@ export function positionAfter(pages: readonly InkPage[], index: number): number 
 export async function addPage(db: Database, notebook: Notebook, pages: readonly InkPage[], index: number, choice?: PaperChoice): Promise<string> {
   const like = pages[index] ?? pages[0];
   const { template, colour, width, height } = choice ? { ...choice, ...sizeOf(choice.landscape) } : like ?? { template: notebook.template, colour: notebook.colour, ...PAGE_SIZES.portrait };
-  const page = await db.inkPages.create({ notebookId: notebook.id, position: positionAfter(pages, index), template, colour, width, height });
-  return page.id;
+  return db.write(async (tx) => {
+    if (notebook.itemId) await ensureNotebook(tx, notebook.itemId);
+    return (await tx.inkPages.create({ notebookId: notebook.id, position: positionAfter(pages, index), template, colour, width, height })).id;
+  });
 }
 
 /** Put the page at `from` where the page at `to` is now. */
@@ -70,4 +73,8 @@ export async function removePage(db: Database, id: string): Promise<() => Promis
   return () => db.inkPages.restore(id);
 }
 
-export const turnPage = (db: Database, page: InkPage) => db.inkPages.update(page.id, { turned: ((page.turned + 90) % 360) as InkPage['turned'] });
+export const turnPage = (db: Database, notebook: Notebook, page: InkPage) =>
+  db.write(async (tx) => {
+    if (notebook.itemId) await ensurePage(tx, notebook.itemId, page);
+    await tx.inkPages.update(page.id, { turned: ((page.turned + 90) % 360) as InkPage['turned'] });
+  });

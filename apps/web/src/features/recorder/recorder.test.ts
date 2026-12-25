@@ -3,6 +3,7 @@ import { type Database, FileStore, indexedDbBackend, newId, openDatabase } from 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { finishSession } from './finish';
 import { AudioReader, BlobWriter, join, NoAudio, probe } from './media';
+import { locate } from './moments';
 import { recordingNow } from './now';
 import { pretendRecording } from './sample';
 import { RecorderService } from './service';
@@ -138,6 +139,26 @@ describe('finishing and recovering', () => {
     await finishSession(db, files, s);
     expect((await db.recordings.get(s.id))!.durationSeconds).toBeCloseTo(10800, 0);
   }, 60_000);
+  it('finds a moment again after a crash, and in pieces that could not be joined', async () => {
+    const store = new SessionStore(db);
+    const s = await savePieces(store, session(), [await pretendRecording(10), await pretendRecording(5)]);
+    await finishSession(db, files, s);
+    const made = (await db.recordings.get(s.id))!;
+    const get = (id: string) => (id === made.id ? made : undefined);
+    expect(locate({ recordingId: s.id, segment: 0, seconds: 4 }, get)!.at).toBeCloseTo(4, 1);
+    expect(locate({ recordingId: s.id, segment: 1, seconds: 2 }, get)!.at).toBeCloseTo(12, 0);
+    // Written in the seconds that a crash lost: the end of that piece, not the middle of the next.
+    expect(locate({ recordingId: s.id, segment: 0, seconds: 13 }, get)!.at).toBeCloseTo(10, 0);
+    expect(locate({ recordingId: s.id, segment: 7, seconds: 1 }, get)).toBeNull();
+    expect(locate({ recordingId: 'other', segment: 0, seconds: 1 }, get)).toBeNull();
+    // Pieces as recordings of their own, and one from before parts were kept.
+    const apart = { ...made, id: `${s.id}-1`, parts: [{ segment: 1, at: 0, seconds: 5 }], durationSeconds: 5 };
+    const first = { ...made, parts: [{ segment: 0, at: 0, seconds: 10 }] };
+    const both = (id: string) => [first, apart].find((r) => r.id === id);
+    expect(locate({ recordingId: s.id, segment: 1, seconds: 2 }, both)).toEqual({ recording: apart, at: 2 });
+    const old = { ...made, parts: [] };
+    expect(locate({ recordingId: s.id, segment: 0, seconds: 2 }, () => old)?.at).toBe(2);
+  });
   it('places marks by where each part really starts', () => {
     expect(placeMarks({ segments: [], marks: [{ segment: 1, seconds: 3, label: 'b' }, { segment: 0, seconds: 1, label: 'a' }] }, [0, 60.04])).toEqual([{ at: 1, label: 'a' }, { at: 63, label: 'b' }]);
   });
@@ -208,7 +229,7 @@ describe('the recorder', () => {
     last().tick();
     service.mark('Exam');
     await settled();
-    expect(recordingNow()?.recordingId).toBe(service.get().session!.id);
+    expect(recordingNow()).toMatchObject({ recordingId: service.get().session!.id, segment: 0, paused: false });
     // The window is gone without a word. The next one looks.
     const next = new RecorderService(db, files);
     const [left] = await next.leftovers();

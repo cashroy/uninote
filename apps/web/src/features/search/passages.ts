@@ -1,6 +1,7 @@
 import type { Database } from '@uninote/core';
 import { useEffect, useState } from 'react';
 import { useDb, useFiles } from '../../data';
+import { inkText, readInkPages, withInk } from '../ink/words';
 import { formatOf, hasText } from '../viewer/format';
 import { ask } from './client';
 import type { FoundPassage } from './search.worker';
@@ -36,7 +37,7 @@ export function findPassages(question: string, options: { paperIds?: string[]; i
   return ask({ type: 'passages', query: question, limit: 8, ...options });
 }
 
-/** All the text of one item: a file, a note or the transcript of a recording. */
+/** All the text of one item: a file with what was written on it, a note, the transcript of a recording, or the writing in a notebook that has been read. */
 export async function readItemText(db: Database, itemId: string): Promise<ItemText | undefined> {
   const item = await db.items.get(itemId);
   if (!item) return undefined;
@@ -44,6 +45,10 @@ export async function readItemText(db: Database, itemId: string): Promise<ItemTe
     const note = await db.notes.get(item.noteId);
     const pages = splitText(note?.body ?? '').map(plainText);
     return { state: pages.some(Boolean) ? 'done' : 'empty', unit: 'part', pages };
+  }
+  if (item.notebookId) {
+    const pages = (await readInkPages(db, item.notebookId)).map(inkText);
+    return { state: pages.some(Boolean) ? 'done' : 'empty', unit: 'page', pages };
   }
   const recording = item.recordingId ? await db.recordings.get(item.recordingId) : undefined;
   if (recording) {
@@ -55,7 +60,10 @@ export async function readItemText(db: Database, itemId: string): Promise<ItemTe
   if (!file || !hasText(formatOf(file))) return { state: 'unsupported', unit: 'part', pages: [] };
   const meta = await readMeta(db, file.id);
   const state = meta?.state ?? 'waiting';
-  return { state, unit: meta?.unit ?? 'part', pages: meta && state === 'done' ? await readPages(db, file.id, meta.total) : [] };
+  const pages = meta && state === 'done' ? await readPages(db, file.id, meta.total) : [];
+  // A scan has no words of its own, but what was written on it counts. While a file is still being read, wait for all of it.
+  const ink = state === 'done' || state === 'empty' ? withInk(pages, await readInkPages(db, `${item.id}-ink`)) : pages;
+  return { state: ink.some(Boolean) ? 'done' : state, unit: meta?.unit ?? 'part', pages: ink };
 }
 
 /** Whether an item's words can be used yet, kept up to date. Undefined while it is being looked up. */

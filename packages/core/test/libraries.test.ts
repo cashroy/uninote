@@ -66,6 +66,18 @@ describe('libraries on this device', () => {
     expect(await papers(next)).toEqual(['NEW']);
   });
 
+  it('also clears what is kept elsewhere, and tries again when that fails', async () => {
+    const theirs = await newLibrary(SAM);
+    await addPaper(theirs, 'STATS111');
+    await removeLibrary(theirs);
+    const cleared: string[] = [];
+    await finishRemovals(() => Promise.reject(new Error('Locked')));
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain(theirs);
+    await finishRemovals(async (name) => cleared.push(name));
+    await finishRemovals(async (name) => cleared.push(name));
+    expect(cleared).toEqual([theirs]);
+  });
+
   it('leaves the current library alone when removing another', async () => {
     const theirs = await newLibrary(SAM);
     await removeLibrary(theirs);

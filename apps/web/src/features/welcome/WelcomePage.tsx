@@ -2,6 +2,7 @@ import { addPaper, PAPER_WORDS, type PaperWord, termStartFrom } from '@uninote/c
 import { Button, IconAlert, IconUpload, SegmentedControl, Select } from '@uninote/ui';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Extra } from '../../app/lazy';
 import { usePageTitle } from '../../app/Page';
 import { paths } from '../../app/paths';
 import { keepStorage } from '../../app/storage';
@@ -16,6 +17,7 @@ const WEEKS = [
   { value: '', label: 'Not sure, or not started' },
   ...Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: `Week ${i + 1}` })),
 ];
+const oldLibrary = () => import('../desktop/WelcomeImport');
 const EXAMPLES = ['COMPX101', 'STATS111', 'Intro to Philosophy'];
 
 export default function WelcomePage() {
@@ -112,6 +114,7 @@ export default function WelcomePage() {
           <h1>What are you taking?</h1>
           <p className={styles.lede}>Name your {many} and each one gets its own space. You can change all of this later.</p>
         </div>
+        {window.uninote && <Extra load={oldLibrary} />}
         <div className={styles.block}>
           <p className="u-field__label">What do you call them?</p>
           <SegmentedControl wide label="What do you call them?" options={WORDS} value={word} onChange={setWord} />

@@ -8,6 +8,7 @@ import { CanvasSurface, dropCanvas, makeCanvas, paintAll, paintPaper, type Pictu
 import type { PageSession } from './session';
 import { PAPER } from './templates';
 import type { Element, ElementId, LinkBox, NewElement, Point, Rect, Tape, TextBox } from './types';
+import { Backdrop, type Under, type UnderPage } from './under';
 
 export type PageView = Pick<InkPage, 'id' | 'width' | 'height' | 'template' | 'colour' | 'turned'>;
 
@@ -26,6 +27,8 @@ export interface BoardOptions {
   pictures: Pictures;
   /** Look, with nothing that can be changed. */
   readOnly?: boolean;
+  /** A document to write on. Its pages are shown in place of paper. Stays the same for as long as the board is there. */
+  under?: Under;
 }
 
 export interface BoardEvents {
@@ -34,7 +37,7 @@ export interface BoardEvents {
   type?: (at: { pageId: string; x: number; y: number }, existing: TextBox | null) => void;
   link?: (link: LinkBox) => void;
   refused?: (why: 'locked' | 'hidden') => void;
-  /** Tapped with a finger, for example to hear what was being said then. Return true if you used it. */
+  /** Tapped with a finger, or with anything while only moving, for example to hear what was being said then. Return true if you used it. */
   element?: (e: Element, pageId: string) => boolean;
   failed?: (error: unknown) => void;
   /** Fingers moved the page. */
@@ -119,11 +122,15 @@ export class Board {
   private penRested: ReturnType<typeof setTimeout> | undefined;
   private penBusy = false;
   private panning = false;
+  /** How far the page was moved since the press, to tell a tap. */
+  private panned = 0;
+  private later: ReadonlySet<ElementId> = new Set();
   private straight: { x: number; y: number; angle: number } | null = null;
   private rulerDrag: Point | null = null;
   private last: Point = { x: 0, y: 0 };
   readonly revealed = new Set<ElementId>();
   private readonly stops: (() => void)[] = [];
+  private readonly backdrop: Backdrop | null;
   private gone = false;
   /** Times of drawing, for measuring. */
   readonly timing = { frames: [] as number[], tiles: 0 };
@@ -131,6 +138,7 @@ export class Board {
   constructor(host: HTMLElement, options: BoardOptions, events: BoardEvents) {
     this.options = options;
     this.events = events;
+    this.backdrop = options.under ? new Backdrop(options.under, () => this.draw()) : null;
     this.el = document.createElement('div');
     this.el.style.cssText = 'position:absolute;inset:0;overflow:hidden;contain:strict;cursor:crosshair';
     host.append(this.el);
@@ -170,6 +178,7 @@ export class Board {
     for (const t of this.tiles.values()) dropCanvas(t.canvas);
     this.spare.forEach(dropCanvas);
     this.live.destroy();
+    this.backdrop?.close();
     dropCanvas(this.base);
     this.el.remove();
   }
@@ -441,6 +450,7 @@ export class Board {
     this.last = at;
     if (this.options.readOnly && this.options.hand.tool.kind !== 'laser' || this.options.hand.tool.kind === 'pan') {
       this.panning = true;
+      this.panned = 0;
       return;
     }
     if (this.straight && this.onRuler(at)) {
@@ -463,7 +473,10 @@ export class Board {
     const at = this.spot(points.at(-1)!);
     const [dx, dy] = [at.x - this.last.x, at.y - this.last.y];
     this.last = at;
-    if (this.panning) return this.shift(dx, dy, 1, 0, 0);
+    if (this.panning) {
+      this.panned += Math.abs(dx) + Math.abs(dy);
+      return this.shift(dx, dy, 1, 0, 0);
+    }
     if (this.rulerDrag && this.straight) {
       this.straight = { ...this.straight, x: this.straight.x + dx, y: this.straight.y + dy };
       return this.changed();
@@ -480,6 +493,7 @@ export class Board {
     }, 500);
     if (this.panning) {
       this.panning = false;
+      if (!cut && this.panned < 6 && !this.options.readOnly) this.fingerTap(this.last);
       return;
     }
     if (this.rulerDrag) {
@@ -751,6 +765,25 @@ export class Board {
     this.changed();
   }
 
+  // ---- playing back ----
+
+  /** Every page that is in memory. */
+  open(): [string, PageDoc][] {
+    return [...this.docs].flatMap(([id, d]): [string, PageDoc][] => (d.session ? [[id, d.session.doc]] : []));
+  }
+  /** Shows these faintly, as writing that is still to come. */
+  setLater(next: ReadonlySet<ElementId>) {
+    const was = this.later;
+    this.later = next;
+    let any = false;
+    for (const [page, doc] of this.open()) {
+      let area: Rect | null = null;
+      for (const [a, b] of [[was, next], [next, was]] as const) for (const id of a) if (!b.has(id)) area = union(area, doc.box(id) ?? null);
+      if (area) [any] = [true, this.stale(page, area)];
+    }
+    if (any) this.draw();
+  }
+
   // ---- ruler ----
 
   static readonly RULER = 72;
@@ -829,6 +862,7 @@ export class Board {
     const shown = this.visible();
     const near = new Set<string>();
     const wanted: Omit<Tile, 'canvas' | 'stale' | 'used'>[] = [];
+    const behind: UnderPage[] = [];
     this.clock++;
     let more = false;
     const scale = this.sharp * ratio;
@@ -837,11 +871,16 @@ export class Board {
       near.add(p.id);
       const m = times([ratio, 0, 0, ratio, 0, 0], this.toScreen(p));
       ctx.setTransform(...m);
-      ctx.fillStyle = PAPER[p.colour];
-      ctx.fillRect(0, 0, p.width, p.height);
+      const isUnder = this.backdrop?.has(p.id);
+      if (isUnder) this.backdrop!.paint(ctx, p, m);
+      else {
+        ctx.fillStyle = PAPER[p.colour];
+        ctx.fillRect(0, 0, p.width, p.height);
+      }
       const back = invert(this.toScreen(p));
       const [a, b] = [apply(back, { x: 0, y: 0 }), apply(back, { x: width, y: height })];
       const seen: Rect = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+      if (isUnder) behind.push({ ...p, seen });
       const size = TILE / scale;
       const [c0, c1] = [Math.floor(Math.max(0, seen.x) / size), Math.floor((Math.min(p.width, seen.x + seen.width) - 0.01) / size)];
       const [r0, r1] = [Math.floor(Math.max(0, seen.y) / size), Math.floor((Math.min(p.height, seen.y + seen.height) - 0.01) / size)];
@@ -884,8 +923,10 @@ export class Board {
       if (!p) continue;
       near.add(p.id);
       this.load(p.id);
+      if (this.backdrop?.has(p.id) && !behind.some((b) => b.id === p.id)) behind.push({ ...p, seen: null });
     }
     this.closeFar(near);
+    this.backdrop?.want(behind, scale, this.penBusy);
     // Then the part of the page about to scroll in, a tile at a time, in frames with little else to do.
     if (!more && performance.now() - started < BUDGET / 2) more = this.drawAhead(scale);
     this.trim();
@@ -949,13 +990,19 @@ export class Board {
     ctx.rect(area.x, area.y, area.width, area.height);
     ctx.clip();
     const surface = new CanvasSurface(ctx, this.options.pictures);
-    paintPaper(surface, p, area);
+    if (this.backdrop?.has(p.id)) ctx.clearRect(area.x, area.y, area.width, area.height);
+    else paintPaper(surface, p, area);
     const doc = this.docs.get(p.id)?.session?.doc;
     if (doc) {
       const moving = this.drag && this.chosen?.pageId === p.id ? new Set(this.chosen.ids) : undefined;
-      paintAll(surface, doc.near(area), {
-        dark: p.colour === 'dark', revealed: this.revealed, hidden: this.options.hand.hidden, ...(moving ? { without: moving } : {}),
-      });
+      const options = { dark: p.colour === 'dark', revealed: this.revealed, hidden: this.options.hand.hidden, ...(moving ? { without: moving } : {}) };
+      const near = doc.near(area);
+      if (this.later.size) {
+        surface.fade = 0.16;
+        paintAll(surface, near.filter((e) => this.later.has(e.id)), options);
+        surface.fade = 1;
+      }
+      paintAll(surface, this.later.size ? near.filter((e) => !this.later.has(e.id)) : near, options);
     }
     ctx.restore();
     tile.stale = null;

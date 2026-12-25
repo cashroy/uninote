@@ -8,7 +8,7 @@ import { type BoardStore, useBoard } from './store';
 import type { ToolId } from './Toolbar';
 
 /** Choices for the tool in use. Changing a pen changes that favourite. */
-export function ToolOptions({ tool, side, store, onClose }: { tool: ToolId; side: BarSide; store: BoardStore; onClose: () => void }) {
+export function ToolOptions({ tool, side, store, onCards, onClose }: { tool: ToolId; side: BarSide; store: BoardStore; onCards: () => void; onClose: () => void }) {
   const [prefs, setPrefs] = usePrefs();
   const tapes = useBoard(store, (b) => b.tapes().length, 0);
   const shown = useBoard(store, (b) => b.revealed.size, 0);
@@ -57,6 +57,7 @@ export function ToolOptions({ tool, side, store, onClose }: { tool: ToolId; side
           <div className={styles.row}>
             <Button size="sm" disabled={shown >= tapes} onClick={() => store.board?.showTape(true)}>Show all</Button>
             <Button size="sm" disabled={!shown} onClick={() => store.board?.showTape(false)}>Cover all</Button>
+            <Button size="sm" disabled={!tapes} onClick={onCards}>Make cards</Button>
           </div>
         </Panel>
       );

@@ -20,6 +20,8 @@ export interface PadOptions {
   area: Rect;
   /** Draw the paper too. Leave off when something else is underneath. */
   paper: PadPage | null;
+  /** A page of a document to draw in place of the paper, and the part of the page it covers. */
+  under?: { image: CanvasImageSource; area: Rect } | null;
   pictures?: Pictures;
   revealed?: ReadonlySet<ElementId>;
   /**
@@ -120,12 +122,13 @@ export class Pad {
     cancelAnimationFrame(this.queued);
     this.queued = 0;
     const { ctx } = this;
-    const { area, paper, pictures, revealed, hand } = this.options;
+    const { area, paper, under, pictures, revealed, hand } = this.options;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.base.width, this.base.height);
     ctx.setTransform(...this.matrix);
     const surface = new CanvasSurface(ctx, pictures);
-    if (paper) paintPaper(surface, paper, area);
+    if (under) ctx.drawImage(under.image, under.area.x, under.area.y, under.area.width, under.area.height);
+    else if (paper) paintPaper(surface, paper, area);
     paintAll(surface, this.doc.near(area), { dark: paper?.colour === 'dark', hidden: hand.hidden, ...(revealed ? { revealed } : {}) });
   }
 

@@ -7,6 +7,8 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** Keys for the sign-in cookie, newest first: `name:base64,name:base64`. See plan/SETUP.md. */
   AUTH_KEYS?: string;
+  /** The desktop app's own Google client, so that it can use the built-in AI too. The same one that is built into it. */
+  GOOGLE_DESKTOP_CLIENT_ID?: string;
   /** Where the site is reached, e.g. `https://uninote.cashroy.uk`. Defaults to the address of the request. */
   PUBLIC_ORIGIN?: string;
   /** Local development only: a pretend Google. Ignored unless the site itself is on localhost. */

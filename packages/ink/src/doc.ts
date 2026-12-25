@@ -1,4 +1,4 @@
-import { newId } from '@uninote/core';
+import { type InkHeard, newId } from '@uninote/core';
 import { type ChunkData, partKeys } from './chunks';
 import { makeId, NewerInkError, packPart, type Part, settle, unpackPart } from './codec';
 import { bounds, overlaps, union } from './geometry';
@@ -24,8 +24,22 @@ export interface Save {
   key: `p${number}`;
   data: string;
   files: string[];
+  /** Everything heard while this chunk was written, so far. */
+  heard: InkHeard[];
   first: boolean;
 }
+
+export type Moment = Pick<InkHeard, 'recordingId' | 'segment' | 'seconds'>;
+/** Where a recording is right now. */
+export interface Hearing {
+  recordingId: string;
+  /** Which piece of it, and how many seconds into that. */
+  segment: number;
+  into: number;
+  paused: boolean;
+}
+/** Clocks drift, and a recording can lose a moment. Beyond this many seconds a new stretch starts. */
+const DRIFT = 0.4;
 
 interface Step {
   added: ElementId[];
@@ -50,7 +64,10 @@ export class PageDoc {
   private redos: Step[] = [];
   /** An element that came back has a new id. History from before then still knows the old one. */
   private readonly renamed = new Map<ElementId, ElementId>();
-  private chunk: { id: string; startedAt: number; next: number; parts: number; chars: number } | null = null;
+  private chunk: { id: string; startedAt: number; next: number; parts: number; chars: number; heard: InkHeard[] } | null = null;
+  private readonly heard = new Map<string, readonly InkHeard[]>();
+  /** Asked with everything new that is written, to tie it to a recording. */
+  hearing: (() => Hearing | null) | null = null;
   private waiting: Part = { add: [], remove: [] };
   private sorted: Element[] | null = null;
   /** Writing here was made by a newer version of the app, so some of it cannot be shown. */
@@ -163,12 +180,44 @@ export class PageDoc {
   private insert(e: NewElement): Element {
     if (!this.chunk || this.chunk.parts >= MAX_PARTS || this.chunk.chars > MAX_CHARS) {
       this.save();
-      this.chunk = { id: newId(), startedAt: this.now(), next: 0, parts: 0, chars: 0 };
+      this.chunk = { id: newId(), startedAt: this.now(), next: 0, parts: 0, chars: 0, heard: [] };
     }
+    this.listen(e.at);
     const made = { ...settle(e), id: makeId(this.chunk.id, this.chunk.next++) } as Element;
     this.put(made);
     this.waiting.add.push(made);
     return made;
+  }
+
+  // ---- what was being recorded ----
+
+  /** Ties something just written to the recording that is running. What was moved or brought back is tied already. */
+  private listen(at: number) {
+    const now = this.hearing?.();
+    // Older things being moved belong to when they were written, and nobody writes one stroke for this long.
+    if (!now || this.now() - at > 30_000 || this.heardAt(at)) return;
+    const seconds = now.paused ? now.into : now.into - (this.now() - at) / 1000;
+    // From before it started.
+    if (seconds < -DRIFT) return;
+    const { heard, id } = this.chunk!;
+    const last = heard.at(-1);
+    const same = last && last.recordingId === now.recordingId && last.segment === now.segment && !!last.still === now.paused && at >= last.from &&
+      Math.abs(last.seconds + (last.still ? 0 : (at - last.from) / 1000) - seconds) < DRIFT;
+    if (same) last.to = Math.max(last.to, at);
+    else heard.push({ recordingId: now.recordingId, from: at, to: at, segment: now.segment, seconds: Math.max(0, Math.round(seconds * 100) / 100), ...(now.paused ? { still: true as const } : {}) });
+    this.heard.set(id, heard);
+  }
+  /** What was being recorded when something was written: which recording, which piece of it, and how far into that. */
+  heardAt(at: number): Moment | null {
+    for (const list of this.heard.values()) {
+      // Moments are stored to a hundredth of a second.
+      for (const h of list) if (at >= h.from - 10 && at <= h.to + 10) return { recordingId: h.recordingId, segment: h.segment, seconds: Math.max(0, h.seconds + (h.still ? 0 : (at - h.from) / 1000)) };
+    }
+    return null;
+  }
+  /** Every recording that was running while something here was written. */
+  recordings(): string[] {
+    return [...new Set([...this.heard.values()].flatMap((list) => list.map((h) => h.recordingId)))];
   }
 
   /** Remove for good, and return the area it covered. */
@@ -194,11 +243,11 @@ export class PageDoc {
     const remove = this.waiting.remove.filter((id) => !never.has(id));
     this.waiting = { add: [], remove: [] };
     if (!add.length && !remove.length) return;
-    const c = (this.chunk ??= { id: newId(), startedAt: this.now(), next: 0, parts: 0, chars: 0 });
+    const c = (this.chunk ??= { id: newId(), startedAt: this.now(), next: 0, parts: 0, chars: 0, heard: [] });
     const data = packPart({ add, remove }, c.id, c.startedAt);
     const key = `p${c.parts}` as const;
     this.read.set(`${c.id}/${key}`, data);
-    this.ready.push({ chunk: c.id, startedAt: c.startedAt, key, data, first: c.parts === 0, files: [...new Set(add.flatMap((e) => (e.kind === 'image' ? [e.file] : [])))] });
+    this.ready.push({ chunk: c.id, startedAt: c.startedAt, key, data, first: c.parts === 0, heard: c.heard.map((h) => ({ ...h })), files: [...new Set(add.flatMap((e) => (e.kind === 'image' ? [e.file] : [])))] });
     c.parts++;
     c.chars += data.length;
   }
@@ -219,6 +268,7 @@ export class PageDoc {
     let dirty: Rect | null = null;
     let changed = false;
     for (const c of chunks) {
+      if (c.heard && c.id !== this.chunk?.id) this.heard.set(c.id, c.heard);
       for (const key of partKeys(c)) {
         const data = c[key]!;
         const name = `${c.id}/${key}`;

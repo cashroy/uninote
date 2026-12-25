@@ -7,7 +7,8 @@ const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 // The Google client for sign-in, from .env (see .env.example). Without it the app says sign-in is not set up.
 const env = { ...(existsSync(at('./.env')) ? parseEnv(readFileSync(at('./.env'), 'utf8')) : {}), ...process.env };
 const define = Object.fromEntries(
-  ['GOOGLE_DESKTOP_CLIENT_ID', 'GOOGLE_DESKTOP_CLIENT_SECRET'].map((name) => [`process.env.${name}`, JSON.stringify(env[name] ?? '')]),
+  // UNINOTE_TRIAL=1 makes a copy for trying the installer, which keeps away from the real app and its data.
+  ['GOOGLE_DESKTOP_CLIENT_ID', 'GOOGLE_DESKTOP_CLIENT_SECRET', 'UNINOTE_TRIAL'].map((name) => [`process.env.${name}`, JSON.stringify(env[name] ?? '')]),
 );
 
 await build({

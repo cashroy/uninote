@@ -172,3 +172,23 @@
   .beside { order: 0 !important; width: 100%; height: 45%; min-width: 0; border: 0 !important; border-top: 1px solid var(--line) !important; }
   .pages { position: absolute; inset: 0 auto 0 0; }
 }
+
+/* ---- writing on a document ---- */
+.opening { position: fixed; inset: 0; display: grid; background: var(--soft); }
+.inkOn { position: absolute; inset: 0; pointer-events: none; }
+.inkOn canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.inkOn button { position: absolute; border-radius: 2px; pointer-events: auto; cursor: pointer; }
+.inkOn button:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.listen { flex: none; background: var(--canvas); border-top: 1px solid var(--line); }
+.listen > :global(section) { border-top: 0; }
+.listenHead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); max-width: 792px; margin: 0 auto; padding: 4px calc(var(--s-3) + var(--safe-right)) 0 calc(var(--s-4) + var(--safe-left)); }
+.listenHead p { margin: 0; padding: var(--s-3) 0; }
+.listenHead a { font-weight: 600; text-decoration: underline; }
+.listenHead strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replay { display: block; margin: 0 auto; }
+.stage:has(.listen) .corner { display: none; }
+.mark { position: absolute; top: 0; left: 0; border-radius: 4px; background: rgb(255 212 0 / 0.32); box-shadow: 0 0 0 1.5px rgb(150 110 0 / 0.75); pointer-events: none; }
+.ownPages {
+  position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-4);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--raised); color: var(--ink); font-weight: 600; font-size: var(--text-sm); box-shadow: var(--float); pointer-events: auto;
+}

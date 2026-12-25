@@ -143,6 +143,8 @@ export const FONT = "'LT Superior', system-ui, sans-serif";
 export class CanvasSurface implements Surface {
   readonly ctx: Context;
   private readonly pictures: Pictures;
+  /** Everything this much paler, for writing that is still to come in a replay. */
+  fade = 1;
   constructor(ctx: Context, pictures: Pictures = new Map()) {
     this.ctx = ctx;
     this.pictures = pictures;
@@ -155,7 +157,7 @@ export class CanvasSurface implements Surface {
       l.build(path);
       paths.set(l, path);
     }
-    ctx.globalAlpha = l.alpha;
+    ctx.globalAlpha = l.alpha * this.fade;
     if (l.how === 'fill') {
       ctx.fillStyle = (l.grain && this.grain(colour)) || colour;
       ctx.fill(path);
@@ -176,9 +178,13 @@ export class CanvasSurface implements Surface {
   image(file: string, r: Rect) {
     const { ctx } = this;
     const source = this.pictures.get(file);
-    if (source) return void ctx.drawImage(source, r.x, r.y, r.width, r.height);
-    ctx.fillStyle = 'rgba(128,128,128,.16)';
-    ctx.fillRect(r.x, r.y, r.width, r.height);
+    ctx.globalAlpha = this.fade;
+    if (source) ctx.drawImage(source, r.x, r.y, r.width, r.height);
+    else {
+      ctx.fillStyle = 'rgba(128,128,128,.16)';
+      ctx.fillRect(r.x, r.y, r.width, r.height);
+    }
+    ctx.globalAlpha = 1;
   }
   private font(size: number, bold?: boolean) {
     this.ctx.font = `${bold ? 600 : 400} ${size}px ${FONT}`;
@@ -187,7 +193,9 @@ export class CanvasSurface implements Surface {
     this.font(size, bold);
     this.ctx.fillStyle = colour;
     this.ctx.textBaseline = 'alphabetic';
+    this.ctx.globalAlpha = this.fade;
     lines.forEach((line, i) => this.ctx.fillText(line, x, y + size * (LINE_HEIGHT * i + 1.02)));
+    this.ctx.globalAlpha = 1;
   }
   measure(text: string, size: number) {
     this.font(size);
@@ -199,18 +207,21 @@ export interface RenderOptions extends PaintOptions {
   pictures?: Pictures;
   /** Leave the page itself out, for writing that sits on a document. */
   clear?: boolean;
+  /** A page of a document to draw in place of the paper, and the part of the page it covers. */
+  under?: { image: CanvasImageSource; area: Rect } | null;
 }
 
 /** Part of a page as a picture. Used for thumbnails, cards and handing writing to a reader. */
 export function renderRegion(
   elements: readonly Element[], page: { template: InkPage['template']; colour: PageColour; width: number; height: number },
-  area: Rect, scale: number, { pictures, clear, ...options }: Partial<RenderOptions> = {},
+  area: Rect, scale: number, { pictures, clear, under, ...options }: Partial<RenderOptions> = {},
 ): HTMLCanvasElement {
   const c = makeCanvas(area.width * scale, area.height * scale);
   const ctx = c.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
   const s = new CanvasSurface(ctx, pictures);
-  if (!clear) paintPaper(s, page, area);
+  if (under) ctx.drawImage(under.image, under.area.x, under.area.y, under.area.width, under.area.height);
+  else if (!clear) paintPaper(s, page, area);
   paintAll(s, elements, { dark: page.colour === 'dark', ...options });
   return c;
 }

@@ -1,14 +1,16 @@
 import { Button } from '@uninote/ui';
 import { useEffect, useRef, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
+import { Extra } from './lazy';
 import styles from './Shell.module.css';
 
 const HOUR = 3_600_000;
+const desktopBar = () => import('../features/desktop/UpdateBar');
 
 /**
  * Keeps a copy of the app on the device so it opens offline, and says when a newer one is ready.
  * It never reloads by itself, because that could interrupt someone writing. The desktop app has its
- * own updater and does not use this.
+ * own updater, and only the bar is in the same place.
  */
 export function UpdatePrompt() {
   const [ready, setReady] = useState(false);
@@ -36,6 +38,7 @@ export function UpdatePrompt() {
   }, []);
   return (
     <div role="status">
+      {window.uninote && <Extra load={desktopBar} />}
       {ready && (
         <div className={styles.update}>
           <span>A new version of UniNote is ready.</span>

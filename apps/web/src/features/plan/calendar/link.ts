@@ -5,7 +5,7 @@ import { type ImportResult, importEvents } from './import';
 
 /**
  * The student's calendar link. It holds a secret, so it stays in this device's own storage, which never syncs,
- * and is only ever sent to our Worker, in the body of a request.
+ * and is only ever sent to our Worker, in the body of a request. The desktop app sends it to the Moodle itself instead.
  */
 export interface SavedLink {
   link: string;
@@ -84,16 +84,27 @@ export function siteOf(link: string): string | null {
 }
 
 async function download(link: string): Promise<string> {
+  const desktop = globalThis.window?.uninote;
+  if (desktop) {
+    if (!navigator.onLine) throw new LinkError(OFFLINE);
+    const answer = await desktop.calendar(link.trim());
+    if (answer.ok) return answer.text;
+    throw problemWith(answer.problem);
+  }
   let response: Response;
   try {
     response = await fetch('/api/ics', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-UniNote': '1' }, body: JSON.stringify({ link: link.trim() }) });
   } catch {
-    throw new LinkError('You are offline. Everything already here still works.');
+    throw new LinkError(OFFLINE);
   }
   if (response.ok && response.headers.get('content-type')?.startsWith('text/calendar')) return response.text();
   const { error } = (await response.json().catch(() => ({}))) as { error?: string };
-  const [text, lasting] = PROBLEMS[error ?? ''] ?? ['Calendar links are not working right now. You can add a calendar file instead.'];
-  throw new LinkError(text, lasting);
+  throw problemWith(error);
+}
+const OFFLINE = 'You are offline. Everything already here still works.';
+function problemWith(problem = ''): LinkError {
+  const [text, lasting] = PROBLEMS[problem] ?? ['Calendar links are not working right now. You can add a calendar file instead.'];
+  return new LinkError(text, lasting);
 }
 
 async function take(db: Database, text: string, feed: string): Promise<{ result: ImportResult; notes: string[] }> {

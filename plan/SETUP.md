@@ -104,13 +104,25 @@ app, run `npm run models` once in that folder. It downloads 140 MB from the offi
 the build picks it up. Without it the app works, and says that this copy cannot make transcripts. It adds 140 MB to the
 desktop installer. On the website it is served like any other file, which Cloudflare does not charge for.
 
+**The free AI in the desktop app.** The Mac and Windows app proves who is asking with Google's sign-in, so the Worker has to know
+its client. Put the desktop client's **ID** (step 6, not the secret) in the Worker's variables as `GOOGLE_DESKTOP_CLIENT_ID`.
+Without it the free AI works on the website only. It was only tried with a pretend Google, so try it once for real.
+
+**Decide about Claude.** The desktop app lets students add their own Claude key, which costs them money for each request. A
+Claude subscription cannot be used: Anthropic does not allow that for other apps. If you would rather not offer it, ask any
+session to set `CLAUDE_OFFERED` to `false`. You need no key yourself.
+
+**Moving people from version 1.** Read `plan/MOVING.md`. Each step there needs your yes.
+
 **Decide about Gemini.** Students over 18 can add their own Gemini key. Google's terms say its API is "for professional or
 business purposes, not for consumer use", and do not say if this is fine. Read https://ai.google.dev/gemini-api/terms and
 decide before launch. If you would rather not, ask any session to set `GEMINI_OFFERED` to `false`. You never need a
 Gemini key of your own, and must never put one in UniNote's code.
 
 ## 3. After 5 January 2027: Moodle
-Waikato's Moodle comes back online. Test Connect Moodle with your own login.
+Waikato's Moodle comes back online. Test Connect Moodle with your own login, in the desktop app under Settings > This
+computer. Ask the university's IT desk first whether an app may fetch your course files for you. Until both are done it
+stays marked Beta.
 
 ## 4. Later, optional
 Apple Developer account, to remove the Mac install warning and allow automatic Mac updates.

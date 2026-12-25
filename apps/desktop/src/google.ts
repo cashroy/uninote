@@ -1,10 +1,10 @@
 import type { DesktopSignInResult, DesktopTokenResult, GoogleAccount } from '@uninote/core';
-import { app, ipcMain, type IpcMainInvokeEvent, safeStorage, shell } from 'electron';
+import { app, shell } from 'electron';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import path from 'node:path';
+import { answer, type Page } from './ipc';
+import { Secret } from './secrets';
 
 /**
  * Google sign-in for the desktop app: the student's own browser, PKCE, and an address on this computer
@@ -30,33 +30,39 @@ const random = (bytes = 32) => randomBytes(bytes).toString('base64url');
 const PAGE = (title: string, text: string) =>
   `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>UniNote</title><style>body{font:17px/1.5 system-ui,sans-serif;max-width:420px;margin:18vh auto;padding:0 24px;color-scheme:light dark}h1{font-size:28px}</style><h1>${title}</h1><p>${text}</p></html>`;
 
-export function registerGoogle(isOurs: (event: IpcMainInvokeEvent) => boolean, focus: () => void) {
+/** Proof of who is signed in, for UniNote's own server. It says nothing about their Drive and opens nothing at Google. */
+export type IdToken = { ok: true; token: string } | { ok: false; reason: 'signed-out' | 'offline' | 'failed' };
+
+export function registerGoogle(page: Page, focus: () => void) {
   // Only unpackaged builds can be pointed at a pretend Google.
   const fake = app.isPackaged ? undefined : process.env.UNINOTE_FAKE_GOOGLE_URL;
   const pages = fake
     ? { auth: `${fake}/o/oauth2/v2/auth`, token: `${fake}/token`, revoke: `${fake}/revoke` }
     : { auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', revoke: 'https://oauth2.googleapis.com/revoke' };
   const clientId = fake ? 'fake-desktop-client' : CLIENT_ID;
-  const file = () => path.join(app.getPath('userData'), 'google-sign-in.bin');
+  const secret = new Secret('google-sign-in');
 
-  /** Linux without a keyring offers only a fixed key, which protects nothing. Then the sign-in lasts until the app closes. */
-  const canKeep = () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
   let saved: Saved | null | undefined;
   const load = async (): Promise<Saved | null> => {
     if (saved !== undefined) return saved;
+    const text = await secret.read();
+    // Something may have been stored while this was reading.
+    if (saved !== undefined) return saved;
     try {
-      saved = JSON.parse(safeStorage.decryptString(await readFile(file()))) as Saved;
+      return (saved = text ? (JSON.parse(text) as Saved) : null);
     } catch {
-      saved = null;
+      return (saved = null);
     }
-    return saved;
   };
   const store = async (next: Saved | null) => {
     saved = next;
-    if (!next || !canKeep()) return rm(file(), { force: true });
-    // Written beside it first, so a crash cannot leave half a file.
-    await writeFile(`${file()}.new`, safeStorage.encryptString(JSON.stringify(next)), { mode: 0o600 });
-    await rename(`${file()}.new`, file());
+    proof = null;
+    await secret.save(next && JSON.stringify(next));
+  };
+  let proof: { token: string; expiresAt: number } | null = null;
+  const keepProof = (body: Record<string, unknown>) => {
+    if (typeof body.id_token !== 'string') return;
+    proof = { token: body.id_token, expiresAt: Date.now() + (Number(body.expires_in) || 3600) * 1000 };
   };
 
   const post = async (address: string, form: Record<string, string>) => {
@@ -162,7 +168,20 @@ export function registerGoogle(isOurs: (event: IpcMainInvokeEvent) => boolean, f
     }
     if (status !== 200 || typeof body.access_token !== 'string') return { ok: false, reason: status >= 500 || status === 429 ? 'offline' : 'failed' };
     if (typeof body.refresh_token === 'string' && saved === current) await store({ ...current, refreshToken: body.refresh_token });
+    if (saved && saved.account.id === current.account.id) keepProof(body);
     return { ok: true, token: body.access_token, expiresAt: Date.now() + (Number(body.expires_in) || 3600) * 1000, account: current.account };
+  }
+
+  async function idToken(fresh = false): Promise<IdToken> {
+    if (!(await load())) return { ok: false, reason: 'signed-out' };
+    if (fresh || !proof || proof.expiresAt < Date.now() + 60_000) {
+      proof = null;
+      const result = await token();
+      if (!result.ok) return result;
+    }
+    // Set again by `token`, which TypeScript cannot see.
+    const now = proof as { token: string } | null;
+    return now ? { ok: true, token: now.token } : { ok: false, reason: 'failed' };
   }
 
   async function signOut(revoke: boolean): Promise<{ revoked: boolean }> {
@@ -174,10 +193,6 @@ export function registerGoogle(isOurs: (event: IpcMainInvokeEvent) => boolean, f
   }
 
   const actions = { 'sign-in': signIn, cancel: async () => stopWaiting?.(), token, 'sign-out': () => signOut(true), 'forget': () => signOut(false) };
-  for (const [name, run] of Object.entries(actions)) {
-    ipcMain.handle(`google:${name}`, async (event) => {
-      if (!isOurs(event)) throw new Error('Not allowed');
-      return run();
-    });
-  }
+  for (const [name, run] of Object.entries(actions)) answer(page, `google:${name}`, () => run());
+  return { idToken };
 }

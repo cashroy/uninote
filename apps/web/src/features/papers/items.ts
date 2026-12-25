@@ -59,6 +59,8 @@ async function setOwnerPaper(tx: Writer, item: Item, paperId: string) {
   if (item.noteId) await tx.notes.update(item.noteId, { paperId });
   if (item.recordingId) await tx.recordings.update(item.recordingId, { paperId });
   if (item.notebookId) await tx.notebooks.update(item.notebookId, { paperId });
+  // What was written on a document goes with it, or deleting the old paper would take it along.
+  for (const written of await tx.notebooks.list({ where: { itemId: item.id } })) await tx.notebooks.update(written.id, { paperId });
   if (item.deckId) await tx.decks.update(item.deckId, { paperId });
   if (item.quizId) {
     await tx.quizzes.update(item.quizId, { paperId });
@@ -79,11 +81,12 @@ export async function renameItem(db: Database, item: Item, title: string): Promi
   return () => set(item.title);
 }
 
-/** Says whether anything still shows a file: an item, a recording, or a picture in a note or on a handwritten page. */
+/** Says whether anything still shows a file: an item, a recording, or a picture in a note, on a card or on a handwritten page. */
 function usage(tx: Reader) {
   return async (fileId: string): Promise<boolean> => {
     if ((await tx.items.list({ where: { fileId } })).length || (await tx.recordings.list({ where: { fileId } })).length) return true;
     if ((await tx.notes.list()).some((n) => n.body.includes(fileId))) return true;
+    if ((await tx.cards.list({ deleted: 'include' })).some((c) => c.front.includes(fileId) || c.back.includes(fileId))) return true;
     // Deleted pages count, since they can come back.
     return (await tx.inkChunks.list({ where: { files: fileId }, deleted: 'include' })).length > 0;
   };

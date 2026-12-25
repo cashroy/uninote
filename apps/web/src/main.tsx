@@ -7,12 +7,18 @@ import { App } from './app/App';
 import { FullMessage, OpenFailed } from './app/ErrorPage';
 import { LibraryProvider } from './data/library';
 import { setOpenDb } from './data/open';
+import { forgetDrafts } from './features/notes/drafts';
 import { Button } from '@uninote/ui';
 
 const root = createRoot(document.getElementById('root')!);
 
 try {
-  await finishRemovals();
+  const ai = window.uninote?.ai;
+  // What is kept outside the library has to be told to go: unsaved words, and the student's own AI keys on the desktop.
+  await finishRemovals(async (name) => {
+    forgetDrafts(name);
+    await Promise.all([ai?.removeKey(name, 'gemini'), ai?.removeKey(name, 'claude')]);
+  });
   const name = await currentLibrary();
   const db = await openDatabase({
     name,

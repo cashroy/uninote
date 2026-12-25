@@ -1,5 +1,7 @@
 import type { Database, FileStore, InkPage } from '@uninote/core';
-import { FONT, loadDoc, type PdfPicture, toPdf } from '@uninote/ink';
+import { dropCanvas, FONT, loadDoc, type PdfPicture, toPdf } from '@uninote/ink';
+import type { Written } from './document';
+import type { MarkUp } from './markUp';
 import { openPicture, pictureForPdf } from './pictures';
 
 /** Letters that a PDF's own font does not have, such as Greek, drawn with the ones this device has. */
@@ -18,32 +20,114 @@ function drawText(text: string, size: number, colour: string): PdfPicture | null
   return { width: canvas.width, height: canvas.height, rgba: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
 }
 
+interface ExportOptions {
+  endless: boolean;
+  hidden: readonly boolean[];
+  progress: (done: number) => void;
+  signal: AbortSignal;
+}
+export interface Exported {
+  blob: Blob;
+  /** Pictures that are not on this device. */
+  missing: number;
+  /** The document's pages went in as pictures, so its words cannot be selected. */
+  flat?: boolean;
+}
+
+/** Collects the pictures that pages need, each once. */
+class Shelf {
+  readonly missing = new Set<string>();
+  readonly pictures = new Map<string, PdfPicture>();
+  private readonly db: Database;
+  private readonly files: FileStore;
+  constructor(db: Database, files: FileStore) {
+    this.db = db;
+    this.files = files;
+  }
+  async doc(pageId: string) {
+    const doc = await loadDoc(this.db, pageId);
+    for (const e of doc.all()) {
+      if (e.kind !== 'image' || this.pictures.has(e.file) || this.missing.has(e.file)) continue;
+      const blob = await openPicture(this.db, this.files, e.file);
+      const made = blob && (await pictureForPdf(blob));
+      if (made) this.pictures.set(e.file, made);
+      else this.missing.add(e.file);
+    }
+    return doc;
+  }
+}
+/** Let the screen breathe between pages. */
+const breathe = () => new Promise((done) => setTimeout(done));
+
 /** A PDF of these pages. Hidden layers stay out, and tape stays on. */
-export async function exportPdf(db: Database, files: FileStore, pages: readonly InkPage[], title: string, o: {
-  endless: boolean; hidden: readonly boolean[]; progress: (done: number) => void; signal: AbortSignal;
-}): Promise<{ blob: Blob; missing: number }> {
-  const missing = new Set<string>();
-  const pictures = new Map<string, PdfPicture>();
+export async function exportPdf(db: Database, files: FileStore, pages: readonly InkPage[], title: string, o: ExportOptions): Promise<Exported> {
+  const shelf = new Shelf(db, files);
   async function* each() {
     for (const page of pages) {
-      const doc = await loadDoc(db, page.id);
-      for (const e of doc.all()) {
-        if (e.kind !== 'image' || pictures.has(e.file) || missing.has(e.file)) continue;
-        const blob = await openPicture(db, files, e.file);
-        const made = blob && (await pictureForPdf(blob));
-        if (made) pictures.set(e.file, made);
-        else missing.add(e.file);
-      }
+      const doc = await shelf.doc(page.id);
       const all = doc.extent();
       // PDF readers refuse pages over 200 inches.
       const height = o.endless && all ? Math.min(14_000, Math.max(page.height, all.y + all.height + 40)) : page.height;
       yield { page: { ...page, height }, elements: doc.all() };
-      // Let the screen breathe between pages.
-      await new Promise((done) => setTimeout(done));
+      await breathe();
     }
   }
-  const blob = await toPdf(each(), { title, pictures, drawText, count: pages.length, progress: o.progress, hidden: o.hidden, signal: o.signal });
-  return { blob, missing: missing.size };
+  const blob = await toPdf(each(), { title, pictures: shelf.pictures, drawText, count: pages.length, progress: o.progress, hidden: o.hidden, signal: o.signal });
+  return { blob, missing: shelf.missing.size };
+}
+
+/** Above this many bytes, adding to the original takes more memory than a tablet gives. */
+const LARGEST = 150e6;
+
+/** A copy of a document with the writing in it, and the student's own pages where they put them. The original stays as it is. */
+export async function exportDocument(db: Database, files: FileStore, doc: Written, pages: readonly InkPage[], title: string, o: ExportOptions): Promise<Exported> {
+  const shelf = new Shelf(db, files);
+  if (doc.pdf && doc.blob.size < LARGEST) {
+    const { CannotMarkUp, markUp } = await import('./markUp');
+    const plan: MarkUp[] = [];
+    let inks = 0;
+    async function* each() {
+      for (const [i, page] of pages.entries()) {
+        const own = !doc.under.has(page.id);
+        const { size, all } = await shelf.doc(page.id).then((d) => ({ size: d.size, all: d.all() }));
+        plan.push({ original: own ? null : page.docPage, ink: own || size ? inks++ : null, turned: page.turned, width: page.width });
+        o.progress((i / pages.length) * 0.9);
+        o.signal.throwIfAborted();
+        if (own) yield { page, elements: all };
+        // Turning is done to the original, and the ink turns with it.
+        else if (size) yield { page: { ...page, turned: 0 as const }, elements: all, clear: true };
+        if (i % 8 === 7) await breathe();
+      }
+    }
+    const ink = await toPdf(each(), { title, pictures: shelf.pictures, drawText, hidden: o.hidden, signal: o.signal });
+    o.signal.throwIfAborted();
+    try {
+      return { blob: await markUp(doc.blob, ink, plan, title), missing: shelf.missing.size };
+    } catch (error) {
+      if (!(error instanceof CannotMarkUp)) throw error;
+      console.warn('Its pages go in as pictures instead.', error);
+    }
+  }
+  async function* flat() {
+    for (const page of pages) {
+      const { width, height } = page;
+      // About 150 dots to the inch.
+      const image = await doc.picture(page, { x: 0, y: 0, width, height }, Math.min(2.1, Math.sqrt(5e6 / (width * height))), { signal: o.signal });
+      const elements = (await shelf.doc(page.id)).all();
+      yield { page, elements, ...(image ? { under: await jpeg(image) } : {}) };
+      await breathe();
+    }
+  }
+  const blob = await toPdf(flat(), { title, pictures: shelf.pictures, drawText, count: pages.length, progress: o.progress, hidden: o.hidden, signal: o.signal });
+  return { blob, missing: shelf.missing.size, flat: true };
+}
+
+async function jpeg(canvas: HTMLCanvasElement): Promise<PdfPicture> {
+  const { width, height } = canvas;
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.88));
+  dropCanvas(canvas);
+  if (!blob) throw new Error('A page could not be turned into a picture.');
+  return { width, height, jpeg: new Uint8Array(await blob.arrayBuffer()) };
 }
 
 /** Hand a file to the student: the share sheet where downloads are awkward, otherwise a download. */

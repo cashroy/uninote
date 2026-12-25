@@ -12,6 +12,8 @@ export interface PdfPage {
   elements: readonly Element[];
   /** A document page underneath, in place of paper. */
   under?: PdfPicture;
+  /** Leave the paper out, for ink that goes on top of a page of another file. */
+  clear?: boolean;
   /** Words read from the handwriting, put in unseen so that the file can be searched and copied from. */
   words?: readonly { text: string; box: Rect }[];
 }
@@ -243,13 +245,13 @@ export async function toPdf(pages: AsyncIterable<PdfPage> | Iterable<PdfPage>, o
     return id;
   };
 
-  for await (const { page, elements, under, words } of pages) {
+  for await (const { page, elements, under, clear, words } of pages) {
     options.signal?.throwIfAborted();
     const { width, height } = page;
     const s = new PdfSurface(options);
     const whole = { x: 0, y: 0, width, height };
     if (under) s.picture('Under', under, whole);
-    else paintPaper(s, page, whole);
+    else if (!clear) paintPaper(s, page, whole);
     paintAll(s, elements, { ...options, dark: page.colour === 'dark' });
     for (const w of words ?? []) s.hiddenWord(w.text, w.box);
     const contents = await file.packed('', new TextEncoder().encode([`1 0 0 -1 0 ${num(height)} cm`, ...s.out].join('\n')));

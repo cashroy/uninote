@@ -1,6 +1,7 @@
 import type { Database, InkPage, NewRecord, Patch, Writer } from '@uninote/core';
 import { type ChunkData, countParts, tidyParts } from './chunks';
-import { PageDoc, type Save } from './doc';
+import { type Hearing, PageDoc, type Save } from './doc';
+import { typedText, writing } from './words';
 
 /** Ink is written this long after the first unsaved stroke, so a second is never lost. */
 const SAVE_AFTER = 400;
@@ -18,6 +19,10 @@ export class PageSession {
   private busy: Promise<void> = Promise.resolve();
   private stopped = false;
   private stops: (() => void)[] = [];
+  /** Runs in the same write as the first ink, for a page whose record is only made once there is ink on it. */
+  private before: ((tx: Writer) => Promise<unknown>) | undefined;
+  /** What was last known to be typed here, and whether there is writing. */
+  private words = '';
   state: SaveState = 'saved';
   onState: ((state: SaveState, error?: unknown) => void) | null = null;
 
@@ -27,8 +32,10 @@ export class PageSession {
     this.doc = new PageDoc();
   }
 
-  static async open(db: Database, pageId: string): Promise<PageSession> {
+  static async open(db: Database, pageId: string, { before, hearing }: { before?: (tx: Writer) => Promise<unknown>; hearing?: () => Hearing | null } = {}): Promise<PageSession> {
     const session = new PageSession(db, pageId);
+    session.before = before;
+    session.doc.hearing = hearing ?? null;
     // Listen before reading, so nothing can slip in between.
     let missed = false;
     const reload = async () => void session.doc.merge(await session.chunks());
@@ -37,6 +44,7 @@ export class PageSession {
     }));
     await reload();
     if (missed) await reload();
+    session.words = wordsOn(session.doc);
     session.stops.push(session.doc.onChange(({ remote }) => {
       if (!remote) session.schedule();
     }));
@@ -64,8 +72,15 @@ export class PageSession {
     this.busy = this.busy.then(async () => {
       const saves = this.doc.takeSaves();
       if (!saves.length) return;
+      const words = wordsOn(this.doc);
       try {
-        await this.db.write((tx) => writeSaves(tx, this.pageId, saves));
+        await this.db.write(async (tx) => {
+          await this.before?.(tx);
+          await writeSaves(tx, this.pageId, saves);
+          if (words !== this.words) await keepWords(tx, this.pageId, words);
+        });
+        this.before = undefined;
+        this.words = words;
         if (!this.doc.unsaved) this.set('saved');
       } catch (error) {
         this.doc.unsave(saves);
@@ -85,13 +100,21 @@ export class PageSession {
   }
 }
 
+const wordsOn = (doc: PageDoc) => `${writing(doc).length ? '1' : '0'}${typedText(doc)}`;
+/** Keeps what search looks through in step with the page. Words read from writing that is all gone go too. */
+async function keepWords(tx: Writer, pageId: string, words: string) {
+  const page = await tx.inkPages.get(pageId);
+  if (page) await tx.inkPages.update(pageId, { typed: words.slice(1), ...(words[0] === '0' && page.reading ? { reading: null } : {}) });
+}
+
 export async function writeSaves(tx: Writer, pageId: string, saves: readonly Save[]): Promise<void> {
-  for (const { chunk, startedAt, key, data, files } of saves) {
+  for (const { chunk, startedAt, key, data, files, heard } of saves) {
     const existing = await tx.inkChunks.get(chunk);
+    const sound = heard.length ? { heard } : {};
     if (existing) {
       const all = [...new Set([...existing.files, ...files])];
-      await tx.inkChunks.update(chunk, { [key]: data, ...(all.length > existing.files.length ? { files: all } : {}) } as Patch<'inkChunks'>);
-    } else await tx.inkChunks.create({ id: chunk, pageId, startedAt, files, [key]: data } as NewRecord<'inkChunks'>);
+      await tx.inkChunks.update(chunk, { [key]: data, ...sound, ...(all.length > existing.files.length ? { files: all } : {}) } as Patch<'inkChunks'>);
+    } else await tx.inkChunks.create({ id: chunk, pageId, startedAt, files, ...sound, [key]: data } as NewRecord<'inkChunks'>);
   }
 }
 

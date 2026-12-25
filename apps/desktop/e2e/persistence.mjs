@@ -14,7 +14,7 @@ const shots = process.argv[2];
 if (shots) mkdirSync(shots, { recursive: true });
 
 async function open(userData) {
-  const { ELECTRON_RUN_AS_NODE: _, UNINOTE_DEV_URL: __, ...env } = process.env;
+  const { ELECTRON_RUN_AS_NODE: _, UNINOTE_DEV_URL: __, UNINOTE_V1_FOLDER: ___, ...env } = process.env;
   const running = await electron.launch({ args: [app], timeout: 20_000, env: { ...env, UNINOTE_USER_DATA: userData } });
   const page = await running.firstWindow();
   page.setDefaultTimeout(15_000);
@@ -43,7 +43,7 @@ try {
   assert.equal(await running.evaluate(({ app }) => app.getPath('userData')), folder);
   assert.equal(await page.evaluate(() => location.origin), 'app://uninote');
   assert.equal(await page.evaluate(() => isSecureContext && !('require' in window) && !('process' in window)), true);
-  assert.deepEqual(await page.evaluate(() => Object.keys(window.uninote).sort()), ['google', 'platform', 'setTitleBar', 'version']);
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.uninote).sort()), ['ai', 'calendar', 'files', 'google', 'moodle', 'on', 'platform', 'setBusy', 'setTitleBar', 'updates', 'v1', 'version']);
   if (shots) await page.screenshot({ path: path.join(shots, 'desktop-welcome.png') });
 
   await page.getByRole('textbox', { name: /1$/ }).fill('COMPX101');
