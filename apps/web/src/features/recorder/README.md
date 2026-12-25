@@ -12,7 +12,8 @@ Owner: milestone 8. Records lectures, plays them back, and writes out what was s
 | `transcribe/` | The models, the worker that runs them, and the queue |
 | `gemini.ts`, `WithGemini.tsx` | The other way: the student's own Gemini key |
 | `publish.ts` | Puts transcripts where search, Ask and Make read |
-| `now.ts` | **For milestone 12b:** `recordingNow()` gives the recording and the second it is at |
+| `now.ts` | `recordingNow()` gives the recording, its piece and the second it is at. Handwriting keeps them |
+| `moments.ts` | `locate` finds such a moment in the finished recording, also after a crash or when pieces were not joined |
 
 ## Recording
 

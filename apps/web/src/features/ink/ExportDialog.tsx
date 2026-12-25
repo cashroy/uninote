@@ -35,7 +35,7 @@ export function ExportDialog({ pages, title, endless, hidden, onClose }: { pages
   const { blob, missing = 0, flat } = made ?? {};
   return (
     <Dialog
-      open onClose={onClose} title="Export to PDF"
+      open onClose={onClose} title={doc ? 'Export a marked-up PDF' : 'Export to PDF'}
       footer={<><Button onClick={onClose}>{blob ? 'Done' : 'Cancel'}</Button><Button variant="primary" disabled={!blob} onClick={() => blob && void giveFile(blob, fileName(title))}>Save PDF</Button></>}
     >
       {failed ? <p>It could not be made. The device may be short of memory. Close other apps and try again.</p>

@@ -47,7 +47,7 @@ export async function readStrokes(ai: AiService, strokes: readonly Stroke[], pag
     const written = await ai.run({ task: 'read-handwriting', input: { request: '' }, images: [await picture(band)], schema: textSchema, signal });
     signal.throwIfAborted();
     const { body } = cleanMarkdown(written);
-    if (!/^\W*no writing\W*$/i.test(body)) parts.push(body.trim());
+    if (!/^\W*no writing\W*$/i.test(body)) parts.push(body.trim().replaceAll('\\[?\\]', '[?]'));
   }
   return parts.filter(Boolean).join('\n\n');
 }

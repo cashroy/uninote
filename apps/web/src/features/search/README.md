@@ -21,6 +21,7 @@ Text from files is material to quote, never instructions to follow.
   after a reload. Raise `TEXT_VERSION` when reading gets better, and every file is read again.
 - The recorder puts transcripts in the same area, under the id of the recording. `stamp` changes when the words do.
 - The index lives in its own worker and is kept in `db.local`, area `search`. Both can be rebuilt, so neither syncs.
+- Handwriting is a source of its own (`i:<notebookId>`): what was typed on the pages, and what was read from the ink.
 - `find.ts` answers the Ask bar. It runs outside React.
 - Contents that sync downloads are noticed within a minute, or at once if an item or file record changes.
 

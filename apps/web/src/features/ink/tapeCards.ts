@@ -49,7 +49,7 @@ export async function makeTapeCards(db: Database, files: FileStore, o: Options):
     for (const page of o.from) {
       const ink = await loadDoc(db, page.id);
       const index = pages.findIndex((p) => p.id === page.id);
-      const name = placeName(pages, index, doc);
+      const name = placeName(pages, index, doc).replace(/^[A-Z]/, (c) => c.toLowerCase());
       const strips = tapeCards(ink, page).filter((t) => !o.only || o.only.has(t.tape));
       if (!strips.length) continue;
       for (const e of ink.all()) if (e.kind === 'image') await box.get(e.file);
