@@ -261,7 +261,8 @@ test.describe('listening and reading', () => {
 
     await page.getByRole('button', { name: 'More', exact: true }).click();
     const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Save transcript as text' }).click()]);
-    expect(saved.suggestedFilename()).toBe('Biology lecture 3.txt');
+    // Safari's engine on Linux turns the spaces into underscores.
+    expect(saved.suggestedFilename()).toMatch(/^Biology[ _]lecture[ _]3\.txt$/);
 
     // Search finds the corrected words, says when, and opens there.
     await page.goto('/app/');
