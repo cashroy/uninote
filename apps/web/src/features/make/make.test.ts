@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { addPaper, type Database, type Item, newId, openDatabase } from '@uninote/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteItems, moveItems, renameItem, restoreItems } from '../papers/items';
-import { lastThatFits, passagesOf, saveMade, type Source } from './make';
+import { lastThatFits, passagesOf, saveMade, type Source, withExample, inputOf } from './make';
 
 const source = (pages: string[]): Source => ({ item: { id: 'slides', title: 'Week 3 slides', week: 3 } as Item, text: { state: 'done', unit: 'slide', pages } });
 
@@ -15,6 +15,19 @@ describe('choosing pages', () => {
     const long = source(Array.from({ length: 10 }, () => 'a'.repeat(1000)));
     expect(lastThatFits(long, 1, 3300)).toBe(3);
     expect(lastThatFits(long, 9, 1e6)).toBe(10);
+  });
+});
+
+describe('following a past paper', () => {
+  it('adds only what fits, after the material, and says that it is an example', () => {
+    const input = inputOf(passagesOf([source(['one', 'two'])]), 'trees', 5);
+    const past = { ...source(Array.from({ length: 10 }, () => 'a'.repeat(1000))), item: { id: 'past', title: 'Test 2025' } as Item };
+    const sent = withExample(input, past, 3300);
+    expect(sent.passages?.map((p) => p.itemId)).toEqual(['slides', 'slides', 'past', 'past', 'past']);
+    expect(sent.request).toMatch(/^S3 and after are a past paper\..*\ntrees$/);
+    expect(sent.count).toBe(5);
+    expect(withExample(input, { ...past, text: { state: 'done', unit: 'page', pages: ['é'.repeat(9000)] } }, 1000).passages?.[2]?.text.length).toBeLessThanOrEqual(500);
+    expect(withExample(input, { ...past, text: { state: 'empty', unit: 'page', pages: [''] } }, 1000)).toBe(input);
   });
 });
 

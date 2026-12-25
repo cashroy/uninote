@@ -1,10 +1,7 @@
-import { IconStudy } from '@uninote/ui';
-import { NotBuilt } from '../../app/NotBuilt';
+import { usePaper } from '../papers/usePaper';
+import { StudyHome } from './StudyHome';
 
 export default function StudyTab() {
-  return (
-    <NotBuilt icon={IconStudy} title="Study this paper">
-      Cards, quizzes and test prep will be here.
-    </NotBuilt>
-  );
+  const paper = usePaper();
+  return <StudyHome key={paper.id} paper={paper} />;
 }

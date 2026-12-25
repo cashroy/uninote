@@ -151,6 +151,9 @@ Each is one session, on its own branch from `v2`, ending in a pull request **int
 Order: **1**, then **2, 3, 4** together, with **12a** starting as soon as 4 ends, then **5, 6**, then **7, 8, 9**, then
 **12b**, then **10**, then **11**.
 
+Milestone 10 also checks: on a real iPhone, that the offline copy is finished when the student moves around the app
+during the first visit. In Safari's engine on Linux it sometimes stalled until the app was opened again.
+
 ## Rules for every milestone session
 
 1. Read this file and DESIGN.md first. Stay inside the folders your milestone owns. If a shared contract in

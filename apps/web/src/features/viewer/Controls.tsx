@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Controls } from './types';
 import styles from './viewer.module.css';
 
-const NAMES = { page: 'Page', slide: 'Slide', sheet: 'Sheet', part: 'Part' };
+const NAMES = { page: 'Page', slide: 'Slide', sheet: 'Sheet', part: 'Part', time: 'Part' };
 
 /** Page and size, floating over the document. */
 export function PageControls({ controls, page, percent }: { controls: Controls; page: number; percent: number }) {

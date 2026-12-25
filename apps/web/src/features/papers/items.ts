@@ -60,7 +60,10 @@ async function setOwnerPaper(tx: Writer, item: Item, paperId: string) {
   if (item.recordingId) await tx.recordings.update(item.recordingId, { paperId });
   if (item.notebookId) await tx.notebooks.update(item.notebookId, { paperId });
   if (item.deckId) await tx.decks.update(item.deckId, { paperId });
-  if (item.quizId) await tx.quizzes.update(item.quizId, { paperId });
+  if (item.quizId) {
+    await tx.quizzes.update(item.quizId, { paperId });
+    for (const attempt of await tx.attempts.list({ where: { quizId: item.quizId } })) await tx.attempts.update(attempt.id, { paperId });
+  }
 }
 
 export async function renameItem(db: Database, item: Item, title: string): Promise<Undo> {

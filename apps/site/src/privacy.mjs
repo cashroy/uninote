@@ -34,7 +34,7 @@ export const privacy = ({ owner }) => ({
 </ul>
 
 <h2>Lecture recordings</h2>
-<p>Recordings are kept like your other files. On a computer the transcript is made on the device. A recording made on an iPhone can sync through your Drive and be transcribed on your computer. If you choose to transcribe with your own Gemini key instead, the audio goes to Google.</p>
+<p>Recordings are kept like your other files. Transcripts are made on your own device, with a speech model that is downloaded from UniNote’s own address when you agree to it. A recording made on a phone can sync through your Drive and be transcribed on your computer. If you choose to transcribe with your own Gemini key instead, the audio goes to Google. UniNote asks before each one.</p>
 
 <h2>Shared links</h2>
 <p>When you share a deck, a note or a paper’s setup, we store a copy so the link works. Anyone with the link can open it. It is deleted after 90 days, or sooner if you turn the link off. Uploaded files are never included.</p>

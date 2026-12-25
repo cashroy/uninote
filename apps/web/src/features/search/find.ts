@@ -3,6 +3,7 @@ import { paths } from '../../app/paths';
 import { openDb } from '../../data/open';
 import { itemIcon, placeLabel } from '../papers/kinds';
 import { ask } from './client';
+import { placeWords } from './place';
 import type { Answers } from './search.worker';
 import { matchTitle, wordsOf } from './words';
 
@@ -26,7 +27,7 @@ export async function find(query: string, { paperId }: AskContext, signal: Abort
     })),
     ...found.items.map(({ item, paper, inside }): AskResult => ({
       id: item.id, title: item.title, icon: itemIcon(item),
-      detail: `${paper.name}, ${inside && inside.pages > 1 && inside.unit !== 'part' ? `${inside.unit} ${inside.page}` : placeLabel(item).toLowerCase()}`,
+      detail: `${paper.name}, ${inside && inside.pages > 1 && inside.unit !== 'part' ? placeWords(inside.unit, inside.page) : placeLabel(item).toLowerCase()}`,
       ...(inside ? { snippet: inside.snippet } : {}),
       to: inside ? paths.item(item, inside.page, inside.passage) : paths.item(item),
     })),

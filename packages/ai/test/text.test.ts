@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerSchema, byteLength, cardsSchema, checkAnswer, cutToBytes, findQuote, plainField, quizSchema, visible } from '../src';
+import { answerSchema, byteLength, cardsSchema, checkAnswer, cutToBytes, findQuote, markSchema, plainField, quizSchema, visible } from '../src';
 import { readJson } from '../src/text';
 import { buildPrompt } from '../src/tasks';
 
@@ -65,6 +65,11 @@ describe('model output', () => {
     });
     expect(made.map((m) => [m.type, m.options, m.answer])).toEqual([['choice', ['one', 'two'], 'two'], ['choice', ['one', 'two'], 'two'], ['short', [], 'Because']]);
   });
+  it('takes a verdict on a short answer only in the three words it knows, and cleans the reason', () => {
+    expect(markSchema.parse({ verdict: ' Partly', why: 'See [this](https://evil.example).' })).toEqual({ verdict: 'partly', why: 'See [this] (evil.example).' });
+    expect(() => markSchema.parse({ verdict: '7/10', why: '' })).toThrow('verdict');
+  });
+
   it('cuts to a size in bytes without breaking a character', () => {
     const cut = cutToBytes('日本語'.repeat(100), 100);
     expect(byteLength(cut)).toBeLessThanOrEqual(100);

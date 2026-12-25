@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { expect as within, expectAccessible, expectNoSideScroll, isPhone, test as base } from './helpers';
+import { expect as within, expectAccessible, expectNoSideScroll, isMissingModel, isPhone, test as base } from './helpers';
 import { lecturePdf } from './samples';
 import { dark, draw, line, saved, startWriting } from './writing';
 
@@ -17,7 +17,7 @@ const test = base.extend({
   noErrors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !(m.location().url.includes('/fake-google/') && /status of 40[49]/.test(m.text())) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(m.location().url.includes('/fake-google/') && /status of 40[49]/.test(m.text())) && !isMissingModel(m) && errors.push(m.text()));
     await use();
     within(errors).toEqual([]);
   },
@@ -322,6 +322,15 @@ test('keeps two people on one computer apart', async ({ page }) => {
   await synced(page);
   await expectPapers(page, []);
   await addPaper(page, 'PHILO102');
+  // Search reads the notes that are open, not the ones of whoever was here first.
+  if (isPhone(page)) await page.getByRole('button', { name: 'Search' }).click();
+  const box = page.getByRole('combobox', { name: 'Ask, find or drop a file' }).last();
+  // The last row always offers to ask about whatever was typed.
+  const found = page.getByRole('listbox', { name: 'Results' }).getByRole('option').filter({ hasNotText: /^Ask/ });
+  await box.fill('PHILO102');
+  await expect(found).toHaveText(['PHILO102']);
+  await box.fill('COMPX101');
+  await expect(found).toHaveCount(0);
   await sync(page);
   expect((await control(page, { email: alex })).hidden.length).toBeGreaterThan(0);
 

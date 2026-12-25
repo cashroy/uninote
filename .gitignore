@@ -15,3 +15,6 @@ playwright-report/
 Thumbs.db
 
 .claude/worktrees/
+
+# Speech models, from `npm run models`
+apps/web/public/models/

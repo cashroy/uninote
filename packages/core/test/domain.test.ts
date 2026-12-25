@@ -125,7 +125,7 @@ describe('settings', () => {
     await writeSettings(db, { paperWord: 'module' });
     await writeSettings(db, { theme: 'dark' });
     await db.settings.create({ id: 'welcomed', value: 'yes' });
-    expect(await readSettings(db)).toEqual({ theme: 'dark', dateFormat: 'auto', paperWord: 'module', welcomed: false, timeZone: '', gradeScale: [] });
+    expect(await readSettings(db)).toEqual({ theme: 'dark', dateFormat: 'auto', paperWord: 'module', welcomed: false, timeZone: '', gradeScale: [], newCardsPerDay: 20 });
   });
 });
 

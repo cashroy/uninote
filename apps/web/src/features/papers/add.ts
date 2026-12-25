@@ -70,7 +70,7 @@ export function addFiles(db: Database, files: FileStore, list: readonly File[], 
 }
 
 const phone = () => isUninstalledIos() || /iPhone|iPad|Android/.test(navigator.userAgent);
-/** Saving reads the whole file into memory once, which is what limits its size. */
+/** Opening one is what limits its size, as viewers read the whole file into memory. */
 const sizeLimit = () => (phone() ? 300e6 : 1.5e9);
 
 async function addOne(db: Database, files: FileStore, file: File, paperId: string, key: number) {
@@ -90,19 +90,21 @@ async function addOne(db: Database, files: FileStore, file: File, paperId: strin
     const { quota, usage } = (await navigator.storage?.estimate?.().catch(() => undefined)) ?? {};
     if (quota && usage !== undefined && file.size > quota - usage) return fail(NO_SPACE);
 
-    const { file: record } = await files.add(file, file.name);
+    // Audio becomes a recording, with a player and a transcript.
+    const audio = formatOf({ name: file.name, mime: file.type }) === 'audio' ? await (await import('../recorder/import')).prepareAudio(file) : null;
+    const { file: record } = await files.add(audio?.file ?? file, file.name);
     const twin = (await db.items.list({ where: { fileId: record.id } })).find((i) => i.paperId === paperId);
     if (twin) return patchEntry(key, { state: 'already', itemId: twin.id, message: `Already here as ${twin.title}` });
 
     const [paper, terms] = await Promise.all([db.papers.get(paperId), db.terms.list()]);
     const term = terms.find((t) => t.id === paper?.termId) ?? currentTerm(terms, localDate());
     const guess = guessFromName({ name: file.name, mime: file.type });
-    const item = await db.write((tx) =>
-      addItem(tx, {
-        paperId, type: 'file', kind: guess.kind, title: titleFrom(file.name, file.type), fileId: record.id,
-        week: guess.week !== undefined ? guess.week : term ? termMoment(term, localDate()).week : null,
-      }),
-    );
+    const about = { paperId, title: titleFrom(file.name, file.type), week: guess.week !== undefined ? guess.week : term ? termMoment(term, localDate()).week : null };
+    if (audio) {
+      const { id } = await (await import('../recorder/import')).addRecording(db, record, { ...about, seconds: audio.seconds, recordedAt: file.lastModified });
+      return patchEntry(key, { state: 'added', itemId: id, format: 'audio' });
+    }
+    const item = await db.write((tx) => addItem(tx, { ...about, type: 'file', kind: guess.kind, fileId: record.id }));
     const format = formatOf(record);
     patchEntry(key, {
       state: 'added', itemId: item.id, format,

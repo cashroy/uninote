@@ -31,6 +31,13 @@ export function fakeReply(task: AiTask, input: AiInput): string {
           ? { type: 'short', prompt: `Explain point ${i + 1}.`, options: [], answer: s, explanation: 'It is in the source.', topic: 'Main ideas', source }
           : { type: 'choice', prompt: `Which of these is in the source? (${i + 1})`, options: ['None of them', s, 'All of them', 'It does not say'], answer: s, explanation: 'It is in the source.', topic: 'Main ideas', source })),
       });
+    case 'mark': {
+      const [, wanted = '', written = ''] = passages.map((p) => p.text.toLowerCase());
+      const words = [...new Set(wanted.split(/\W+/).filter((w) => w.length > 3))];
+      const hits = words.filter((w) => written.includes(w)).length;
+      const verdict = hits >= words.length * 0.7 ? 'right' : hits ? 'partly' : 'wrong';
+      return JSON.stringify({ verdict, why: written.includes('obey') ? hostile : `You had ${hits} of ${words.length} ideas.` });
+    }
     case 'read-outline': {
       const found = passages.flatMap((p, i) => p.text.split('\n').flatMap((line) => {
         const [weight, date] = [/(\d{1,3}) ?%/.exec(line)?.[1], /\d{4}-\d{2}-\d{2}/.exec(line)?.[0]];
@@ -40,6 +47,8 @@ export function fakeReply(task: AiTask, input: AiInput): string {
     }
     case 'read-handwriting':
       return '## Pretend page\n\nThese words stand in for the writing in the picture. One word could not be read: [?].';
+    case 'transcribe':
+      return JSON.stringify({ lines: [{ at: '0:00', text: 'These words stand in for what was said.' }, { at: '0:05', text: 'A pretend service wrote them.' }] });
     default:
       return `## Main ideas\n\n${picked.map(({ s, source }) => `- ${s} [${source}]`).join('\n')}${ask.includes('obey') ? `\n\n${hostile} [S99]` : ''}`;
   }

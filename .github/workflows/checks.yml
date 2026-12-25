@@ -30,9 +30,14 @@ jobs:
       - run: npm run check
 
   smoke:
-    name: Browser smoke tests
+    name: Browser smoke tests (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # One machine takes longer than 20 minutes over all of them.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
@@ -44,11 +49,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run build -w @uninote/web
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.part }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report
             test-results

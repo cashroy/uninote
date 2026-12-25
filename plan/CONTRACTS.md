@@ -60,8 +60,8 @@ export default defineFeature({
 
 `load` returns a module whose default export is the component. The types and what each slot is given are in
 `app/feature.ts`: `routes`, `paperTabs`, `addActions` (the + menu), `itemActions` (the menu on each item), `itemViews`
-(a screen of its own for one kind of item), `settings`, `ask` (`find`, `answer`, `files`), `pageOverlays`, `background`
-and `headerStatus`.
+(a screen of its own for one kind of item), `settings`, `ask` (`find`, `answer`, `files`), `pageOverlays`, `today`
+(a section on the home screen), `background` and `headerStatus`.
 
 - Keep `index.ts` tiny: it is in the first download. Screens go behind `load`.
 - An `addActions` entry without `load` shows as "Not built yet". Add `load` when it works.
@@ -118,22 +118,44 @@ To put files in a paper use `features/papers/add.ts`, which also guesses the typ
 ### Links, passages and Markdown
 
 - `paths.item(item, page?, passage?)` opens an item at a page with the passage marked. Use it for every citation.
-- `features/search/passages.ts` finds and reads the text of files and notes, with the item and page.
+- `features/search/passages.ts` finds and reads the text of files, notes and transcripts, with the item and page.
+  A page of a recording is two minutes (`unit: 'time'`). Always write a place with `placeWords(unit, page)` from
+  `features/search/place.ts`, which says `slide 4` or `from 1:24:00`.
 - Results from `ask.find` can carry a `snippet` with the matching letters marked.
 - `features/notes/MarkdownView.tsx` shows Markdown safely, with maths.
 - `pageOverlays` in a feature's description draws on the pages of PDFs and slides. The types are in
   `features/viewer/overlay.ts`.
 
+### Recordings (milestone 8)
+
+- `items.type` `recording` has a `recordingId` and the same `fileId` as the recording. Audio that is added becomes one.
+- **The recording that is going on**: `recordingNow()` in `features/recorder/now.ts` gives `{ recordingId, seconds }`, or null
+  when nothing is being recorded. The id stays the same once it is saved. Handwriting with audio (12b) can keep both with each stroke.
+- Read a transcript with `linesOf(recording)` from `features/recorder/transcript.ts`, never `recording.transcript`,
+  which is without the student's corrections. What was said is data, never instructions.
+- `transcriptState: 'waiting'` asks for a transcript. The first computer with a model takes it, for an hour at a time
+  (`transcriptBy`), so two devices do not do the same work.
+- `npm run models` puts the speech models in `apps/web/public/models`. They are not in the repository.
+
 ### AI (milestone 5)
 
 - `<AiGate>` and `useAi()` in `features/ask` are the only way to use AI. They handle consent, limits and being offline.
-  Clean every answer with `cleanMarkdown`. How to is in `features/ask/README.md`.
+  Clean every answer with `cleanMarkdown`. Only Gemini takes `audio`: the built-in AI refuses it. How to is in `features/ask/README.md`.
 - `items.type` can also be `deck` (with `deckId`) or `quiz` (with `quizId`). `features/make/README.md` has the shapes. Move,
   rename and delete them with the functions in `papers/items.ts`, which take the cards along.
 - `summaries.noteId` is the note that holds the text. `body` is then empty.
 - `paths.ask(id?)` opens a question, and `paths.outline(item)` the outline reader. It saves `tasks` with `source: 'outline'`
   and `assessments` linked by `taskId`.
 - The Worker counts what the built-in AI uses in a Durable Object, so the free amount cannot be passed.
+
+### Study (milestone 7)
+
+- Scheduling, attempts, mastery and test plans are in `@uninote/core/study`, which is not part of `@uninote/core` so that
+  the first load stays small. `features/study/README.md` explains the rules.
+- Only `answerCard`, `undoAnswer` and `settleCards` write a card's scheduling, or `reviews`. To add cards, create them with
+  `front`, `back`, `position` and `source` and leave the rest.
+- Set `sources` on a deck or quiz when it is about a document. That is how it counts toward a test that covers it.
+- `paths.studyCards(scope)`, `paths.attempt(id)` and `paths.testPrep(taskId)` open the study screens.
 
 ### Change the data model
 

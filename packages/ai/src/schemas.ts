@@ -55,6 +55,29 @@ export const textSchema: OutputSchema<string> = {
   },
 };
 
+export interface SpokenLine {
+  /** Seconds from the start of the audio that was sent. */
+  at: number;
+  text: string;
+}
+const secondsOf = (time: unknown): number => String(time).split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+/** What was said in a recording. A time that makes no sense is the time of the line before. */
+export const speechSchema: OutputSchema<SpokenLine[]> = {
+  name: 'speech',
+  jsonSchema: object({ lines: list(object({ at: text, text })) }),
+  parse(value) {
+    let last = 0;
+    return listOf(value, 'lines').slice(0, 2000).flatMap((line) => {
+      const { at, text: said } = record(line);
+      const words = plainField(said, 4000);
+      if (!words) return [];
+      const seconds = secondsOf(at);
+      if (Number.isFinite(seconds) && seconds > last) last = seconds;
+      return [{ at: last, text: words }];
+    });
+  },
+};
+
 export interface MadeCard {
   front: string;
   back: string;
@@ -113,6 +136,23 @@ export const quizSchema = (sources: number): OutputSchema<MadeQuestion[]> => ({
     return questions;
   },
 });
+
+/** A second opinion on a short answer. The student gives the mark. */
+export interface Marked {
+  verdict: 'right' | 'partly' | 'wrong';
+  why: string;
+}
+
+export const markSchema: OutputSchema<Marked> = {
+  name: 'mark',
+  jsonSchema: object({ verdict: oneOf('right', 'partly', 'wrong'), why: text }),
+  parse(value) {
+    const { verdict, why } = record(value);
+    const said = String(verdict).toLowerCase().trim();
+    if (said !== 'right' && said !== 'partly' && said !== 'wrong') throw new Error('"verdict" must be right, partly or wrong');
+    return { verdict: said, why: plainField(why, 1000) };
+  },
+};
 
 /** What the model says about one assessment. `outline.ts` checks it against the document. */
 export interface RawAssessment {

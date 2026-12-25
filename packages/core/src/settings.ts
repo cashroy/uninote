@@ -27,6 +27,8 @@ export interface Settings {
   timeZone: string;
   /** Letters for final marks, highest first. Empty shows percentages only. */
   gradeScale: GradeBand[];
+  /** The most flashcards to start in one day, over every paper. */
+  newCardsPerDay: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   welcomed: false,
   timeZone: '',
   gradeScale: [],
+  newCardsPerDay: 20,
 };
 
 export async function readSettings(db: Reader): Promise<Settings> {

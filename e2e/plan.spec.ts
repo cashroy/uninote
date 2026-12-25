@@ -133,6 +133,8 @@ test('grades say what is needed, let marks be tried, and use the letters chosen'
   await page.reload();
   await expect(main(page).getByLabel('Aiming for (%)')).toHaveValue('80');
   await expect(main(page).getByText(/To finish on 80% \(A/)).toBeVisible();
+  // The browser goes back to where it was. A button halfway under the header would count as too small.
+  await page.evaluate(() => scrollTo(0, 0));
   await expectAccessible(page);
   await expectNoSideScroll(page);
 });

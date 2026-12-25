@@ -7,9 +7,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
-    "./demo": "./src/demo.ts"
+    "./demo": "./src/demo.ts",
+    "./study": "./src/study/index.ts"
   },
   "dependencies": {
-    "idb": "^8.0.4"
+    "@noble/hashes": "^2.5.1",
+    "idb": "^8.0.4",
+    "ts-fsrs": "^6.0.1"
   }
 }

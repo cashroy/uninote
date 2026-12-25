@@ -21,7 +21,7 @@ function PickItems({ paperId, onPick, onClose }: { paperId: string; onPick: (ite
   const all = useLive((db) => db.items.list({ where: { paperId } }), [paperId]);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   if (!all) return null;
-  const items = all.filter((i) => i.type === 'file' || i.type === 'note').sort((a, b) => (b.week ?? -1) - (a.week ?? -1) || a.position - b.position);
+  const items = all.filter((i) => ['file', 'note', 'recording'].includes(i.type)).sort((a, b) => (b.week ?? -1) - (a.week ?? -1) || a.position - b.position);
   const toggle = (id: string) => setChosen((was) => (was.has(id) ? new Set([...was].filter((x) => x !== id)) : new Set([...was, id])));
   return (
     <Sheet open onClose={onClose} title="Make from">

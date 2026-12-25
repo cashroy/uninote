@@ -1,13 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test as base } from '@playwright/test';
+import { type ConsoleMessage, expect, type Page, test as base } from '@playwright/test';
 
 /** Fails a test when the page logs an error, which includes anything the security policy blocks. */
+/**
+ * Settings and recordings look for the speech models. A copy made without `npm run models`, such as GitHub's, does not
+ * have them. The app then says so, and the browser logs the 404 as an error.
+ */
+export const isMissingModel = (m: ConsoleMessage) => m.location().url.includes('/app/models/') && m.text().includes('404');
+
 export const test = base.extend<{ noErrors: void }>({
   noErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      page.on('console', (m) => m.type() === 'error' && !isMissingModel(m) && errors.push(m.text()));
       await use();
       expect(errors).toEqual([]);
     },
@@ -26,8 +32,8 @@ export async function newHandwriting(page: Page) {
 }
 export const isPhone = (page: Page) => page.viewportSize()!.width < 760;
 
-export async function firstRun(page: Page, names: string[], week?: string) {
-  await page.goto('/app/');
+export async function firstRun(page: Page, names: string[], week?: string, site = '') {
+  await page.goto(`${site}/app/`);
   await expect(page.getByRole('heading', { name: 'What are you taking?' })).toBeVisible();
   for (const [i, name] of names.entries()) await page.getByRole('textbox', { name: `Paper ${i + 1}` }).fill(name);
   if (week) await page.getByLabel('Which week of classes is it?').selectOption(week);

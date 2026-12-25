@@ -4,9 +4,11 @@ import type { Database } from '@uninote/core';
  * The words in each file, kept on this device in `db.local`, area `text`:
  *   `<file id>`        a TextMeta
  *   `<file id>/<n>`    the text of CHUNK pages, starting at page n * CHUNK
- * It can always be made again from the file, so it does not sync.
+ * It can always be made again from the file, so it does not sync. The words of a recording are kept the same way,
+ * under the id of the recording. `features/recorder` puts them there.
  */
-export type TextUnit = 'page' | 'slide' | 'sheet' | 'part';
+/** `time` is two minutes of a recording. Write any of them with `placeWords` in `../place`. */
+export type TextUnit = 'page' | 'slide' | 'sheet' | 'part' | 'time';
 
 export type TextState =
   /** Not read yet, or part way through. */
@@ -32,6 +34,8 @@ export interface TextMeta {
   version: number;
   /** Times it was started. A file that keeps crashing the reader is given up on. */
   attempts: number;
+  /** For words that can change while the id stays the same: a transcript that was corrected. */
+  stamp?: string;
 }
 
 export const TEXT_VERSION = 1;

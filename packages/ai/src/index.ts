@@ -4,5 +4,5 @@ export { AiError, type AiAvailability, type AiEngine, type AiInput, type AiProbl
 export * from './gemini';
 export * from './outline';
 export * from './schemas';
-export { BUILTIN_MAX_INPUT, GEMINI_MAX_INPUT, MAX_IMAGE_BYTES, sizeOf } from './tasks';
+export { BUILTIN_MAX_INPUT, GEMINI_MAX_INPUT, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, sizeOf } from './tasks';
 export { byteLength, cutToBytes, plainField, visible, withoutAddresses } from './text';
