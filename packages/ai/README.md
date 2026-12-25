@@ -4,13 +4,14 @@ Owner: milestone 5. One way to ask an AI for something, whoever answers. No Reac
 
 | File | What it holds |
 |---|---|
-| `types.ts` | `AiEngine`, `GenerateRequest`, `AiAvailability`, `AiError`. An engine for Claude Code (milestone 9) implements `AiEngine` |
+| `types.ts` | `AiEngine`, `GenerateRequest`, `AiAvailability`, `AiError`. Every engine implements `AiEngine` |
 | `tasks.ts` | What each task tells the AI. The Worker builds the prompt itself, so a page cannot send its own |
 | `schemas.ts` | The shape of each answer, checked before anything uses it |
 | `cite.ts` | Checks each quote against the page it is said to be from. A part with no real quote is never shown as sourced |
 | `outline.ts` | Reads assessments from an outline with plain rules, and checks what the AI read |
 | `builtin.ts`, `server.ts` | The free AI through our Worker, and the half that runs there |
 | `gemini.ts` | The student's own key, straight from their device to Google |
+| `claude.ts` | The student's own key, through the desktop app to Anthropic. The request itself is made in `apps/desktop/src/claude.ts` |
 | `fake.ts` | A pretend model for tests and `npm run dev:sync`. It never uses the network |
 
 ## Rules
@@ -50,4 +51,12 @@ Check again before launch. Prices, limits and terms change.
 - Never send the `api-revision` header: Google's servers then refuse a request from a web page.
 - `transcribe` sends sound inside the request, at most 12 MB a time. It counts as about 32 tokens a second, so an hour
   is about 115,000. Not tried with the real service: how good the words and times are.
-- Not tried: requests from the desktop app's address, `app://uninote`.
+- On the desktop the key is kept encrypted by the main process, which also sends the request.
+
+### Claude, with the student's own key (desktop only, checked 25 December 2026)
+
+- [Anthropic does not let other apps use a Claude subscription](https://code.claude.com/docs/en/legal-and-compliance).
+  Only an API key from the Claude Console is allowed, and it is paid for by use.
+- For each million tokens read and written, in US dollars: Opus 5.6 $4 and $20, Sonnet 5.6 $2 and $10, Haiku 5.5 $0.10 and $0.50.
+- It is not used for training, and [usually deleted within 30 days](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+- Not tried with a real key: only against a pretend server that answers in the same form.

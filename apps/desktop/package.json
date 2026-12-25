@@ -12,6 +12,7 @@
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
     "dev": "node build.mjs && node dev.mjs",
+    "package": "node package.mjs",
     "e2e": "node build.mjs && node e2e/run.mjs"
   },
   "devDependencies": {

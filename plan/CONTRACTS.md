@@ -14,7 +14,8 @@ Each folder in `apps/web/src/features` also has a README with its own contract.
 | `npm run check` | Types, lint, unit tests and builds, all at once. Must pass before a pull request |
 | `npm run e2e` | Browser tests: computer, phone, and Safari's engine. Needs `npm run build -w @uninote/web` and, once, `npx playwright install chromium webkit` |
 | | Several checkouts can test at once: give each its own `UNINOTE_PREVIEW_PORT`, `UNINOTE_DEV_PORT`, `UNINOTE_SYNC_PORT` and `UNINOTE_SYNC_DEV_PORT` |
-| `npm run e2e:desktop` | Proves the desktop app keeps its data across restarts, and that it can sign in and sync |
+| `npm run e2e:desktop` | Every test of the desktop app, in the real app |
+| `npm run package` | The installers. Never publishes. See `apps/desktop/README.md` |
 
 The UI kit is at `/app/dev/ui`, in development only.
 
@@ -29,7 +30,7 @@ The UI kit is at `/app/dev/ui`, in development only.
 | 6 | `features/today`, `plan`, `grades`, `focus`, `apps/worker/src/ics` |
 | 7 | `features/study` |
 | 8 | `features/recorder` |
-| 9 | `apps/desktop` |
+| 9 | `apps/desktop`, `features/desktop` |
 | 10 | `features/sharing`, `apps/worker/src/share`, and polish everywhere |
 | 12 | `packages/ink`, `features/ink` |
 | Shared | `packages/core`, `packages/ui/src`, `apps/web/src/app`, `apps/web/src/data`, `features/settings`, `features/welcome`, `apps/worker/src/index.ts`, `apps/worker/build.mjs`, root files |
@@ -240,8 +241,9 @@ Import from `@uninote/ui`. `/app/dev/ui` shows everything. Add a shared componen
   Add your bindings to `env.ts` as optional. `whoIsAsking(c)` and `sameSiteOnly(c)` from `src/auth` say which Google
   account is asking and whether the request came from our own pages. Local secrets go in `apps/worker/.dev.vars`, which git ignores.
 - The desktop origin is `app://uninote`. **Never change it**, or existing libraries disappear.
-- The desktop app uses the folder `UniNote 2 Dev`, even when packaged, so v1's `UniNote` folder is never touched.
-  Milestone 9 decides the final folder.
+- The installed desktop app keeps its data in `UniNote 2`, and a development run in `UniNote 2 Dev`. **Never change
+  them** either. V1's `UniNote` folder is only ever read. `plan/MOVING.md` says how people move over.
+- Never install a package made without `--trial` while testing: it replaces an installed v1. See `apps/desktop/README.md`.
 - Detect the desktop app with `window.uninote`. Add to it through `DesktopBridge` in `packages/core/src/desktop.ts`.
 
 ## Releases
