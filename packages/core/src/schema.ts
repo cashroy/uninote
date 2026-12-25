@@ -118,6 +118,8 @@ export interface SourceRef {
   itemId: string;
   /** Page or slide, from 1. */
   page: number | null;
+  /** The handwritten page it came from, wherever that is now. Only for a student's own pages. */
+  inkPage?: string;
 }
 
 /** Something made from documents: a summary, explainer or formula sheet. */

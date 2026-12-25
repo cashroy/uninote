@@ -2,7 +2,7 @@ import type { InkPage, Item, Notebook } from '@uninote/core';
 import { type Board, bounds, type Element as InkElement, type HandOptions, type LinkBox, type NewElement, type Stroke, type ToolState, unionAll } from '@uninote/ink';
 import {
   Button, cx, Dialog, EmptyState, IconAdd, IconAdjust, IconAlert, IconBeside, IconDownload, IconEdit, IconFit, IconHand, IconImage, IconKeyboard, IconLayers,
-  IconLink, IconRecording, IconType, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
+  IconLink, IconRecording, IconStudy, IconType, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
 } from '@uninote/ui';
 import { type ChangeEvent, Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -39,6 +39,7 @@ import { ZoomBox, ZoomMark, type ZoomSpot } from './ZoomBox';
 
 // Only for reading handwriting, and they bring the note and AI code along.
 const ReadInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ReadInk })));
+const TapeDialog = lazy(() => import('./TapeDialog'));
 const Listen = lazy(() => import('./Listen'));
 const ConvertInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ConvertInk })));
 
@@ -124,6 +125,8 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
   const [pictures, setPictures] = useState<PictureBox | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [convert, setConvert] = useState<{ page: InkPage; strokes: Stroke[] } | null>(null);
+  /** What to make cards from: some strips on one page, or whatever the student picks. */
+  const [taping, setTaping] = useState<{ pageId: string; ids: ReadonlySet<string> } | 'all' | null>(null);
   const [listening, setListening] = useState<Wanted | null>(null);
   /** The tool to go back to after listening. */
   const before = useRef<ToolId>('pen0');
@@ -269,7 +272,11 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     return page && [...elements].sort((a, b) => a.at - b.at).map((e) => page.heardAt(e.at)).find((m) => m) || null;
   };
 
+  const makeCards = (from: NonNullable<typeof taping>) => void store.board?.flush().then(() => setTaping(from));
+  const tapeIn = (elements: readonly InkElement[]) => elements.filter((e) => e.kind === 'tape').map((e) => e.id);
+
   const selectionActions: SelectionAction[] = [
+    { id: 'cards', label: 'Make cards from tape', icon: IconStudy, fits: (s) => tapeIn(s.elements).length > 0, run: (s) => makeCards({ pageId: s.pageId, ids: new Set(tapeIn(s.elements)) }) },
     {
       id: 'hear', label: 'Hear what was said', icon: IconRecording, fits: (s) => !recordingNow() && !!momentOf(s.pageId, s.elements),
       run: (s) => {
@@ -421,6 +428,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     { label: beside ? 'Close what is beside' : 'Show something beside', icon: IconBeside, onSelect: () => setBeside(beside ? null : { id: null }) },
     ...(endless ? [] : [{ label: 'Present', icon: IconSlides, onSelect: () => setPresenting(true) }]),
     { label: listening ? 'Stop listening' : 'Listen and replay', icon: IconRecording, onSelect: () => (listening ? stopListening() : listen(null)) },
+    { label: 'Make cards from tape', icon: IconStudy, onSelect: () => makeCards('all') },
     { label: 'Handwriting to text', icon: IconType, onSelect: () => void store.board?.flush().then(() => setAsk('read')) },
     { label: doc ? 'Export a marked-up PDF' : 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
     'line',
@@ -454,7 +462,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
             {zoomBox && !presenting && zoomAt && <ZoomMark store={store} at={zoomAt} />}
             {typing && <TextEditor key={`${typing.page.id}/${typing.existing?.id ?? `${typing.x},${typing.y}`}`} typing={typing} layer={layers.active} store={store} onDone={() => setTyping(null)} />}
           </Surface>
-          {open === 'options' && !presenting && <ToolOptions tool={tool} side={side} store={store} onClose={() => setOpen(null)} />}
+          {open === 'options' && !presenting && <ToolOptions tool={tool} side={side} store={store} onCards={() => makeCards('all')} onClose={() => setOpen(null)} />}
           {open === 'layers' && !presenting && <Layers value={layers} onChange={setLayers} side={side} onClose={() => setOpen(null)} />}
           {unreadable && (
             <p role="alert" className={styles.notice}><IconAlert />Some writing here was made in a newer UniNote. Update this one to see it. Nothing has been lost.</p>
@@ -471,6 +479,12 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
       {ask === 'settings' && <WritingSettings onClose={() => setAsk(null)} />}
       {ask === 'export' && <ExportDialog pages={pages} title={item.title} endless={endless} hidden={layers.hidden} onClose={() => setAsk(null)} />}
       <Suspense>
+        {taping && (
+          <TapeDialog
+            item={item} pages={pages} current={taping === 'all' ? (store.board?.current ?? 0) : pages.findIndex((p) => p.id === taping.pageId)} hidden={layers.hidden}
+            onClose={() => setTaping(null)} {...(taping === 'all' ? {} : { only: taping.ids })}
+          />
+        )}
         {ask === 'read' && <ReadInk item={item} pages={pages} current={store.board?.current ?? 0} onClose={() => setAsk(null)} />}
         {convert && <ConvertInk {...convert} onPlace={placeText} onClose={() => setConvert(null)} />}
       </Suspense>
