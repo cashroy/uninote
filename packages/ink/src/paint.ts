@@ -199,18 +199,21 @@ export interface RenderOptions extends PaintOptions {
   pictures?: Pictures;
   /** Leave the page itself out, for writing that sits on a document. */
   clear?: boolean;
+  /** A page of a document to draw in place of the paper, and the part of the page it covers. */
+  under?: { image: CanvasImageSource; area: Rect } | null;
 }
 
 /** Part of a page as a picture. Used for thumbnails, cards and handing writing to a reader. */
 export function renderRegion(
   elements: readonly Element[], page: { template: InkPage['template']; colour: PageColour; width: number; height: number },
-  area: Rect, scale: number, { pictures, clear, ...options }: Partial<RenderOptions> = {},
+  area: Rect, scale: number, { pictures, clear, under, ...options }: Partial<RenderOptions> = {},
 ): HTMLCanvasElement {
   const c = makeCanvas(area.width * scale, area.height * scale);
   const ctx = c.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
   const s = new CanvasSurface(ctx, pictures);
-  if (!clear) paintPaper(s, page, area);
+  if (under) ctx.drawImage(under.image, under.area.x, under.area.y, under.area.width, under.area.height);
+  else if (!clear) paintPaper(s, page, area);
   paintAll(s, elements, { dark: page.colour === 'dark', ...options });
   return c;
 }

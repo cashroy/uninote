@@ -31,12 +31,13 @@ function PenButton({ style, keys, pressed, onClick }: { style: Style; keys: stri
   );
 }
 
-export function Toolbar({ side, tool, onTool, onBack, backLabel, onOptions, optionsOpen, onPages, pagesOpen, insert, more, store }: {
+export function Toolbar({ side, tool, onTool, onBack, backLabel, backKeys, onOptions, optionsOpen, onPages, pagesOpen, insert, more, store }: {
   side: BarSide;
   tool: ToolId;
   onTool: (t: ToolId) => void;
   onBack: () => void;
   backLabel: string;
+  backKeys?: string | undefined;
   onOptions: () => void;
   optionsOpen: boolean;
   onPages: () => void;
@@ -53,7 +54,7 @@ export function Toolbar({ side, tool, onTool, onBack, backLabel, onOptions, opti
   );
   return (
     <div role="toolbar" aria-label="Writing tools" aria-orientation={side === 'left' || side === 'right' ? 'vertical' : 'horizontal'} className={cx(styles.bar, styles[`bar-${side}`], prefs.leftHanded && styles.leftHanded)}>
-      <IconButton icon={IconBack} label={backLabel} onClick={onBack} />
+      <IconButton icon={IconBack} label={backLabel} {...(backKeys ? { keys: backKeys } : {})} onClick={onBack} />
       <div className={styles.tools}>
         {prefs.pens.map((p, i) => <PenButton key={i} style={p} keys={String(i + 1)} pressed={tool === `pen${i}`} onClick={() => onTool(`pen${i}` as ToolId)} />)}
         <PenButton style={prefs.marker} keys="h" pressed={tool === 'marker'} onClick={() => onTool('marker')} />

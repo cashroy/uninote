@@ -1,5 +1,5 @@
 import type { FileRecord, Item, Paper } from '@uninote/core';
-import { Button, buttonClass, cx, Dialog, EmptyState, IconBack, IconBeside, IconButton, IconExternal, IconFile, IconKeyboard, IconLink, IconMore, IconSearch, Kbd, Menu, type MenuItem, useToast } from '@uninote/ui';
+import { Button, buttonClass, cx, Dialog, EmptyState, IconBack, IconBeside, IconButton, IconExternal, IconFile, IconHandwriting, IconKeyboard, IconLink, IconMore, IconSearch, Kbd, Menu, type MenuItem, useToast } from '@uninote/ui';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { NotFound } from '../../app/ErrorPage';
@@ -17,6 +17,7 @@ import { downloadItem } from './download';
 import { type Format, formatLabel, formatOf, fileSize } from './format';
 import { Problem, Waiting } from './Problem';
 import type { Bar, Controls, Target, ViewerProps } from './types';
+import { canWriteOn } from './pages';
 import { useVisibleHeight } from './useVisibleHeight';
 import styles from './viewer.module.css';
 
@@ -30,6 +31,7 @@ const VIEWERS: Record<Exclude<Format, 'other'>, Load<ViewerProps>> = (() => {
   };
 })();
 const notePage = () => import('./NotePage');
+const writing = () => import('../ink/DocumentPage');
 const beside = () => import('./NotesBeside');
 
 const NOTHING = { at: 0, count: 0 };
@@ -37,6 +39,7 @@ const typingIn = (el: EventTarget | null) => !!(el as Element | null)?.closest?.
 
 export default function ItemPage() {
   const { itemId = '' } = useParams();
+  const [query] = useSearchParams();
   const found = useLive(async (db) => {
     const item = await db.items.get(itemId);
     const [paper, recording] = await Promise.all([item && db.papers.get(item.paperId), item?.recordingId ? db.recordings.get(item.recordingId) : undefined]);
@@ -48,6 +51,7 @@ export default function ItemPage() {
   const { item } = found;
   const view = ITEM_VIEWS.find((v) => v.appliesTo(item));
   if (view) return <Loaded key={itemId} load={view.load} props={{ item }} />;
+  if (query.has('write') && found.file && canWriteOn(found.file)) return <Loaded key={`${itemId}/write`} load={writing} props={{ item, file: found.file }} />;
   return <OpenItem key={itemId} item={found.item} paper={found.paper} file={found.file} />;
 }
 
@@ -115,8 +119,11 @@ function OpenItem({ item, paper, file }: { item: Item; paper: Paper | undefined;
     if (!(await downloadItem(db, files, item))) toast({ text: 'This file is not on this device yet.' });
   }, [db, files, item, toast]);
 
-  const actions = useRef({ back, finding, controls, page, side });
-  actions.current = { back, finding, controls, page, side };
+  const canWrite = !!file && !!controls?.overlay && canWriteOn(file);
+  const write = useCallback(() => void navigate(paths.write(item, { page }), { replace: true }), [navigate, item, page]);
+
+  const actions = useRef({ back, finding, controls, page, side, write: canWrite ? write : null });
+  actions.current = { back, finding, controls, page, side, write: canWrite ? write : null };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const { controls: c, page: now, ...a } = actions.current;
@@ -134,6 +141,7 @@ function OpenItem({ item, paper, file }: { item: Item; paper: Paper | undefined;
         if (typingIn(e.target)) return run(() => (document.activeElement as HTMLElement | null)?.blur());
         return run(a.back);
       }
+      if (e.key === 'w' && a.write && !mod && !e.altKey && !typingIn(e.target)) return run(a.write);
       if (mod || e.altKey || typingIn(e.target) || !c?.goTo || c.unit === 'part' || c.total < 2) return;
       if (e.key === 'ArrowRight') run(() => c.goTo!(Math.min(c.total, now + 1)));
       if (e.key === 'ArrowLeft') run(() => c.goTo!(Math.max(1, now - 1)));
@@ -153,6 +161,7 @@ function OpenItem({ item, paper, file }: { item: Item; paper: Paper | undefined;
             <div className={styles.name}><h1>{item.title}</h1><p>{detail}</p></div>
             {isNote && <span className={styles.saved} role="status">{saving === 'saving' ? 'Saving' : saving === 'failed' ? 'Not saved yet' : 'Saved'}</span>}
             {pinnedTo && <IconButton icon={IconBeside} label={`Show beside ${pinnedTo.title}`} onClick={() => void navigate(paths.item(pinnedTo), { state: { note: item.noteId } })} />}
+            {canWrite && <IconButton icon={IconHandwriting} label="Write on this" keys="w" onClick={write} />}
             {controls?.find && <IconButton icon={IconSearch} label="Find" keys="mod+f" onClick={() => setFinding(true)} />}
             {!isNote && item.type !== 'link' && (
               <IconButton icon={IconBeside} label={side ? 'Hide note' : 'Note beside this'} aria-pressed={!!side} className={cx(side && styles.on)} onClick={() => setSide(side ? null : { note: null })} />

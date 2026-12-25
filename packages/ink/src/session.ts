@@ -18,6 +18,8 @@ export class PageSession {
   private busy: Promise<void> = Promise.resolve();
   private stopped = false;
   private stops: (() => void)[] = [];
+  /** Runs in the same write as the first ink, for a page whose record is only made once there is ink on it. */
+  private before: ((tx: Writer) => Promise<unknown>) | undefined;
   state: SaveState = 'saved';
   onState: ((state: SaveState, error?: unknown) => void) | null = null;
 
@@ -27,8 +29,9 @@ export class PageSession {
     this.doc = new PageDoc();
   }
 
-  static async open(db: Database, pageId: string): Promise<PageSession> {
+  static async open(db: Database, pageId: string, before?: (tx: Writer) => Promise<unknown>): Promise<PageSession> {
     const session = new PageSession(db, pageId);
+    session.before = before;
     // Listen before reading, so nothing can slip in between.
     let missed = false;
     const reload = async () => void session.doc.merge(await session.chunks());
@@ -65,7 +68,11 @@ export class PageSession {
       const saves = this.doc.takeSaves();
       if (!saves.length) return;
       try {
-        await this.db.write((tx) => writeSaves(tx, this.pageId, saves));
+        await this.db.write(async (tx) => {
+          await this.before?.(tx);
+          await writeSaves(tx, this.pageId, saves);
+        });
+        this.before = undefined;
         if (!this.doc.unsaved) this.set('saved');
       } catch (error) {
         this.doc.unsave(saves);

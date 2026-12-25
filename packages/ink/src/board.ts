@@ -8,6 +8,7 @@ import { CanvasSurface, dropCanvas, makeCanvas, paintAll, paintPaper, type Pictu
 import type { PageSession } from './session';
 import { PAPER } from './templates';
 import type { Element, ElementId, LinkBox, NewElement, Point, Rect, Tape, TextBox } from './types';
+import { Backdrop, type Under, type UnderPage } from './under';
 
 export type PageView = Pick<InkPage, 'id' | 'width' | 'height' | 'template' | 'colour' | 'turned'>;
 
@@ -26,6 +27,8 @@ export interface BoardOptions {
   pictures: Pictures;
   /** Look, with nothing that can be changed. */
   readOnly?: boolean;
+  /** A document to write on. Its pages are shown in place of paper. Stays the same for as long as the board is there. */
+  under?: Under;
 }
 
 export interface BoardEvents {
@@ -124,6 +127,7 @@ export class Board {
   private last: Point = { x: 0, y: 0 };
   readonly revealed = new Set<ElementId>();
   private readonly stops: (() => void)[] = [];
+  private readonly backdrop: Backdrop | null;
   private gone = false;
   /** Times of drawing, for measuring. */
   readonly timing = { frames: [] as number[], tiles: 0 };
@@ -131,6 +135,7 @@ export class Board {
   constructor(host: HTMLElement, options: BoardOptions, events: BoardEvents) {
     this.options = options;
     this.events = events;
+    this.backdrop = options.under ? new Backdrop(options.under, () => this.draw()) : null;
     this.el = document.createElement('div');
     this.el.style.cssText = 'position:absolute;inset:0;overflow:hidden;contain:strict;cursor:crosshair';
     host.append(this.el);
@@ -170,6 +175,7 @@ export class Board {
     for (const t of this.tiles.values()) dropCanvas(t.canvas);
     this.spare.forEach(dropCanvas);
     this.live.destroy();
+    this.backdrop?.close();
     dropCanvas(this.base);
     this.el.remove();
   }
@@ -829,6 +835,7 @@ export class Board {
     const shown = this.visible();
     const near = new Set<string>();
     const wanted: Omit<Tile, 'canvas' | 'stale' | 'used'>[] = [];
+    const behind: UnderPage[] = [];
     this.clock++;
     let more = false;
     const scale = this.sharp * ratio;
@@ -837,11 +844,16 @@ export class Board {
       near.add(p.id);
       const m = times([ratio, 0, 0, ratio, 0, 0], this.toScreen(p));
       ctx.setTransform(...m);
-      ctx.fillStyle = PAPER[p.colour];
-      ctx.fillRect(0, 0, p.width, p.height);
+      const isUnder = this.backdrop?.has(p.id);
+      if (isUnder) this.backdrop!.paint(ctx, p, m);
+      else {
+        ctx.fillStyle = PAPER[p.colour];
+        ctx.fillRect(0, 0, p.width, p.height);
+      }
       const back = invert(this.toScreen(p));
       const [a, b] = [apply(back, { x: 0, y: 0 }), apply(back, { x: width, y: height })];
       const seen: Rect = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+      if (isUnder) behind.push({ ...p, seen });
       const size = TILE / scale;
       const [c0, c1] = [Math.floor(Math.max(0, seen.x) / size), Math.floor((Math.min(p.width, seen.x + seen.width) - 0.01) / size)];
       const [r0, r1] = [Math.floor(Math.max(0, seen.y) / size), Math.floor((Math.min(p.height, seen.y + seen.height) - 0.01) / size)];
@@ -884,8 +896,10 @@ export class Board {
       if (!p) continue;
       near.add(p.id);
       this.load(p.id);
+      if (this.backdrop?.has(p.id) && !behind.some((b) => b.id === p.id)) behind.push({ ...p, seen: null });
     }
     this.closeFar(near);
+    this.backdrop?.want(behind, scale, this.penBusy);
     // Then the part of the page about to scroll in, a tile at a time, in frames with little else to do.
     if (!more && performance.now() - started < BUDGET / 2) more = this.drawAhead(scale);
     this.trim();
@@ -949,7 +963,8 @@ export class Board {
     ctx.rect(area.x, area.y, area.width, area.height);
     ctx.clip();
     const surface = new CanvasSurface(ctx, this.options.pictures);
-    paintPaper(surface, p, area);
+    if (this.backdrop?.has(p.id)) ctx.clearRect(area.x, area.y, area.width, area.height);
+    else paintPaper(surface, p, area);
     const doc = this.docs.get(p.id)?.session?.doc;
     if (doc) {
       const moving = this.drag && this.chosen?.pageId === p.id ? new Set(this.chosen.ids) : undefined;

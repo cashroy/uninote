@@ -34,6 +34,9 @@ export const paths = {
     const query = new URLSearchParams({ ...(page ? { page: String(page) } : {}), ...(passage ? { text: passage.slice(0, 200) } : {}) }).toString();
     return `/items/${item.id}${query && `?${query}`}`;
   },
+  /** Writing on a PDF or slides. `at` is the id of a handwritten page, for one the student put between the others. */
+  write: (item: Pick<Item, 'id'>, { page, at }: { page?: number | null; at?: string | null } = {}) =>
+    `/items/${item.id}?${new URLSearchParams({ write: '1', ...(page ? { page: String(page) } : {}), ...(at ? { at } : {}) }).toString()}`,
   /** A question that was asked, or without one, the page for asking. */
   ask: (id = '') => `/ask${id && `/${id}`}`,
   /** Reads the assessments out of a paper outline. */

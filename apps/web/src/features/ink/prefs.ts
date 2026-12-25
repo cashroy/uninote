@@ -1,6 +1,6 @@
 import type { Database } from '@uninote/core';
 import type { EraseMode, Style } from '@uninote/ink';
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useDb } from '../../data';
 import type { PaperChoice } from './notebooks';
 
@@ -61,6 +61,13 @@ export function useStoredPrefs(): [Prefs | undefined, SetPrefs] {
     });
   }, [db]);
   return [prefs, set];
+}
+
+/** What has been chosen for writing, for everything inside. Waits until it is read. */
+export function WithPrefs({ children }: { children: ReactNode }) {
+  const [prefs, setPrefs] = useStoredPrefs();
+  const value = useMemo(() => (prefs ? ([prefs, setPrefs] as [Prefs, SetPrefs]) : null), [prefs, setPrefs]);
+  return value && createElement(PrefsContext.Provider, { value }, children);
 }
 
 export const PrefsContext = createContext<[Prefs, SetPrefs] | null>(null);

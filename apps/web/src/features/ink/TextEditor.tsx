@@ -1,6 +1,7 @@
 import type { InkPage } from '@uninote/core';
 import { type Board, inkOn, PAPER, type TextBox, without } from '@uninote/ink';
 import { useEffect, useRef, useState } from 'react';
+import { useDocument } from './document';
 import styles from './ink.module.css';
 import { usePrefs } from './prefs';
 import { type BoardStore, useFollow } from './store';
@@ -16,6 +17,7 @@ export interface Typing {
 export function TextEditor({ typing, layer, store, onDone }: { typing: Typing; layer: 0 | 1; store: BoardStore; onDone: () => void }) {
   const board = useFollow(store);
   const [prefs] = usePrefs();
+  const doc = useDocument();
   const { page, existing } = typing;
   const [text, setText] = useState(existing?.text ?? '');
   const area = useRef<HTMLTextAreaElement>(null);
@@ -67,7 +69,8 @@ export function TextEditor({ typing, layer, store, onDone }: { typing: Typing; l
       }}
       style={{
         left: at.x, top: at.y, width: width * board.scale + 2, fontSize: size * board.scale, color: inkOn(colour, page.colour === 'dark'),
-        background: PAPER[page.colour], rotate: `${page.turned}deg`,
+        // What is printed there still shows through a little.
+        background: doc?.under.has(page.id) ? 'rgb(255 255 255 / 0.82)' : PAPER[page.colour], rotate: `${page.turned}deg`,
       }}
     />
   );

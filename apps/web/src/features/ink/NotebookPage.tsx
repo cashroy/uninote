@@ -11,6 +11,7 @@ import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
 import { Beside } from './Beside';
 import { copied, copyElements } from './clipboard';
+import { placeName, useDocument } from './document';
 import { ExportDialog } from './ExportDialog';
 import styles from './ink.module.css';
 import { Layers, LAYER_NAMES, type LayerState } from './Layers';
@@ -18,7 +19,7 @@ import { addPage } from './notebooks';
 import { AddPage, PagesPanel } from './PagesPanel';
 import { PickItem } from './PickItem';
 import { type PictureBox, preparePicture } from './pictures';
-import { type BarSide, type Prefs, PrefsContext, usePrefs, useStoredPrefs } from './prefs';
+import { type BarSide, type Prefs, usePrefs, WithPrefs } from './prefs';
 import { Presenter } from './Presenter';
 import { Ruler } from './Ruler';
 import { nudge, SelectionBox } from './Selection';
@@ -36,10 +37,7 @@ const TYPING = 'input, textarea, select, [contenteditable="true"], [data-typed]'
 
 export default function NotebookPage({ item }: { item: Item }) {
   const found = useNotebook(item);
-  const stored = useStoredPrefs();
-  const [prefs, setPrefs] = stored;
-  const context = useMemo(() => (prefs ? ([prefs, setPrefs] as [Prefs, typeof setPrefs]) : null), [prefs, setPrefs]);
-  if (found === undefined || !context) return null;
+  if (found === undefined) return null;
   if (!found?.pages.length) {
     return (
       <EmptyState icon={IconAlert} title="These pages are not on this device yet" action={<BackButton item={item} />}>
@@ -47,7 +45,7 @@ export default function NotebookPage({ item }: { item: Item }) {
       </EmptyState>
     );
   }
-  return <PrefsContext.Provider value={context}><Editor item={item} {...found} /></PrefsContext.Provider>;
+  return <WithPrefs><Editor item={item} {...found} /></WithPrefs>;
 }
 
 function useBack(item: Item) {
@@ -88,7 +86,8 @@ function useBarSide(side: BarSide): BarSide {
   return small && side !== 'bottom' ? 'top' : side;
 }
 
-function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pages: InkPage[] }) {
+/** `onRead` goes back to reading the document that is being written on, at a page of it. */
+export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook: Notebook; pages: InkPage[]; onRead?: (page?: number) => void }) {
   const db = useDb();
   const files = useFiles();
   const toast = useToast();
@@ -96,7 +95,8 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   const { search } = useLocation();
   const [prefs, setPrefs] = usePrefs();
   const side = useBarSide(prefs.bar);
-  const back = useBack(item);
+  const leave = useBack(item);
+  const doc = useDocument();
   const paper = useLive((d) => d.papers.get(item.paperId), [item.paperId]);
   const [store] = useState(() => new BoardStore());
   const [tool, setTool] = useState<ToolId>('pen0');
@@ -115,6 +115,12 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   const [unreadable, setUnreadable] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const endless = notebook.layout === 'endless';
+  const back = () => {
+    if (!onRead) return leave();
+    const at = store.board?.current ?? 0;
+    // Saved first, so that it is there to be shown.
+    void (store.board?.flush() ?? Promise.resolve()).then(() => onRead(pages.slice(0, at + 1).findLast((p) => p.docPage)?.docPage ?? undefined));
+  };
 
   const hand = useMemo((): HandOptions => ({
     tool: presenting ? { kind: laser ? 'laser' : 'pan' } : toolState(tool, prefs),
@@ -133,10 +139,15 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   useEffect(() => {
     if (!ready || placed.current) return;
     placed.current = true;
-    const asked = Number(new URLSearchParams(search).get('page'));
-    if (asked) return store.board?.goTo(asked - 1);
+    const query = new URLSearchParams(search);
+    const asked = Number(query.get('page'));
+    // A page by its id, wherever it is now. Otherwise by its number, which in a document is the document's own.
+    const at = pages.findIndex((p) => p.id === query.get('at'));
+    if (at >= 0) return store.board?.goTo(at);
+    if (asked) return store.board?.goTo(doc ? pages.findIndex((p) => p.docPage === asked) : asked - 1);
+    if (doc) return;
     void db.local.get<number>('ink', `page:${notebook.id}`).then((at) => at && store.board?.goTo(at));
-  }, [ready, search, db, notebook.id, store]);
+  }, [ready, search, db, notebook.id, store, pages, doc]);
   const goTo = useCallback((i: number) => store.board?.goTo(i), [store]);
 
   // ---- things put on the page ----
@@ -248,6 +259,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     if (e.altKey) return;
     if ((key === 'Delete' || key === 'Backspace') && s) return run(() => board.deleteSelection());
     if (key === 'Escape' && s) return run(() => board.select(null));
+    if (key === 'Escape' && onRead) return run(back);
     const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[key];
     if (arrow && !target?.closest('[role=toolbar], [role=radiogroup]')) {
       const [x, y] = arrow as [number, number];
@@ -329,10 +341,10 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     <div className={cx(styles.window, styles[`window-${side}`], prefs.leftHanded && styles.leftHanded)}>
       <title>{`${item.title} · UniNote`}</title>
       <h1 className="u-hidden">{item.title}</h1>
-      {ready && <Bookmark store={store} notebookId={notebook.id} />}
+      {ready && !doc && <Bookmark store={store} notebookId={notebook.id} />}
       {!presenting && (
         <Toolbar
-          side={side} tool={tool} onTool={choose} onBack={back} backLabel={`Back to ${paper?.name ?? 'the paper'}`} store={store}
+          side={side} tool={tool} onTool={choose} onBack={back} backLabel={onRead ? 'Done writing' : `Back to ${paper?.name ?? 'the paper'}`} backKeys={onRead ? 'esc' : undefined} store={store}
           onOptions={() => setOpen(open === 'options' ? null : 'options')} optionsOpen={open === 'options'}
           onPages={() => setShowPages(!showPages)} pagesOpen={showPages} insert={insert} more={more}
         />
@@ -354,7 +366,7 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
           {unreadable && (
             <p role="alert" className={styles.notice}><IconAlert />Some writing here was made in a newer UniNote. Update this one to see it. Nothing has been lost.</p>
           )}
-          {!presenting && <Corner store={store} total={count} saved={saved} endless={endless} />}
+          {!presenting && <Corner store={store} pages={pages} saved={saved} endless={endless} />}
           {presenting && <Presenter store={store} laser={laser} onLaser={setLaser} onEnd={() => setPresenting(false)} />}
           {zoomBox && !presenting && <ZoomBox pages={pages} hand={hand} store={store} pictures={pictures} onMove={setZoomAt} onClose={() => setZoomBox(false)} />}
         </div>
@@ -397,9 +409,10 @@ function useWide() {
 }
 
 /** Zoom, which page this is, and whether it is saved. */
-function Corner({ store, total, saved, endless }: { store: BoardStore; total: number; saved: boolean; endless: boolean }) {
+function Corner({ store, pages, saved, endless }: { store: BoardStore; pages: InkPage[]; saved: boolean; endless: boolean }) {
   const percent = useBoard(store, (b: Board) => Math.round((b.scale / b.fitScale) * 100), 100);
   const current = useBoard(store, (b) => b.current, 0);
+  const doc = useDocument();
   return (
     <div className={styles.corner}>
       <span className={styles.wideOnly}>
@@ -407,7 +420,7 @@ function Corner({ store, total, saved, endless }: { store: BoardStore; total: nu
         <button type="button" className={styles.percent} aria-label={`${percent}%, fit to width`} onClick={() => store.board?.zoomFit()}>{percent}%</button>
         <IconButton icon={IconAdd} label="Zoom in" keys="mod+=" onClick={() => store.board?.zoomBy(1.25)} />
       </span>
-      <span className={styles.where}>{!endless && `Page ${current + 1} of ${total}`}</span>
+      <span className={styles.where}>{!endless && placeName(pages, current, doc)}</span>
       <span role="status" className={styles.unsaved}>{!saved && <><IconAlert />Not saved yet</>}</span>
     </div>
   );
