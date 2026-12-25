@@ -7,6 +7,7 @@ export type Answer<T> = ({ ok: true } & T) | { ok: false; problem: Problem; rese
 
 /** Nothing here logs what is sent or what comes back: a code opens a copy, and a key ends one. */
 async function ask<T>(action: DesktopShareAction, body: object): Promise<Answer<T>> {
+  if (!navigator.onLine) return { ok: false, problem: 'offline' };
   let status = 0;
   let answer: unknown;
   try {

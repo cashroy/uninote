@@ -52,8 +52,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        globIgnores: ['**/node_modules/**/*', 'sw*.js'],
+        importScripts: ['sw-start-over.js'],
         navigateFallback: '/app/index.html',
         cleanupOutdatedCaches: true,
+        // From the very first visit, screens that have not been opened yet work offline too. An update still waits to be asked.
+        clientsClaim: true,
         // Fonts, character maps and decoders that only some PDFs need. Kept after the first use.
         // What runs the speech models (ort-) is kept with them, by the recorder.
         runtimeCaching: [

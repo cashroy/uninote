@@ -4,12 +4,14 @@ import { currentLibrary, finishRemovals, libraryFolder, openDatabase, openFileSt
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { watchInstall } from './app/install';
 import { FullMessage, OpenFailed } from './app/ErrorPage';
 import { LibraryProvider } from './data/library';
 import { setOpenDb } from './data/open';
 import { forgetDrafts } from './features/notes/drafts';
 import { Button } from '@uninote/ui';
 
+watchInstall();
 const root = createRoot(document.getElementById('root')!);
 
 try {

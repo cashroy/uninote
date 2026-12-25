@@ -25,7 +25,7 @@ export default function SettingsPage() {
   }, [hash]);
   return (
     <Page narrow title="Settings">
-      {SETTINGS_SECTIONS.map((s) => (
+      {SETTINGS_SECTIONS.filter((s) => s.shown?.() ?? true).map((s) => (
         <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`} className={styles.section}>
           <h2 id={`${s.id}-title`}>{s.title}</h2>
           <Loaded load={s.load} props={{}} />

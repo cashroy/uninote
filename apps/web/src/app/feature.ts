@@ -102,6 +102,8 @@ export interface SettingsSection {
   id: string;
   title: string;
   order: number;
+  /** For sections that only make sense in some places. */
+  shown?: () => boolean;
   load: Load<object>;
 }
 

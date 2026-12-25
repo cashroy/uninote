@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import owner from '../../../../site/owner.json';
 import { paths } from '../../app/paths';
-import { keepStorage } from '../../app/storage';
+import { isUninstalledIos, keepStorage } from '../../app/storage';
 import { useDates, useDb, useLibrary, useWords } from '../../data';
 import viewer from '../viewer/viewer.module.css';
 import { linkFor, openLink, type Problem, problemWords } from './api';
@@ -78,8 +78,7 @@ function OneLink({ code }: { code: string }) {
 
 /** On an iPhone or iPad, the app on the Home Screen has a library of its own, which Safari cannot reach. */
 function installHint() {
-  const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!apple || matchMedia('(display-mode: standalone)').matches) return null;
+  if (!isUninstalledIos()) return null;
   return ' If you have UniNote on your Home Screen, copy this link, open UniNote there, tap Add, then Something shared with you.';
 }
 

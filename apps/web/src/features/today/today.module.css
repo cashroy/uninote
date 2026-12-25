@@ -23,3 +23,6 @@
   .classes li { grid-template-columns: minmax(0, 1fr) auto; }
   .classes li > span:first-child { grid-column: 1 / -1; }
 }
+.install { display: grid; gap: var(--s-3); margin-bottom: var(--s-5); }
+.install > div { display: flex; gap: var(--s-2); }
+.install :global(.u-button--secondary) { background: var(--raised); }

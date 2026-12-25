@@ -35,6 +35,7 @@ writeFileSync(
     // The version is in the name of the folder.
     headers('/app/models/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
     headers('/app/sw.js', { 'Cache-Control': 'no-cache' }),
+    headers('/app/sw-start-over.js', { 'Cache-Control': 'no-cache' }),
   ].join('\n'),
 );
 

@@ -13,3 +13,4 @@
 .facts dd { text-align: right; }
 .after { margin-top: var(--s-4); }
 .licences { max-height: 50vh; overflow: auto; font: inherit; font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.steps { display: grid; gap: var(--s-2); margin: 0; padding-left: 1.4em; list-style: decimal; }
