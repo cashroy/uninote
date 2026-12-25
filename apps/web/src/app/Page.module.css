@@ -1,4 +1,4 @@
-.page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px var(--s-5) 0; }
+.page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px calc(var(--s-5) + var(--safe-right)) 0 calc(var(--s-5) + var(--safe-left)); }
 .narrow { max-width: 688px; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-5); }
 .titles { min-width: 0; }

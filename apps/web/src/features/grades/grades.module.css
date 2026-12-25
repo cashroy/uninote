@@ -1,13 +1,13 @@
 .top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin-bottom: var(--s-4); }
 .top dt { color: var(--ink-2); font-size: var(--text-sm); }
-.top dd { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.top dd { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
 .top dd small { font-size: var(--text); font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
 .need { display: grid; grid-template-columns: minmax(130px, 170px) minmax(0, 1fr); align-items: center; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-5); padding: var(--s-4) var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
 .need select, .need input { background: var(--raised); }
 .need strong { font-size: var(--text-xl); letter-spacing: -0.02em; }
 .need p + p { margin-top: 4px; }
 .quiet { color: var(--ink-2); }
-.small { font-size: 14px; }
+.small { font-size: 0.875rem; }
 .work { width: 100%; border-collapse: collapse; }
 .work th { padding: 0 var(--s-2) var(--s-2) 0; color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; text-align: left; }
 .work td { padding: var(--s-2) var(--s-2) var(--s-2) 0; border-top: 1px solid var(--line); vertical-align: middle; }
@@ -27,7 +27,7 @@
 @media (pointer: coarse) { .title, .guess input { min-height: 44px; } }
 @media (max-width: 759px) {
   .top { gap: var(--s-3); }
-  .top dd { font-size: 22px; }
+  .top dd { font-size: 1.375rem; }
   .need { grid-template-columns: minmax(0, 1fr); padding: var(--s-4); }
   .work td:first-child { width: 40%; }
   .guess input { width: 70px; }

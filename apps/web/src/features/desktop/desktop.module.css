@@ -2,13 +2,13 @@
 .top { display: flex; align-items: center; gap: var(--s-3); height: 56px; margin: 0 calc(-1 * var(--s-5)); padding: 0 var(--s-5); -webkit-app-region: drag; }
 .top button { -webkit-app-region: no-drag; }
 :global(html[data-desktop='darwin']) .top { padding-left: 88px; }
-.wordmark { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; }
+.wordmark { font-size: 1.375rem; font-weight: 900; letter-spacing: -0.03em; }
 .body { display: grid; gap: var(--s-5); max-width: 560px; margin: clamp(16px, 5vh, 48px) auto 0; }
 .body h1 { text-wrap: balance; }
 .lede { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--text-lg); text-wrap: pretty; }
 .counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-4) var(--s-3); padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
 .counts dt { color: var(--ink-2); font-size: var(--text-sm); }
-.counts dd { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.counts dd { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .counts > div { display: flex; flex-direction: column-reverse; }
 .found { display: grid; gap: var(--s-2); padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
 .found h2 { font-size: var(--text-lg); }

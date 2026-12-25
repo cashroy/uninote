@@ -21,7 +21,7 @@
 .cards > li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: var(--s-1) 0; padding: var(--s-3) 0; border-top: 1px solid var(--line); counter-increment: card; }
 .cards > li:first-child { border-top: 0; padding-top: 0; }
 .cards > li > * { grid-column: 2; }
-.cards > li::before { content: counter(card); grid-row: 1; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; line-height: 24px; }
+.cards > li::before { content: counter(card); grid-row: 1; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; line-height: 1.5rem; }
 .cards :global(.note-text) > :last-child { margin-bottom: 0; }
 .front { font-weight: 700; }
 

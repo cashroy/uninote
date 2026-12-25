@@ -8,11 +8,11 @@
 .today .number { background: var(--ink); color: var(--canvas); }
 .outside { background: var(--soft); }
 .outside .number { color: var(--ink-2); font-weight: 400; }
-.entry { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; }
+.entry { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 0.75rem; font-weight: 600; }
 .entry > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry :global(.u-dot) { width: 7px; height: 7px; }
 .done { color: var(--ink-2); text-decoration: line-through; }
-.rest { color: var(--ink-2); font-size: 12px; }
+.rest { color: var(--ink-2); font-size: 0.75rem; }
 .picked { margin: var(--s-5) calc(-1 * var(--s-3)) 0; }
 .picked > h2, .coming, .classes { padding: 0 var(--s-3); }
 .picked > h2 { margin-bottom: var(--s-2); }

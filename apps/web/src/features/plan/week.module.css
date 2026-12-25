@@ -11,7 +11,7 @@
 .due { display: grid; align-content: start; gap: 4px; min-height: 8px; padding: 0 3px var(--s-2); border-left: 1px solid transparent; }
 .due button { display: flex; align-items: flex-start; gap: 6px; width: 100%; padding: 6px 8px; border-radius: var(--r-sm); background: var(--soft); text-align: left; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
 .due button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.due small { display: block; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.due small { display: block; color: var(--ink-2); font-size: 0.75rem; font-weight: 400; }
 .due :global(.u-dot) { margin-top: 4px; width: 8px; height: 8px; }
 .due :global(.lucide) { width: 14px; height: 14px; margin-top: 1px; }
 .name { display: none; }
@@ -25,7 +25,7 @@
 .grid > li { position: absolute; top: calc(var(--at) / 60 * var(--hour)); left: calc(100% / var(--of, 1) * var(--lane, 0)); width: calc(100% / var(--of, 1)); height: calc(var(--long) / 60 * var(--hour)); padding: 1px 3px; }
 .grid button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 3px 8px; overflow: hidden; border-radius: var(--r-sm); border: 1px solid var(--line); border-left: 4px solid var(--dot); background: var(--soft); text-align: left; font-size: var(--text-sm); line-height: 1.25; }
 .grid button > * { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grid button span { color: var(--ink-2); font-size: 12px; }
+.grid button span { color: var(--ink-2); font-size: 0.75rem; }
 .grid > li.now { z-index: 2; height: 0; width: 100%; left: 0; padding: 0; border-top: 2px solid var(--ink); pointer-events: none; }
 .now::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
 .nothing { display: none; }

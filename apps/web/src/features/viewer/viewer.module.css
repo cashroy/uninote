@@ -8,7 +8,7 @@
 .name p { overflow: hidden; color: var(--ink-2); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
 .find { display: flex; align-items: center; flex: 1; gap: var(--s-1); min-width: 0; max-width: 520px; margin-left: auto; }
 .find label { display: flex; align-items: center; flex: 1; min-width: 0; gap: var(--s-2); height: 40px; padding: 0 14px; border-radius: var(--r-full); background: var(--soft); }
-.find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: 16px; }
+.find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: 1rem; }
 .find label:focus-within { box-shadow: 0 0 0 2px var(--ink); }
 .find label span { flex: none; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .on { background: var(--soft); }
@@ -79,7 +79,7 @@
 
 @media (pointer: coarse) {
   .find label, .pages input, .percent { height: 44px; }
-  .pages input { min-width: 44px; font-size: 16px; }
+  .pages input { min-width: 44px; font-size: 1rem; }
 }
 @media (max-width: 759px) {
   .top { gap: 0; min-height: 52px; padding-inline: calc(var(--s-1) + var(--safe-left)) calc(var(--s-1) + var(--safe-right)); }
@@ -88,7 +88,7 @@
   .withSide .stage { visibility: hidden; position: absolute; inset: 0; }
   .side { width: 100%; border: 0; }
   .body { position: relative; }
-  .pages input { font-size: 16px; }
+  .pages input { font-size: 1rem; }
 }
 /* In the desktop app this bar is the title bar, as the header is elsewhere (see Shell.module.css). */
 :global(html[data-desktop]) .top { -webkit-app-region: drag; user-select: none; }
