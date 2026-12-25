@@ -96,13 +96,13 @@ describe('ink and a recording', () => {
   function lecture() {
     let now = 1_000_000;
     const d = new PageDoc(() => now);
-    const sound = { recordingId: 'r1', seconds: 0, paused: false, on: true };
+    const sound = { recordingId: 'r1', segment: 0, into: 0, paused: false, on: true };
     d.hearing = () => (sound.on ? sound : null);
     return {
       d, sound,
       pass: (s: number) => {
         now += s * 1000;
-        if (sound.on && !sound.paused) sound.seconds += s;
+        if (sound.on && !sound.paused) sound.into += s;
       },
       write: () => d.change([{ ...stroke(50, 50), at: now } as NewElement])[0]!,
     };
@@ -147,7 +147,7 @@ describe('ink and a recording', () => {
     sound.on = false;
     const old = write();
     pass(100);
-    Object.assign(sound, { on: true, recordingId: 'r2', seconds: 0, paused: true });
+    Object.assign(sound, { on: true, recordingId: 'r2', into: 0, paused: true });
     const { id: oldId, ...oldRest } = old;
     const [again] = d.change([oldRest as NewElement], [oldId]);
     expect(d.heardAt(again!.at)).toBeNull();

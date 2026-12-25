@@ -324,6 +324,8 @@ export interface Recording extends RecordBase {
   recordedAt: Millis;
   /** Moments the student marked, earliest first. */
   marks: RecordingMark[];
+  /** How it was put together, for finding a moment that was noted while it was being made. Empty in older ones. */
+  parts: RecordingPart[];
   /** Written once, when all of it is ready. Later corrections are in `e0`, `e1` and so on. */
   transcript: TranscriptSegment[];
   /** `waiting` until a device that can make a transcript has done so. */
@@ -339,6 +341,15 @@ export interface Recording extends RecordBase {
    * and not a whole lecture, and two devices can fix different lines.
    */
   [line: `e${number}`]: { transcriptId: string; text: string } | null;
+}
+
+/** A piece of a recording. There are several when it was cut short and carried on. */
+export interface RecordingPart {
+  /** Counts from 0 in the order they were made. */
+  segment: number;
+  /** Where it starts and how long it is, in seconds. */
+  at: number;
+  seconds: number;
 }
 
 export interface RecordingMark {
@@ -407,7 +418,8 @@ export interface InkHeard {
   /** From the first to the last thing written, by the clock of the device it was written on. */
   from: Millis;
   to: Millis;
-  /** Where the recording was at `from`, in seconds. */
+  /** The recording was in this piece of it at `from`, and this many seconds into that. See `Recording.parts`. */
+  segment: number;
   seconds: number;
   /** The recording was paused, so it stayed there. */
   still?: true;
@@ -545,7 +557,7 @@ export const TABLES = {
   recordings: table<'recordings'>()({
     indexes: ['paperId', 'fileId'],
     defaults: {
-      fileId: null, durationSeconds: 0, marks: [] as RecordingMark[], transcript: [] as TranscriptSegment[],
+      fileId: null, durationSeconds: 0, marks: [] as RecordingMark[], parts: [] as RecordingPart[], transcript: [] as TranscriptSegment[],
       transcriptState: 'none' as Recording['transcriptState'], transcriptId: null, language: 'en', transcriptBy: null as Recording['transcriptBy'],
     },
   }),

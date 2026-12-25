@@ -1,8 +1,8 @@
 import type { InkPage, Item, Notebook } from '@uninote/core';
-import { type Board, bounds, type HandOptions, type LinkBox, type NewElement, type Stroke, type ToolState, unionAll } from '@uninote/ink';
+import { type Board, bounds, type Element as InkElement, type HandOptions, type LinkBox, type NewElement, type Stroke, type ToolState, unionAll } from '@uninote/ink';
 import {
   Button, cx, Dialog, EmptyState, IconAdd, IconAdjust, IconAlert, IconBeside, IconDownload, IconEdit, IconFit, IconHand, IconImage, IconKeyboard, IconLayers,
-  IconLink, IconType, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
+  IconLink, IconRecording, IconType, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
 } from '@uninote/ui';
 import { type ChangeEvent, Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -10,6 +10,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
 import { autoRead } from './autoRead';
+import { recordingNow } from '../recorder/now';
 import { Beside } from './Beside';
 import { copied, copyElements } from './clipboard';
 import { pageIdOf, placeName, useDocument } from './document';
@@ -26,6 +27,7 @@ import { type BarSide, type Prefs, usePrefs, WithPrefs } from './prefs';
 import { Presenter } from './Presenter';
 import { Ruler } from './Ruler';
 import { nudge, SelectionBox } from './Selection';
+import type { Wanted } from './Listen';
 import { BoardStore, useBoard } from './store';
 import { Surface } from './Surface';
 import { TextEditor, type Typing } from './TextEditor';
@@ -37,6 +39,7 @@ import { ZoomBox, ZoomMark, type ZoomSpot } from './ZoomBox';
 
 // Only for reading handwriting, and they bring the note and AI code along.
 const ReadInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ReadInk })));
+const Listen = lazy(() => import('./Listen'));
 const ConvertInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ConvertInk })));
 
 /** Where keys and pasting belong to what is being typed. `data-typed` is a typed note beside the page. */
@@ -121,6 +124,9 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
   const [pictures, setPictures] = useState<PictureBox | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [convert, setConvert] = useState<{ page: InkPage; strokes: Stroke[] } | null>(null);
+  const [listening, setListening] = useState<Wanted | null>(null);
+  /** The tool to go back to after listening. */
+  const before = useRef<ToolId>('pen0');
   const picker = useRef<HTMLInputElement>(null);
   const endless = notebook.layout === 'endless';
   const back = () => {
@@ -244,7 +250,34 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     };
   }, [place, paste]);
 
+  /** Plays from a moment, or opens the player. A press on some writing then plays from there, so it stops the pens. */
+  const listen = (moment: Wanted['moment']) => {
+    if (!listening) {
+      before.current = tool;
+      setTool('pan');
+      setOpen(null);
+    }
+    setListening((was) => ({ moment, n: (was?.n ?? 0) + 1 }));
+  };
+  const stopListening = () => {
+    setListening(null);
+    if (tool === 'pan') setTool(before.current);
+  };
+  const momentOf = (pageId: string, elements: readonly { at: number }[]) => {
+    const page = store.board?.doc(pageId);
+    // The first thing that was written, wherever it is.
+    return page && [...elements].sort((a, b) => a.at - b.at).map((e) => page.heardAt(e.at)).find((m) => m) || null;
+  };
+
   const selectionActions: SelectionAction[] = [
+    {
+      id: 'hear', label: 'Hear what was said', icon: IconRecording, fits: (s) => !recordingNow() && !!momentOf(s.pageId, s.elements),
+      run: (s) => {
+        const moment = momentOf(s.pageId, s.elements);
+        s.board.select(null);
+        listen(moment);
+      },
+    },
     {
       id: 'text', label: 'Turn into text', icon: IconType, fits: (s) => writingIn(s).length > 0,
       run: (s) => {
@@ -307,6 +340,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     if (e.altKey) return;
     if ((key === 'Delete' || key === 'Backspace') && s) return run(() => board.deleteSelection());
     if (key === 'Escape' && s) return run(() => board.select(null));
+    if (key === 'Escape' && listening) return run(stopListening);
     if (key === 'Escape' && onRead) return run(back);
     const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[key];
     if (arrow && !target?.closest('[role=toolbar], [role=radiogroup]')) {
@@ -336,6 +370,14 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
       if (page) flushSync(() => setTyping({ page, x, y, existing }));
     },
     link: follow,
+    element: (e: InkElement, pageId: string) => {
+      const moment = store.board?.doc(pageId)?.heardAt(e.at);
+      // Never in the lecture itself.
+      if (!moment || recordingNow()) return false;
+      if (listening) listen(moment);
+      else toast({ text: 'Written while recording', action: { label: 'Listen', run: () => listen(moment) } });
+      return true;
+    },
     refused: (why: 'locked' | 'hidden') => {
       const name = LAYER_NAMES[layers.active];
       toast({
@@ -378,6 +420,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     'line',
     { label: beside ? 'Close what is beside' : 'Show something beside', icon: IconBeside, onSelect: () => setBeside(beside ? null : { id: null }) },
     ...(endless ? [] : [{ label: 'Present', icon: IconSlides, onSelect: () => setPresenting(true) }]),
+    { label: listening ? 'Stop listening' : 'Listen and replay', icon: IconRecording, onSelect: () => (listening ? stopListening() : listen(null)) },
     { label: 'Handwriting to text', icon: IconType, onSelect: () => void store.board?.flush().then(() => setAsk('read')) },
     { label: doc ? 'Export a marked-up PDF' : 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
     'line',
@@ -418,6 +461,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
           )}
           {!presenting && <Corner store={store} pages={pages} saved={saved} endless={endless} />}
           {presenting && <Presenter store={store} laser={laser} onLaser={setLaser} onEnd={() => setPresenting(false)} />}
+          {listening && !presenting && <Suspense><Listen item={item} pages={pages} store={store} wanted={listening} onClose={stopListening} /></Suspense>}
           {zoomBox && !presenting && <ZoomBox pages={pages} hand={hand} store={store} pictures={pictures} onMove={setZoomAt} onClose={() => setZoomBox(false)} />}
         </div>
         {beside && !presenting && <Beside item={item} shownId={beside.id} onShow={(id) => setBeside({ id })} onClose={() => setBeside(null)} />}

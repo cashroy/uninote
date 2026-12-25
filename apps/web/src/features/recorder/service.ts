@@ -83,7 +83,11 @@ export class RecorderService {
     this.files = files;
     this.store = new SessionStore(db);
     void db.local.get<string>('recorder', 'mic').then((id) => (this.mic ??= id ?? null));
-    answerNow(() => (this.view.session && ['recording', 'paused', 'interrupted'].includes(this.view.phase) ? { recordingId: this.view.session.id, seconds: this.seconds(), paused: this.view.phase !== 'recording' } : null));
+    answerNow(() => {
+      const { session, phase } = this.view;
+      if (!session || !['recording', 'paused', 'interrupted'].includes(phase)) return null;
+      return { recordingId: session.id, seconds: this.seconds(), paused: phase !== 'recording', ...this.within(session) };
+    });
   }
 
   get = () => this.view;
@@ -114,6 +118,11 @@ export class RecorderService {
     if (!session) return 0;
     if (!this.running) return secondsOf(session);
     return secondsOf({ segments: session.segments.slice(0, -1) }) + this.segmentSeconds(this.running);
+  }
+  /** The piece being recorded and how far into it. */
+  private within(session: Session) {
+    const segment = Math.max(0, session.segments.length - 1);
+    return { segment, into: this.running ? this.segmentSeconds(this.running) : (session.segments[segment]?.seconds ?? 0) };
   }
   private segmentSeconds = (r: Running) => r.before + (r.since === null ? 0 : (performance.now() - r.since) / 1000);
 
@@ -315,9 +324,8 @@ export class RecorderService {
   mark = (label = '') => {
     const { session } = this.view;
     if (!session?.segments.length) return;
-    const segment = session.segments.length - 1;
-    const seconds = this.running ? this.segmentSeconds(this.running) : session.segments[segment]!.seconds;
-    this.edit({ marks: [...session.marks, { segment, seconds, label }] });
+    const { segment, into } = this.within(session);
+    this.edit({ marks: [...session.marks, { segment, seconds: into, label }] });
   };
   edit = (patch: Partial<Pick<Session, 'title' | 'paperId' | 'week' | 'marks'>>) => {
     const { session } = this.view;

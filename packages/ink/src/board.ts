@@ -37,7 +37,7 @@ export interface BoardEvents {
   type?: (at: { pageId: string; x: number; y: number }, existing: TextBox | null) => void;
   link?: (link: LinkBox) => void;
   refused?: (why: 'locked' | 'hidden') => void;
-  /** Tapped with a finger, for example to hear what was being said then. Return true if you used it. */
+  /** Tapped with a finger, or with anything while only moving, for example to hear what was being said then. Return true if you used it. */
   element?: (e: Element, pageId: string) => boolean;
   failed?: (error: unknown) => void;
   /** Fingers moved the page. */
@@ -122,6 +122,9 @@ export class Board {
   private penRested: ReturnType<typeof setTimeout> | undefined;
   private penBusy = false;
   private panning = false;
+  /** How far the page was moved since the press, to tell a tap. */
+  private panned = 0;
+  private later: ReadonlySet<ElementId> = new Set();
   private straight: { x: number; y: number; angle: number } | null = null;
   private rulerDrag: Point | null = null;
   private last: Point = { x: 0, y: 0 };
@@ -447,6 +450,7 @@ export class Board {
     this.last = at;
     if (this.options.readOnly && this.options.hand.tool.kind !== 'laser' || this.options.hand.tool.kind === 'pan') {
       this.panning = true;
+      this.panned = 0;
       return;
     }
     if (this.straight && this.onRuler(at)) {
@@ -469,7 +473,10 @@ export class Board {
     const at = this.spot(points.at(-1)!);
     const [dx, dy] = [at.x - this.last.x, at.y - this.last.y];
     this.last = at;
-    if (this.panning) return this.shift(dx, dy, 1, 0, 0);
+    if (this.panning) {
+      this.panned += Math.abs(dx) + Math.abs(dy);
+      return this.shift(dx, dy, 1, 0, 0);
+    }
     if (this.rulerDrag && this.straight) {
       this.straight = { ...this.straight, x: this.straight.x + dx, y: this.straight.y + dy };
       return this.changed();
@@ -486,6 +493,7 @@ export class Board {
     }, 500);
     if (this.panning) {
       this.panning = false;
+      if (!cut && this.panned < 6 && !this.options.readOnly) this.fingerTap(this.last);
       return;
     }
     if (this.rulerDrag) {
@@ -757,6 +765,25 @@ export class Board {
     this.changed();
   }
 
+  // ---- playing back ----
+
+  /** Every page that is in memory. */
+  open(): [string, PageDoc][] {
+    return [...this.docs].flatMap(([id, d]): [string, PageDoc][] => (d.session ? [[id, d.session.doc]] : []));
+  }
+  /** Shows these faintly, as writing that is still to come. */
+  setLater(next: ReadonlySet<ElementId>) {
+    const was = this.later;
+    this.later = next;
+    let any = false;
+    for (const [page, doc] of this.open()) {
+      let area: Rect | null = null;
+      for (const [a, b] of [[was, next], [next, was]] as const) for (const id of a) if (!b.has(id)) area = union(area, doc.box(id) ?? null);
+      if (area) [any] = [true, this.stale(page, area)];
+    }
+    if (any) this.draw();
+  }
+
   // ---- ruler ----
 
   static readonly RULER = 72;
@@ -968,9 +995,14 @@ export class Board {
     const doc = this.docs.get(p.id)?.session?.doc;
     if (doc) {
       const moving = this.drag && this.chosen?.pageId === p.id ? new Set(this.chosen.ids) : undefined;
-      paintAll(surface, doc.near(area), {
-        dark: p.colour === 'dark', revealed: this.revealed, hidden: this.options.hand.hidden, ...(moving ? { without: moving } : {}),
-      });
+      const options = { dark: p.colour === 'dark', revealed: this.revealed, hidden: this.options.hand.hidden, ...(moving ? { without: moving } : {}) };
+      const near = doc.near(area);
+      if (this.later.size) {
+        surface.fade = 0.16;
+        paintAll(surface, near.filter((e) => this.later.has(e.id)), options);
+        surface.fade = 1;
+      }
+      paintAll(surface, this.later.size ? near.filter((e) => !this.later.has(e.id)) : near, options);
     }
     ctx.restore();
     tile.stale = null;

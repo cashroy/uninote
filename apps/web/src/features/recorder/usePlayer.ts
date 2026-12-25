@@ -95,7 +95,7 @@ export function usePlayer({ id, title, artist, seconds }: { id: string; title: s
   const toggle = useCallback(() => {
     const e = el.current;
     if (!e) return;
-    if (e.paused) void e.play().catch((error: Error) => error.name !== 'AbortError' && setBroken(true));
+    if (e.paused) void e.play().catch((error: Error) => !['AbortError', 'NotAllowedError'].includes(error.name) && setBroken(true));
     else e.pause();
   }, []);
   const skip = useCallback((by: number) => seek((el.current?.readyState ? el.current.currentTime : (wanted.current ?? 0)) + by), [seek]);

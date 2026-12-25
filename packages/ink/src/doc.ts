@@ -29,10 +29,13 @@ export interface Save {
   first: boolean;
 }
 
+export type Moment = Pick<InkHeard, 'recordingId' | 'segment' | 'seconds'>;
 /** Where a recording is right now. */
 export interface Hearing {
   recordingId: string;
-  seconds: number;
+  /** Which piece of it, and how many seconds into that. */
+  segment: number;
+  into: number;
   paused: boolean;
 }
 /** Clocks drift, and a recording can lose a moment. Beyond this many seconds a new stretch starts. */
@@ -193,22 +196,22 @@ export class PageDoc {
     const now = this.hearing?.();
     // Older things being moved belong to when they were written, and nobody writes one stroke for this long.
     if (!now || this.now() - at > 30_000 || this.heardAt(at)) return;
-    const seconds = now.paused ? now.seconds : now.seconds - (this.now() - at) / 1000;
+    const seconds = now.paused ? now.into : now.into - (this.now() - at) / 1000;
     // From before it started.
     if (seconds < -DRIFT) return;
     const { heard, id } = this.chunk!;
     const last = heard.at(-1);
-    const same = last && last.recordingId === now.recordingId && !!last.still === now.paused && at >= last.from &&
+    const same = last && last.recordingId === now.recordingId && last.segment === now.segment && !!last.still === now.paused && at >= last.from &&
       Math.abs(last.seconds + (last.still ? 0 : (at - last.from) / 1000) - seconds) < DRIFT;
     if (same) last.to = Math.max(last.to, at);
-    else heard.push({ recordingId: now.recordingId, from: at, to: at, seconds: Math.max(0, Math.round(seconds * 100) / 100), ...(now.paused ? { still: true as const } : {}) });
+    else heard.push({ recordingId: now.recordingId, from: at, to: at, segment: now.segment, seconds: Math.max(0, Math.round(seconds * 100) / 100), ...(now.paused ? { still: true as const } : {}) });
     this.heard.set(id, heard);
   }
-  /** What was being said when something was written: which recording, and how far in. */
-  heardAt(at: number): { recordingId: string; seconds: number } | null {
+  /** What was being recorded when something was written: which recording, which piece of it, and how far into that. */
+  heardAt(at: number): Moment | null {
     for (const list of this.heard.values()) {
       // Moments are stored to a hundredth of a second.
-      for (const h of list) if (at >= h.from - 10 && at <= h.to + 10) return { recordingId: h.recordingId, seconds: Math.max(0, h.seconds + (h.still ? 0 : (at - h.from) / 1000)) };
+      for (const h of list) if (at >= h.from - 10 && at <= h.to + 10) return { recordingId: h.recordingId, segment: h.segment, seconds: Math.max(0, h.seconds + (h.still ? 0 : (at - h.from) / 1000)) };
     }
     return null;
   }
