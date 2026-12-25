@@ -1,5 +1,5 @@
 // Takes the pictures of the app:  npm run captures -w @uninote/site  (add names to take only those)
-// Starts the app on port 5184 and fills it with the invented demo data from packages/core/src/demo.ts.
+// Starts the app on port 5184 (or UNINOTE_SITE_PORT) and fills it with the invented demo data from packages/core/src/demo.ts.
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { CAPTURES, DEVICES } from './captures.mjs';
 
-const PORT = 5184;
+const PORT = Number(process.env.UNINOTE_SITE_PORT ?? 5184);
 const only = process.argv.slice(2);
 const wanted = Object.entries(CAPTURES).filter(([id, c]) => c.ready && (!only.length || only.includes(id)));
 const url = `http://localhost:${PORT}/app/`;
@@ -17,7 +17,7 @@ const server = spawn(process.execPath, [vite, '--port', String(PORT), '--strictP
 
 try {
   for (let i = 0; ; i++) {
-    if (server.exitCode !== null) throw new Error(`Port ${PORT} is in use. Stop what is using it and try again.`);
+    if (server.exitCode !== null) throw new Error('The app did not start. The reason is above: often another copy of it is running from this folder.');
     if (await fetch(url).then((r) => r.ok, () => false)) break;
     if (i > 100) throw new Error('The app did not start.');
     await new Promise((r) => setTimeout(r, 200));

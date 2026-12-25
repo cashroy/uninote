@@ -12,7 +12,7 @@ export const terms = ({ owner }) => ({
 <p>You must be 18 or over. By using UniNote you agree to these terms. If you do not agree, please do not use it.</p>
 
 <h2>Your work stays yours</h2>
-<p>You own what you put into UniNote. We claim no rights over it. When you make a shared link, you allow us to store that copy and show it to anyone who has the link until it expires or you turn it off.</p>
+<p>You own what you put into UniNote. We claim no rights over it. When you make a shared link, you allow us to store that copy and show it to anyone who has the link until it runs out or you end it.</p>
 
 <h2>What you agree to</h2>
 <ul>
@@ -24,10 +24,11 @@ export const terms = ({ owner }) => ({
 
 <h2>AI</h2>
 <p>AI answers can be wrong or incomplete, even when they name a source. Check them before you rely on them, above all for dates, grades and anything about health, money or the law.</p>
-<p>The built-in AI has a daily limit for each person and a daily total shared by everyone. Either can change or run out. If you add your own Gemini key, you agree to <a href="https://ai.google.dev/gemini-api/terms">Google’s terms</a> and any charges on that key are yours. If you use Claude, Anthropic’s terms apply.</p>
+<p>The built-in AI has a daily limit for each person and a daily total shared by everyone. Either can change or run out. If you add your own Gemini key, you agree to <a href="https://ai.google.dev/gemini-api/terms">Google’s terms</a> and any charges on that key are yours. If you add your own Claude key, Anthropic’s terms apply and it charges you for what you use.</p>
 
 <h2>Shared links</h2>
-<p>Anyone with a link can open what you shared. Links stop working after 90 days. We may remove a shared copy that breaks these terms or the law. To report one, write to the address at the top.</p>
+<p>Anyone with a link can open what you shared. Links stop working after 90 days. There is a limit on how many can be made in a day, for each person and for everyone together. We do not check what people share, so be as careful with a shared copy as with anything else from a stranger.</p>
+<p>We may remove a shared copy that breaks these terms or the law. To report one, write to the address at the top and include the link.</p>
 
 <h2>Other services</h2>
 <p>Google Drive, Google sign-in, Moodle and GitHub are run by others under their own terms. UniNote is not made or approved by them, or by any university.</p>

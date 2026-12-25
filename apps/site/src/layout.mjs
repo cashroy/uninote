@@ -1,5 +1,5 @@
 export const SITE = 'https://uninote.cashroy.uk';
-export const UPDATED = '24 December 2026';
+export const UPDATED = '26 December 2026';
 
 export const dot = '<span class="dot">.</span>';
 
@@ -9,7 +9,7 @@ export const wordmark = (path, cls = '') =>
 /** Something only the owner can decide. Shown loudly in a draft; a launch build stops before it gets here. */
 export const decide = (value, what) => value ?? `<mark>Owner to decide: ${what}</mark>`;
 
-const LINKS = [['/#download', 'Download'], ['/#iphone', 'iPhone'], ['/#questions', 'Questions']];
+const LINKS = [['/#download', 'Download'], ['/#iphone', 'iPhone'], ['/#android', 'Android'], ['/#questions', 'Questions']];
 
 export function page({ path, title, description, body, hero = false }, { css, js, policy, wordmark: mark, launch }) {
   const url = SITE + (path ?? '/');

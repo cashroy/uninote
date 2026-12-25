@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 
-const SITE = 'http://localhost:5184';
+const SITE = `http://localhost:${process.env.UNINOTE_SITE_PORT ?? 5184}`;
 const PAGES = ['/', '/privacy/', '/terms/', '/nowhere/'];
 const problems = [];
 const expect = (ok, what) => { if (!ok) problems.push(what); };

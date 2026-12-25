@@ -41,7 +41,7 @@
   // Put this visitor's own device first. Phones get the guide instead of a download.
   var ua = navigator.userAgent;
   var touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-  var os = /iPhone|iPad|iPod/.test(ua) || touchMac ? 'iphone' : /Windows/.test(ua) ? 'windows' : /Macintosh/.test(ua) ? 'mac' : '';
+  var os = /iPhone|iPad|iPod/.test(ua) || touchMac ? 'iphone' : /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Macintosh/.test(ua) ? 'mac' : '';
   var card = os && query('[data-os="' + os + '"]');
   if (card) {
     card.classList.add('yours');
@@ -49,7 +49,10 @@
     var button = query('[data-get]');
     if (os === 'iphone') {
       button.href = '#iphone';
-      button.textContent = 'Add to your iPhone';
+      button.textContent = /iPhone|iPod/.test(ua) ? 'Add to your iPhone' : 'Add to your iPad';
+    } else if (os === 'android') {
+      button.href = '#android';
+      button.textContent = 'Add to your phone';
     } else if (card.dataset.url) {
       button.href = card.dataset.url;
       button.textContent = os === 'mac' ? 'Download for Mac' : 'Download for Windows';
