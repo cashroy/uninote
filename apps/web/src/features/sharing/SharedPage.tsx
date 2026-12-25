@@ -110,9 +110,10 @@ function TakeDialog({ copy, onClose }: { copy: Shared; onClose: () => void }) {
     try {
       const { to, undo } = await run();
       void keepStorage();
-      toast({ text: `${copy.title} added`, undo: () => {
+      toast({ text: `${copy.title} added`, undo: async () => {
+        // First gone, then the next screen: closing the app as soon as that shows must not bring it back.
+        await undo();
         void navigate(paths.today, { replace: true });
-        return undo();
       } });
       void navigate(to, { replace: true });
     } catch (reason) {

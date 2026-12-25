@@ -99,6 +99,20 @@ everyone who uses UniNote. It is off until launch.
 4. To turn it off for everyone at any time: Cloudflare dashboard > the `uninote` Worker > **Settings** > **Variables**, add
    `AI_OFF` with the value `1`. `AI_PERSON_DAILY` (400) and `AI_TOTAL_DAILY` (9000) change the limits the same way.
 
+**Sharing by link.** The copies are kept in Cloudflare KV, which is free for 1,000 writes a day and 1 GB. It is off until this is
+done.
+1. The launch session runs `npx wrangler kv namespace create SHARES` and puts the `id` it prints next to `SHARES` in
+   `apps/worker/wrangler.jsonc`.
+2. To stop new links at any time: add the variable `SHARE_OFF` with the value `1`, as for `AI_OFF` above. Links that exist
+   go on working until they end.
+3. **When someone reports a copy.** Ask for the whole link. In the project folder run `node tools/share-key.mjs "<the link>"`. It
+   prints two commands: one to look at the copy and one to delete it. It cannot tell who made it, and neither can anyone else.
+4. Leave **Logs** and **Traces** off for the `uninote` Worker in the dashboard. They would record links and what people share.
+
+**Decide who people write to.** `apps/site/owner.json` needs three things before the site can be published: `operator` (the name
+of the person responsible), `contact` (an email address you are happy to show in public, for reports and privacy questions)
+and `law` (the country whose law applies). An address made for this is better than your own. The build stops without them.
+
 **Speech models for transcripts.** They are not in the repository. Before each release build of the website or the desktop
 app, run `npm run models` once in that folder. It downloads 140 MB from the official pages, checks it, and puts it where
 the build picks it up. Without it the app works, and says that this copy cannot make transcripts. It adds 140 MB to the

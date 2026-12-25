@@ -40,7 +40,7 @@ change in the pull request. When two milestones run together, whoever merges sec
 running `npm install` again, never by hand.
 
 Install a dependency in the workspace that uses it: `npm i <name> -w @uninote/web`. Load anything large with
-`import()`: the build fails when the first load passes 200 KB (it is 135 KB now).
+`import()`: the build fails when the first load passes 200 KB (it is 141 KB now).
 
 ## Add a feature
 
@@ -167,7 +167,43 @@ To put files in a paper use `features/papers/add.ts`, which also guesses the typ
 - Only `answerCard`, `undoAnswer` and `settleCards` write a card's scheduling, or `reviews`. To add cards, create them with
   `front`, `back`, `position` and `source` and leave the rest.
 - Set `sources` on a deck or quiz when it is about a document. That is how it counts toward a test that covers it.
+- Read what was answered with `answersOf(attempt)`, never `attempt.answers`: each answer is a field of its own, so that two
+  devices can answer different questions while offline.
 - `paths.studyCards(scope)`, `paths.attempt(id)` and `paths.testPrep(taskId)` open the study screens.
+
+### Sharing (milestone 10)
+
+A copy of a note, flashcards or the setup of a paper, by link. `packages/core/src/share.ts` has the format, the limits and
+`readShared`, which checks everything and is used at both ends. `features/sharing/README.md` has the rest.
+
+- **What may be in it:** text only. Never files, pictures, ink, recordings, grades, or links that hold private codes, such as
+  Moodle's. The student sees the exact copy before a link exists.
+- **Who may make one:** anyone signed in with Google, on the web or in the desktop app. All of UniNote shares 1,000 free
+  writes a day, so making one has to be counted for each person. Opening one needs nothing.
+- **Who may end one:** whoever has its key. The Worker makes the key and gives it out once, and only the maker's own library
+  keeps it, in the synced `shares` table. The Worker keeps no key and no name, so nobody can look up who made a copy. The
+  code in the link is made from the key, and the name in storage from the code, so neither can be worked out backwards.
+- **Limits:** 1 MB each, 90 days, 20 a day for each person (a large one counts as up to 10), 900 writes and 10 MB a day for
+  everyone, and 40 requests a minute from one address. `SHARE_OFF=1` stops new links; old ones go on working.
+- **Links are secrets.** The code sits after the `#`, so it is in no address that is sent. It travels in the body of a request.
+  Never log a body, a link or a key, and keep `observability` off in `wrangler.jsonc`: logs, and traces too.
+- An ended link can still open for about a minute in places that had just read it. The app and the privacy page say so.
+- A paper gets entries in its menu through `paperActions`, like `itemActions` for items.
+
+### Installing and working offline (milestone 10)
+
+- `useInstall()` in `app/install.ts` gives the browser's own way to install, when there is one. Offer it once on Today and
+  always in Settings, never in a message that comes up by itself.
+- `app/offlineCopy.ts` finishes a first offline copy that got stuck. It never touches one that works. The part that runs in
+  the offline worker is `public/sw-start-over.js`.
+- The offline worker takes over the first page as well (`clientsClaim`). A test that answers requests itself with
+  `page.route` needs `serviceWorkers: 'block'` if the page stays open for long.
+
+### Screens (milestone 10)
+
+- Write text sizes in `rem` or with the tokens, never in `px`, so that they follow the size set in the browser.
+- `e2e/access.spec.ts` opens every main screen at 200% text, 320 wide, by keyboard and with a notch. Add new screens to
+  its `screens` list.
 
 ### Change the data model
 
@@ -176,6 +212,9 @@ Add fields as optional or with a default in `schema.ts`: no migration needed. A 
 milestones adding a migration at once must renumber on merge.
 
 ## Sync (milestone 2)
+
+`devices` has when each device last finished syncing. Ink of something deleted is only cleared for good once every device
+seen in the last year has caught up since: see `features/ink/purge.ts`.
 
 Every local write adds a line to this device's log, in the same transaction. Sync uses only these:
 
@@ -251,6 +290,7 @@ Import from `@uninote/ui`. `/app/dev/ui` shows everything. Add a shared componen
 - Worker routes go in your folder's Hono app, already mounted at `/api/auth`, `/api/ai`, `/api/ics` and `/api/share`.
   Add your bindings to `env.ts` as optional. `whoIsAsking(c)` and `sameSiteOnly(c)` from `src/auth` say which Google
   account is asking and whether the request came from our own pages. Local secrets go in `apps/worker/.dev.vars`, which git ignores.
+- The headers of each address are in `apps/worker/build.mjs`. Cloudflare applies them to files, not to what the Worker answers.
 - The desktop origin is `app://uninote`. **Never change it**, or existing libraries disappear.
 - The installed desktop app keeps its data in `UniNote 2`, and a development run in `UniNote 2 Dev`. **Never change
   them** either. V1's `UniNote` folder is only ever read. `plan/MOVING.md` says how people move over.
