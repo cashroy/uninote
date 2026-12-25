@@ -71,6 +71,8 @@ export function isPrivateLink(address: string): boolean {
 
 /** Longer than any address someone would share. It also keeps the checks quick, whatever is sent. */
 const LONGEST_LINK = 2000;
+/** What only works in the maker's library, and files written out as text. */
+const NOT_FOR_OTHERS = /^(?:uninote:|data:[\w.+-]+\/)/i;
 const TRAILING = new Set('.,;:!?\'*_~');
 
 /**
@@ -101,10 +103,13 @@ function checkWord(word: string, onDrop: () => void): string {
   while (end && TRAILING.has(word[end - 1]!)) end--;
   const bare = word.slice(0, end);
   const scheme = bare.indexOf('://');
-  const linky = scheme >= 0 || /^(?:www\.|uninote:|data:)/i.test(bare) || (/[?&]/.test(bare) && bare.includes('=')) || /^[\w-]{1,63}(?:\.[\w-]{1,63}){0,9}\.[a-z]{2,24}\//i.test(bare);
+  const linky = scheme >= 0 || /^www\./i.test(bare) || NOT_FOR_OTHERS.test(bare)
+    // The end of an address, with something secret in it. Only `?` or `&` with `=` is not enough: maths and code are full of those.
+    || (bare.includes('?') && SECRET.test(bare.slice(0, LONGEST_LINK).toLowerCase()))
+    || /^[\w-]{1,63}(?:\.[\w-]{1,63}){0,9}\.[a-z]{2,24}\//i.test(bare);
   if (!linky) return word;
   const start = scheme < 0 ? 0 : scheme - /[a-z\d+.-]{0,20}$/i.exec(bare.slice(Math.max(0, scheme - 20), scheme))![0].length;
-  if (/^(?:uninote|data):/i.test(bare) || bare.length > LONGEST_LINK || isPrivateLink(bare.slice(start))) {
+  if (NOT_FOR_OTHERS.test(bare) || bare.length > LONGEST_LINK || isPrivateLink(bare.slice(start))) {
     onDrop();
     return LINK_REMOVED + word.slice(end);
   }

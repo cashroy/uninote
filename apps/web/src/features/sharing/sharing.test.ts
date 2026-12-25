@@ -25,6 +25,10 @@ describe('taking out what must not travel', () => {
     const body = '# Heaps\n\nA **heap** is $O(\\log n)$, see [this](https://example.com/heap).\n\n- [x] one\n- [ ] two\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n```js\nlet a = 1;\n```';
     expect(clean(body)).toEqual({ text: body, pictures: 0, links: 0 });
   });
+  it('keeps maths and code with & and = in it', () => {
+    const body = '$$\nx &= 5\n$$\n\n```c\nif (a&&b==c) d=a&b;\n```';
+    expect(clean(body)).toEqual({ text: body, pictures: 0, links: 0 });
+  });
   it('takes out pictures, wherever they are from', () => {
     expect(clean('Look:\n\n![My room](uninote:file/abc)\n\nand ![x](https://evil.example/track.png) this.')).toEqual({ text: 'Look:\n\nand  this.', pictures: 2, links: 0 });
     expect(clean('- ![a](uninote:file/a)\n- b')).toMatchObject({ pictures: 1, text: expect.stringContaining('- b') as string });

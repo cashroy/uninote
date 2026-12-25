@@ -58,6 +58,12 @@ describe('private links', () => {
     expect(dropPrivateLinks('x.edu/export?authtoken=abc and (https://a.com/(b)?token=c)')).not.toMatch(/abc|token=c/);
     expect(dropPrivateLinks('[a](uninote:items/abc?page=2) ![b](data:image/png;base64,AAAA) 链接https://moodle.a.edu/在这里')).toBe('[a]([link removed]) ![b]([link removed]) 链接[link removed]在这里');
   });
+  it.each([
+    '$$\\begin{aligned} x &= 5 \\\\ y&=2x \\end{aligned}$$', 'f(x)&=\\frac{1}{2}x', 'if (a&&b==c) x=1', 'int a=b&c;', 'x>0?a=1:b=2', 'A&B=C', 'data:5', 'std::cout', 'P(A)=1/2', 'obj.length/2',
+  ])('leaves maths and code alone: %s', (text) => expect(dropPrivateLinks(text)).toBe(text));
+  it('takes out part of an address when it holds a secret', () => {
+    expect(dropPrivateLinks('GET /calendar/export?userid=1&AuthToken=abc and x.edu?token=c')).toBe('GET [link removed] and [link removed]');
+  });
   it('is finished quickly, whatever is sent', () => {
     const began = Date.now();
     for (const piece of ['.', '?token', 'a.', 'https://', '&a=', '\\', '?a?', 'x'.repeat(63) + '.', '[](', '-']) {
