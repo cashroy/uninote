@@ -5,7 +5,7 @@ import { pretendShares } from '../dev/shares.mjs';
 import { AiAllowance } from '../src/ai/allowance';
 import { readKeys, seal } from '../src/auth/seal';
 import app from '../src/index';
-import { codeFor } from '../src/share';
+import { codeFor, nameOf } from '../src/share';
 
 const SITE = 'http://localhost:5182';
 const AUTH_KEYS = `k1:${btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))}`;
@@ -68,6 +68,13 @@ describe('sharing by link', () => {
     expect(stored).not.toContain(code);
     expect(stored).not.toContain(key);
     expect(stored).not.toMatch(/alex/);
+  });
+  it('can be found by the owner, who has only the link', async () => {
+    const { code } = (await create()).body;
+    // The Worker's types have no Node in them, so it is named this way.
+    const { execFileSync } = (await import('node:child_process' as string)) as { execFileSync: (file: string, args: string[]) => { toString(): string } };
+    expect(execFileSync('node', ['tools/share-key.mjs', `https://uninote.cashroy.uk/app/shared#${code}`]).toString()).toContain(`"${await nameOf(code)}"`);
+    expect([...shares.kept.keys()]).toEqual([await nameOf(code)]);
   });
   it('takes only what can be shared, whatever is sent', async () => {
     const { body } = await create({ ...NOTE, body: 'See https://moodle.example.edu/x?token=abc', grade: 'A+', files: ['x'] });

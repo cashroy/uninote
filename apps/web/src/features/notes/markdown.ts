@@ -158,7 +158,9 @@ const serializer = new MarkdownSerializer(
       }
       const lineStart = (inlineContext.start && !inlineContext.text) || (index > 0 && parent.child(index - 1).type === schema.nodes.hard_break);
       const text = lineStart ? node.text!.trimStart() : node.text!;
-      const safe = state.esc(text, lineStart).replace(/\$/g, '\\$');
+      // Escaped like the others, a bracket that starts a line would be read as the start of a formula: `\[x\]`.
+      // The one that closes it is still escaped, which is enough to keep it from becoming a link or a tick box.
+      const safe = state.esc(text, lineStart).replace(/\$/g, '\\$').replace(/^\\\[/, lineStart && !node.marks.length ? '[' : '\\[');
       // The library knows most marks that mean something at the start of a line, but not these.
       state.text(lineStart ? safe.replace(/^(\d+)\)(?=\s|$)/, '$1\\)').replace(/^([=+])/, '\\$1').replace(/^\\\\\+/, '\\+') : safe, false);
     },

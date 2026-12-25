@@ -5,8 +5,8 @@ import {
 import { type TouchEvent, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router';
 import { NotFound } from '../../app/ErrorPage';
-import type { AddAction } from '../../app/feature';
-import { ADD_ACTIONS, PAPER_TABS } from '../../app/features';
+import type { AddAction, PaperAction } from '../../app/feature';
+import { ADD_ACTIONS, PAPER_ACTIONS, PAPER_TABS } from '../../app/features';
 import { Loaded } from '../../app/lazy';
 import { Page } from '../../app/Page';
 import { paths } from '../../app/paths';
@@ -34,6 +34,7 @@ function OnePaper({ paper }: { paper: Paper }) {
   const [editing, setEditing] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [adding, setAdding] = useState<AddAction | null>(null);
+  const [acting, setActing] = useState<PaperAction | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => rememberPaper(paper.id), [paper.id]);
 
@@ -88,6 +89,7 @@ function OnePaper({ paper }: { paper: Paper }) {
             label={`${paper.name} options`}
             items={[
               { label: `Edit ${one}`, icon: IconEdit, onSelect: () => setEditing(true) },
+              ...PAPER_ACTIONS.map((a) => ({ label: a.label, icon: a.icon, onSelect: () => setActing(a) })),
               { label: `All ${Many.toLowerCase()}`, icon: IconPapers, onSelect: () => void navigate(paths.allPapers) },
               ...(paper.archivedAt ? [] : (['line', { label: `Archive ${one}`, icon: IconArchive, onSelect: () => void archive() }] as const)),
             ]}
@@ -104,6 +106,7 @@ function OnePaper({ paper }: { paper: Paper }) {
       </nav>
       <Outlet context={paper} />
       {adding?.load && <Loaded load={adding.load} props={{ paperId: paper.id, onClose: () => setAdding(null) }} />}
+      {acting && <Loaded load={acting.load} props={{ paper, onClose: () => setActing(null) }} />}
       <PaperDialog open={editing} paper={paper} onClose={() => setEditing(false)} />
       <Sheet open={switching} onClose={() => setSwitching(false)} title={Many}>
         <ul className={styles.list}>
