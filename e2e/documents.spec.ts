@@ -101,35 +101,39 @@ async function spots(page: Page) {
     return { square: middle(square), ink: middle(ink) };
   }, shot);
 }
-for (const turned of [0, 90]) {
-  test(`ink stays on what it was drawn on, at any zoom, on a page turned ${turned}`, async ({ page }) => {
-    const [w, h] = [150, 200];
-    const grey = new Uint8Array(w * h).fill(245);
-    for (let y = 40; y < 56; y++) for (let x = 60; x < 76; x++) grey[y * w + x] = 100;
-    await openFile(page, { name: 'Target.pdf', mimeType: 'application/pdf', buffer: makePdf([{ image: { w, h, grey } }], turned ? { pageExtra: `/Rotate ${turned}` } : {}) });
-    await writeOn(page);
-    await page.getByRole('button', { name: 'Pen, blue' }).click();
-    const before = await spots(page);
-    expect(before.square.n).toBeGreaterThan(50);
-    await put(page, ring(before.square.x, before.square.y, before.square.size));
-    await saved(page);
-    const near = async (what: string) => {
-      const { square, ink } = await spots(page);
-      expect(ink.n, what).toBeGreaterThan(20);
-      expect(Math.abs(ink.x - square.x), `${what}, across`).toBeLessThan(square.size * 0.12 + 1);
-      expect(Math.abs(ink.y - square.y), `${what}, down`).toBeLessThan(square.size * 0.12 + 1);
-      expect(Math.abs(ink.size / square.size - 2), `${what}, size`).toBeLessThan(0.4);
-    };
-    await near('writing');
-    await page.getByRole('button', { name: 'Done writing' }).click();
-    await expect(page.locator('[data-ink-page] canvas').first()).toBeVisible();
-    await page.waitForTimeout(800);
-    await near('reading');
-    await page.keyboard.press('ControlOrMeta+-');
-    await page.waitForTimeout(800);
-    await near('reading, smaller');
-  });
-}
+test.describe('in place', () => {
+  // Safari's engine adds a style of its own for a screenshot, which the policy would block and log.
+  test.use({ bypassCSP: true });
+  for (const turned of [0, 90]) {
+    test(`ink stays on what it was drawn on, at any zoom, on a page turned ${turned}`, async ({ page }) => {
+      const [w, h] = [150, 200];
+      const grey = new Uint8Array(w * h).fill(245);
+      for (let y = 40; y < 56; y++) for (let x = 60; x < 76; x++) grey[y * w + x] = 100;
+      await openFile(page, { name: 'Target.pdf', mimeType: 'application/pdf', buffer: makePdf([{ image: { w, h, grey } }], turned ? { pageExtra: `/Rotate ${turned}` } : {}) });
+      await writeOn(page);
+      await page.getByRole('button', { name: 'Pen, blue' }).click();
+      const before = await spots(page);
+      expect(before.square.n).toBeGreaterThan(50);
+      await put(page, ring(before.square.x, before.square.y, before.square.size));
+      await saved(page);
+      const near = async (what: string) => {
+        const { square, ink } = await spots(page);
+        expect(ink.n, what).toBeGreaterThan(20);
+        expect(Math.abs(ink.x - square.x), `${what}, across`).toBeLessThan(square.size * 0.12 + 1);
+        expect(Math.abs(ink.y - square.y), `${what}, down`).toBeLessThan(square.size * 0.12 + 1);
+        expect(Math.abs(ink.size / square.size - 2), `${what}, size`).toBeLessThan(0.4);
+      };
+      await near('writing');
+      await page.getByRole('button', { name: 'Done writing' }).click();
+      await expect(page.locator('[data-ink-page] canvas').first()).toBeVisible();
+      await page.waitForTimeout(800);
+      await near('reading');
+      await page.keyboard.press('ControlOrMeta+-');
+      await page.waitForTimeout(800);
+      await near('reading, smaller');
+    });
+  }
+});
 
 test('writes on slides, from the keyboard too', async ({ page }) => {
   await openFile(page, slidesPptx());
