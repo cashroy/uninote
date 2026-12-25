@@ -148,6 +148,16 @@ test('adds text and pages, shows thumbnails, and exports a PDF', async ({ page }
   expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
+test('goes to a page that was just added, on a slow device too', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can be slowed down.');
+  await firstRun(page, ['COMPX101'], '6');
+  await startWriting(page);
+  await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 20 });
+  await page.getByRole('button', { name: 'Put on the page' }).click();
+  await page.getByRole('menuitem', { name: 'Page after this one' }).click();
+  await expect(page.getByText('Page 2 of 2')).toBeVisible({ timeout: 10_000 });
+});
+
 test('a typed note beside the page keeps its own keys', async ({ page }) => {
   await firstRun(page, ['COMPX101'], '6');
   const paper = page.url();

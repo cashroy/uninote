@@ -15,8 +15,8 @@ import { type BoardStore, useBoard } from './store';
 const WIDTH = 132;
 
 /** Every page as a small picture, to go to, reorder, copy, turn or delete. */
-export function PagesPanel({ notebook, pages, store, pictures, onClose, onGo }: {
-  notebook: Notebook; pages: InkPage[]; store: BoardStore; pictures: PictureBox | null; onClose: () => void; onGo: (index: number) => void;
+export function PagesPanel({ notebook, pages, store, pictures, onClose, onGo, onAdded }: {
+  notebook: Notebook; pages: InkPage[]; store: BoardStore; pictures: PictureBox | null; onClose: () => void; onGo: (index: number) => void; onAdded: (id: string) => void;
 }) {
   const db = useDb();
   const toast = useToast();
@@ -109,12 +109,12 @@ export function PagesPanel({ notebook, pages, store, pictures, onClose, onGo }: 
           </li>
         ))}
       </ol>
-      {adding && <AddPage notebook={notebook} pages={pages} after={adding.after} onClose={() => setAdding(null)} onAdded={onGo} />}
+      {adding && <AddPage notebook={notebook} pages={pages} after={adding.after} onClose={() => setAdding(null)} onAdded={onAdded} />}
     </aside>
   );
 }
 
-export function AddPage({ notebook, pages, after, onClose, onAdded }: { notebook: Notebook; pages: InkPage[]; after: number; onClose: () => void; onAdded: (index: number) => void }) {
+export function AddPage({ notebook, pages, after, onClose, onAdded }: { notebook: Notebook; pages: InkPage[]; after: number; onClose: () => void; onAdded: (id: string) => void }) {
   const db = useDb();
   const doc = useDocument();
   const like = pages[after] ?? pages[0];
@@ -122,10 +122,9 @@ export function AddPage({ notebook, pages, after, onClose, onAdded }: { notebook
   return (
     <Dialog
       open wide onClose={onClose} title={`Add a page after ${doc ? placeName(pages, after, doc).replace(/ of \d+$/, '').toLowerCase() : `page ${after + 1}`}`}
-      onSubmit={() => void addPage(db, notebook, pages, after, look).then(() => {
+      onSubmit={() => void addPage(db, notebook, pages, after, look).then((id) => {
         onClose();
-        // Once the new page has reached the screen.
-        setTimeout(() => onAdded(after + 1), 120);
+        onAdded(id);
       })}
       footer={<><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary">Add page</Button></>}
     >

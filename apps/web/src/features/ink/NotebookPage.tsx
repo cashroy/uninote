@@ -184,6 +184,14 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
   pagesNow.current = pages;
   useEffect(() => (prefs.autoRead ? autoRead(db, files, store, () => pagesNow.current) : undefined), [prefs.autoRead, db, files, store]);
   const goTo = useCallback((i: number) => store.board?.goTo(i), [store]);
+  // A page that was just added is shown once it has arrived, however long this device takes over it.
+  const [added, setAdded] = useState<string | null>(null);
+  useEffect(() => {
+    const at = added ? pages.findIndex((p) => p.id === added) : -1;
+    if (at < 0) return;
+    store.board?.goTo(at);
+    setAdded(null);
+  }, [added, pages, store]);
 
   // ---- things put on the page ----
   const place = useCallback(async (file: Blob) => {
@@ -308,8 +316,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
 
   const newPage = useCallback(async () => {
     const at = store.board?.current ?? count - 1;
-    await addPage(db, notebook, pages, at);
-    setTimeout(() => store.board?.goTo(at + 1), 120);
+    setAdded(await addPage(db, notebook, pages, at));
   }, [db, notebook, pages, store, count]);
 
   // ---- keyboard ----
@@ -450,7 +457,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
         />
       )}
       <div className={styles.body}>
-        {showPages && !presenting && <PagesPanel notebook={notebook} pages={pages} store={store} pictures={pictures} onClose={() => setShowPages(false)} onGo={goTo} />}
+        {showPages && !presenting && <PagesPanel notebook={notebook} pages={pages} store={store} pictures={pictures} onClose={() => setShowPages(false)} onGo={goTo} onAdded={setAdded} />}
         <div className={styles.stage}>
           <Surface
             notebook={notebook} pages={pages} hand={hand} fingerDraws={prefs.fingerDraws || presenting} readOnly={presenting} store={store} events={events}
@@ -490,7 +497,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
       </Suspense>
       {ask === 'keys' && <Shortcuts onClose={() => setAsk(null)} />}
       {ask === 'title' && <Rename item={item} onClose={() => setAsk(null)} />}
-      {ask === 'page' && <AddPage notebook={notebook} pages={pages} after={store.board?.current ?? 0} onClose={() => setAsk(null)} onAdded={goTo} />}
+      {ask === 'page' && <AddPage notebook={notebook} pages={pages} after={store.board?.current ?? 0} onClose={() => setAsk(null)} onAdded={setAdded} />}
     </div>
   );
 }
