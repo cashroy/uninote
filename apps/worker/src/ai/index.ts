@@ -1,8 +1,9 @@
 import { type AiInput, type AiTask, BUILTIN_MAX_INPUT, buildPrompt, MAX_IMAGE_BYTES, sizeOf, TASKS } from '@uninote/ai/server';
 import { type Context, Hono } from 'hono';
 import { fromDesktop, sameSiteOnly, whoIsAsking } from '../auth';
+import { readBody } from '../body';
 import type { App } from '../env';
-import type { Ask } from './allowance';
+import { type Ask, countIn, dailyName } from './allowance';
 import type { Held, Left, Limits } from './ledger';
 import { type AiBinding, estimate, runModel } from './model';
 
@@ -35,52 +36,11 @@ async function modelOf(c: C): Promise<AiBinding | undefined> {
   return c.env.AI;
 }
 
-async function count<R>(c: C, ask: Ask): Promise<R> {
-  const all = c.env.AI_ALLOWANCE!;
-  const response = await all.get(all.idFromName('allowance')).fetch('https://allowance/', { method: 'POST', body: JSON.stringify(ask) });
-  if (!response.ok) throw new Error('The allowance could not be counted');
-  return (await response.json()) as R;
-}
-
-/** Different every day, so that the count says nothing about a person over time. */
-async function nameFor(account: string, secret: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const signed = await crypto.subtle.sign('HMAC', key, encoder.encode(`ai-allowance|${new Date().toISOString().slice(0, 10)}|${account}`));
-  return [...new Uint8Array(signed).subarray(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
+const count = <R>(c: C, ask: Ask) => countIn<R>(c.env.AI_ALLOWANCE!, 'allowance', ask);
+const nameFor = (account: string, secret: string) => dailyName(account, secret, 'ai-allowance');
 
 /** In whole neurons, which is all the page needs. */
 const shown = ({ left, limit, resetsAt }: Left) => ({ left: Math.floor(left / NEURON), limit: limit / NEURON, resetsAt });
-
-/** Reads the body, and gives up as soon as it is too big, whatever its length was said to be. */
-async function readBody(c: C, max: number): Promise<unknown> {
-  const reader = c.req.raw.body?.getReader();
-  if (!reader) return undefined;
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > max) {
-      await reader.cancel();
-      return 'too-long';
-    }
-    parts.push(value);
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const part of parts) {
-    all.set(part, at);
-    at += part.length;
-  }
-  try {
-    return JSON.parse(new TextDecoder().decode(all));
-  } catch {
-    return undefined;
-  }
-}
 
 const string = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');
 

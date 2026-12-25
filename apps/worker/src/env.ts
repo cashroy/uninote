@@ -25,6 +25,13 @@ export interface Env {
   AI_TOTAL_DAILY?: string;
   /** `1` turns the built-in AI off for everyone. */
   AI_OFF?: string;
+
+  /** Sharing by link (milestone 10): the copies. Without it, or `AI_ALLOWANCE` or `AUTH_KEYS`, no links can be made. */
+  SHARES?: KVNamespace;
+  /** How often one address may open or end links. Without it, a simpler count in memory is used. */
+  SHARE_LIMIT?: RateLimit;
+  /** `1` stops new links. Ones that exist still open. */
+  SHARE_OFF?: string;
   /** Local development only: `1` for pretend answers. Ignored unless the site itself is on localhost. */
   FAKE_AI?: string;
 }

@@ -26,7 +26,14 @@ app.get('/app/*', async (c) => {
   return c.env.ASSETS.fetch(new Request(new URL('/app/', c.req.url), { headers: c.req.raw.headers }));
 });
 
-app.notFound((c) => c.text('Not found', 404));
+app.notFound(async (c) => {
+  if (c.req.header('accept')?.includes('text/html') && (c.req.method === 'GET' || c.req.method === 'HEAD')) {
+    // Cloudflare serves 404.html at this address.
+    const page = await c.env.ASSETS.fetch(new Request(new URL('/404', c.req.url)));
+    if (page.ok) return new Response(page.body, { status: 404, headers: page.headers });
+  }
+  return c.text('Not found', 404);
+});
 app.onError((error, c) => {
   // Never log the request: addresses and headers can hold personal tokens.
   console.error(error.name, error.message);

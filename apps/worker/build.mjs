@@ -22,6 +22,15 @@ writeFileSync(
   at('./dist/_headers'),
   [
     headers('/app/*', SECURITY_HEADERS),
+    // Cloudflare joins the headers of every rule that matches, so none of these may cover /app as well.
+    // Each page holds its own content policy. Only this part of it has to be a header.
+    ...['/', '/privacy/*', '/terms/*', '/404'].map((path) => headers(path, {
+      'Content-Security-Policy': "frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Strict-Transport-Security': 'max-age=2592000',
+    })),
+    // Their names stay the same when they change, so they are checked again now and then.
+    headers('/fonts/*', { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=31536000', 'X-Content-Type-Options': 'nosniff' }),
+    headers('/captures/*', { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=2592000', 'X-Content-Type-Options': 'nosniff' }),
     headers('/app/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
     // The version is in the name of the folder.
     headers('/app/models/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),

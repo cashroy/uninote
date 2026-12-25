@@ -12,9 +12,16 @@
     // Files that exist are served directly, at no cost in Worker time. Only these run the Worker.
     "run_worker_first": ["/api/*"]
   },
-  // Moodle calendar: 10 requests a minute from one address.
-  "ratelimits": [{ "name": "ICS_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
-  // Counts what the built-in AI uses, so that it can never go past what is free. See src/ai/ledger.ts.
+  // Moodle calendar: 10 requests a minute from one address. Opening and ending shared links: 40.
+  "ratelimits": [
+    { "name": "ICS_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SHARE_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
+  ],
+  // Copies shared by link, which end by themselves after 90 days. Milestone 11 adds the `id`: see plan/SETUP.md.
+  "kv_namespaces": [{ "binding": "SHARES" }],
+  // Must stay off, all three. Logs and traces keep the address of every request, and can hold what people shared.
+  "observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } },
+  // Counts what the built-in AI and shared links use, so that neither can go past what is free. See src/ai/ledger.ts.
   "durable_objects": { "bindings": [{ "name": "AI_ALLOWANCE", "class_name": "AiAllowance" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AiAllowance"] }],
   // Launch adds this line, which turns the built-in AI on. It is left out because `wrangler dev` has no
