@@ -330,7 +330,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     'line',
     { label: beside ? 'Close what is beside' : 'Show something beside', icon: IconBeside, onSelect: () => setBeside(beside ? null : { id: null }) },
     ...(endless ? [] : [{ label: 'Present', icon: IconSlides, onSelect: () => setPresenting(true) }]),
-    { label: 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
+    { label: doc ? 'Export a marked-up PDF' : 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
     'line',
     { label: 'Rename', icon: IconEdit, onSelect: () => setAsk('title') },
     { label: 'Writing settings', icon: IconAdjust, onSelect: () => setAsk('settings') },

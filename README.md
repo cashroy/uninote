@@ -39,4 +39,5 @@ New here? Read [the plan](plan/PLAN.md), [the design](plan/DESIGN.md) and [the c
 ## Licences
 
 UniNote is MIT. The font is LT Superior by LyonsType, under the
-[SIL Open Font License](packages/ui/src/fonts/OFL.txt). Icons are [Lucide](https://lucide.dev), ISC.
+[SIL Open Font License](packages/ui/src/fonts/OFL.txt). Marked-up PDFs are made with
+[pdf-lib](https://github.com/Hopding/pdf-lib), MIT. Icons are [Lucide](https://lucide.dev), ISC.
