@@ -4,14 +4,15 @@ import {
 } from '@uninote/ai';
 import type { Database, FileStore } from '@uninote/core';
 import { type AccountService, accountService } from '../account/service';
-import { askClaude, desktopFetch } from './desktop';
+import { askClaude, desktopFetch, libraryAi } from './desktop';
 
 /**
  * AI for the whole app: which engine answers, whether it can, and whether the student has agreed. Every
  * request goes through `run`, so nothing can be sent before they have.
  *
  * All of it is about this device, so it is kept in `db.local` and never syncs. That matters most for the
- * student's own keys. In the desktop app those are not here at all: the main process keeps them, encrypted.
+ * student's own keys. In the desktop app those are not here at all: the main process keeps them, encrypted,
+ * for each library apart.
  */
 
 /** One place to stop offering Gemini, if Google's terms turn out not to allow it. See packages/ai/README.md. */
@@ -58,11 +59,12 @@ export class AiService {
   private looking = 0;
   private seen = '';
 
-  private readonly desktop = window.uninote?.ai;
+  private readonly desktop: ReturnType<typeof libraryAi> | undefined;
 
   constructor(db: Database, files: FileStore) {
     this.db = db;
-    const { desktop } = this;
+    const desktop = window.uninote && libraryAi(window.uninote.ai, db.idb.name);
+    this.desktop = desktop;
     this.account = accountService(db, files);
     this.engines = {
       builtin: new BuiltinEngine({

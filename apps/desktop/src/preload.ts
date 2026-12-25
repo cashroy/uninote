@@ -16,11 +16,11 @@ const bridge: DesktopBridge = {
     forget: () => ipcRenderer.invoke('google:forget'),
   },
   ai: {
-    send: (id, action, body) => ipcRenderer.invoke('ai:send', id, action, body),
+    send: (library, id, action, body) => ipcRenderer.invoke('ai:send', library, id, action, body),
     stop: (id) => ipcRenderer.invoke('ai:stop', id),
-    saveKey: (owner, key) => ipcRenderer.invoke('ai:save-key', owner, key),
-    hasKey: (owner) => ipcRenderer.invoke('ai:has-key', owner),
-    removeKey: (owner) => ipcRenderer.invoke('ai:remove-key', owner),
+    saveKey: (library, owner, key) => ipcRenderer.invoke('ai:save-key', library, owner, key),
+    hasKey: (library, owner) => ipcRenderer.invoke('ai:has-key', library, owner),
+    removeKey: (library, owner) => ipcRenderer.invoke('ai:remove-key', library, owner),
   },
   files: {
     opened: () => ipcRenderer.invoke('files:opened'),

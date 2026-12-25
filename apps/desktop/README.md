@@ -17,7 +17,8 @@ Owner: milestone 9. The Electron shell. Everything a student sees is `apps/web`;
 | `ipc.ts`, `preload.ts` | The named actions the page may use. The types are in `packages/core/src/desktop.ts` |
 | `v1.ts` | Reads a version 1 library. Never writes |
 | `shelf.ts` | Lets the page read chosen files by a made-up name, without learning where they are |
-| `ai.ts`, `claude.ts`, `secrets.ts` | AI and the student's own keys, encrypted by the system |
+| `ai.ts`, `claude.ts` | AI: the free one, Gemini and Claude |
+| `keys.ts`, `secrets.ts` | The student's own keys, encrypted by the system. Each belongs to the library it was added in, and goes when that is removed |
 | `google.ts` | Signing in through the student's browser |
 | `calendar.ts` | The Moodle calendar link, asked straight from this computer |
 | `moodle.ts`, `moodle-read.ts` | Connect Moodle (Beta) |

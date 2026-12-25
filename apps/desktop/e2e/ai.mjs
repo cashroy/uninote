@@ -78,9 +78,9 @@ await test('AI on the desktop', async (folder, after) => {
     await dialog.getByRole('button', { name: 'Save key' }).click();
     await page.getByRole('button', { name: `Remove ${name} key` }).waitFor();
     await shot(page, `ai-${name.toLowerCase()}`);
-    const kept = readFileSync(path.join(data, `${name.toLowerCase()}-key.bin`), 'latin1');
+    const kept = readFileSync(path.join(data, `${name.toLowerCase()}-key-uninote.bin`), 'latin1');
     assert.ok(!kept.includes(key), 'the key is readable on disk');
-    const held = await page.evaluate(async (owner) => JSON.stringify([await window.uninote.ai.hasKey(owner), Object.entries(localStorage)]), name.toLowerCase());
+    const held = await page.evaluate(async (owner) => JSON.stringify([await window.uninote.ai.hasKey('uninote', owner), Object.entries(localStorage)]), name.toLowerCase());
     assert.match(held, /kept/);
     assert.ok(!held.includes(key));
 
@@ -99,8 +99,8 @@ await test('AI on the desktop', async (folder, after) => {
   // The page cannot reach these places itself, whatever it tries, and unknown actions are refused.
   const tried = await page.evaluate(async (address) => ({
     direct: await fetch(address).then(() => 'reached', () => 'blocked'),
-    unknown: (await window.uninote.ai.send('x1', 'constructor', '{}')).status,
-    odd: (await window.uninote.ai.send('x2', 'gemini-generate', JSON.stringify({ model: '../../steal' }))).status,
+    unknown: (await window.uninote.ai.send('uninote', 'x1', 'constructor', '{}')).status,
+    odd: (await window.uninote.ai.send('uninote', 'x2', 'gemini-generate', JSON.stringify({ model: '../../steal' }))).status,
   }), owners.url);
   assert.deepEqual(tried, { direct: 'blocked', unknown: 400, odd: 400 });
 
@@ -115,6 +115,6 @@ await test('AI on the desktop', async (folder, after) => {
   await page.goto('app://uninote/app/settings#ai');
   await page.getByRole('button', { name: 'Remove Claude key' }).click();
   await page.getByRole('button', { name: 'Add a Claude key' }).waitFor();
-  assert.equal(existsSync(path.join(data, 'claude-key.bin')), false);
+  assert.equal(existsSync(path.join(data, 'claude-key-uninote.bin')), false);
   await page.getByRole('button', { name: 'Remove Gemini key' }).waitFor();
 });

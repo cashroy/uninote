@@ -12,7 +12,9 @@ import { Button } from '@uninote/ui';
 const root = createRoot(document.getElementById('root')!);
 
 try {
-  await finishRemovals();
+  // The desktop app keeps the student's own AI keys outside the library, so they have to be told to go.
+  const ai = window.uninote?.ai;
+  await finishRemovals(ai && ((name) => Promise.all([ai.removeKey(name, 'gemini'), ai.removeKey(name, 'claude')])));
   const name = await currentLibrary();
   const db = await openDatabase({
     name,

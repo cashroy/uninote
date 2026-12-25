@@ -45,15 +45,19 @@ export interface DesktopReply {
 export type DesktopAiAction = 'free-status' | 'free-generate' | 'gemini-generate' | 'claude-generate';
 export type DesktopKeyOwner = 'gemini' | 'claude';
 
+/**
+ * `library` is the name of the open library's database. A key belongs to the library it was added in, so that two people
+ * who share a computer never use each other's.
+ */
 export interface DesktopAi {
   /** `id` is made up by the page, so that it can stop the request. `body` is JSON. */
-  send(id: string, action: DesktopAiAction, body: string): Promise<DesktopReply>;
+  send(library: string, id: string, action: DesktopAiAction, body: string): Promise<DesktopReply>;
   stop(id: string): Promise<void>;
   /** Tries the key with its owner first, and keeps it only when that works. */
-  saveKey(owner: DesktopKeyOwner, key: string): Promise<DesktopReply>;
+  saveKey(library: string, owner: DesktopKeyOwner, key: string): Promise<DesktopReply>;
   /** `session`: this computer has nowhere safe to keep it, so it is forgotten when the app closes. */
-  hasKey(owner: DesktopKeyOwner): Promise<'kept' | 'session' | null>;
-  removeKey(owner: DesktopKeyOwner): Promise<void>;
+  hasKey(library: string, owner: DesktopKeyOwner): Promise<'kept' | 'session' | null>;
+  removeKey(library: string, owner: DesktopKeyOwner): Promise<void>;
 }
 
 /** What Claude is asked. Which models there are is decided by the main process too. */

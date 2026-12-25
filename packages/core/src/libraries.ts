@@ -95,10 +95,14 @@ export const removeLibrary = (name: string): Promise<void> =>
     await tx.done;
   });
 
-/** Deletes what `removeLibrary` marked. Call before opening the database. */
-export async function finishRemovals(): Promise<void> {
+/**
+ * Deletes what `removeLibrary` marked. Call before opening the database. `also` removes what is kept for a library
+ * somewhere else. Until that works too, it is tried again at each start.
+ */
+export async function finishRemovals(also?: (name: string) => Promise<unknown>): Promise<void> {
   await using(async (db) => {
     for (const name of await db.getAllKeys('removals')) {
+      const cleared = await Promise.resolve(also?.(name)).then(() => true, () => false);
       // Other tabs close their connection when asked. One that does not must not stop the app opening.
       const gone = await new Promise<boolean>((resolve) => {
         const request = indexedDB.deleteDatabase(name);
@@ -112,7 +116,7 @@ export async function finishRemovals(): Promise<void> {
       } catch {
         // No private file storage here, or nothing was kept in it.
       }
-      await db.delete('removals', name);
+      if (cleared) await db.delete('removals', name);
     }
   });
 }

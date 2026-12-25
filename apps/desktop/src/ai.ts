@@ -1,8 +1,9 @@
-import type { DesktopKeyOwner, DesktopReply } from '@uninote/core';
+import type { DesktopReply } from '@uninote/core';
 import { app, net } from 'electron';
 import { askClaude, readAsk, testClaudeKey } from './claude';
 import type { registerGoogle } from './google';
 import { answer, type Page } from './ipc';
+import { Keys } from './keys';
 import { canKeep, Secret } from './secrets';
 
 /**
@@ -27,7 +28,7 @@ export function registerAi(page: Page, google: ReturnType<typeof registerGoogle>
   const { UNINOTE_SITE_URL, UNINOTE_FAKE_GEMINI_URL, UNINOTE_FAKE_CLAUDE_URL } = app.isPackaged ? ({} as NodeJS.ProcessEnv) : process.env;
   const site = UNINOTE_SITE_URL ?? SITE;
   const gemini = UNINOTE_FAKE_GEMINI_URL ?? GEMINI;
-  const keys: Record<DesktopKeyOwner, Secret> = { gemini: new Secret('gemini-key'), claude: new Secret('claude-key') };
+  const keys = new Keys((name) => new Secret(name));
   const running = new Map<string, AbortController>();
 
   const read = async (response: Response): Promise<DesktopReply> => ({ status: response.status, body: await response.text() });
@@ -42,8 +43,8 @@ export function registerAi(page: Page, google: ReturnType<typeof registerGoogle>
     }
   }
 
-  async function askGemini(body: string, signal: AbortSignal): Promise<DesktopReply> {
-    const key = await keys.gemini.read();
+  async function askGemini(body: string, signal: AbortSignal, library: unknown): Promise<DesktopReply> {
+    const key = await keys.read(library, 'gemini');
     if (!key) return reply(401, { error: { message: 'API key missing' } });
     const { model, system_instruction, input, generation_config, response_format } = JSON.parse(body) as Record<string, unknown>;
     if (typeof model !== 'string' || !/^gemini-[\w.-]{1,60}$/.test(model)) return reply(400);
@@ -53,26 +54,27 @@ export function registerAi(page: Page, google: ReturnType<typeof registerGoogle>
     }).then(read);
   }
 
-  const actions: Record<string, (body: string, signal: AbortSignal) => Promise<DesktopReply>> = {
+  const actions: Record<string, (body: string, signal: AbortSignal, library: unknown) => Promise<DesktopReply>> = {
     'free-status': (_body, signal) => free('status', '{}', signal),
     'free-generate': (body, signal) => free('generate', body, signal),
     'gemini-generate': askGemini,
-    'claude-generate': async (body, signal) => {
-      const key = await keys.claude.read();
+    'claude-generate': async (body, signal, library) => {
+      const key = await keys.read(library, 'claude');
       const ask = readAsk(JSON.parse(body));
       if (!key) return reply(401, { error: 'authentication_error' });
       return ask ? askClaude(key, ask, send, signal, UNINOTE_FAKE_CLAUDE_URL) : reply(400, { error: 'invalid_request_error' });
     },
   };
 
-  answer(page, 'ai:send', async (id, action, body) => {
+  answer(page, 'ai:send', async (library, id, action, body) => {
+    keys.name(library, 'gemini');
     if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id) || running.has(id)) return reply(400);
     if (typeof action !== 'string' || !Object.hasOwn(actions, action) || typeof body !== 'string') return reply(400);
     if (body.length > MAX_BODY) return reply(413, { error: 'too_long' });
     const stop = new AbortController();
     running.set(id, stop);
     try {
-      return await actions[action]!(body, stop.signal);
+      return await actions[action]!(body, stop.signal, library);
     } catch {
       // The computer has a connection but this place cannot be reached: say it is busy, not that they are offline.
       return reply(!stop.signal.aborted && net.isOnline() ? 503 : 0);
@@ -82,19 +84,19 @@ export function registerAi(page: Page, google: ReturnType<typeof registerGoogle>
   });
   answer(page, 'ai:stop', (id) => void (typeof id === 'string' && running.get(id)?.abort()));
 
-  const owner = (value: unknown): DesktopKeyOwner => {
-    if (value !== 'gemini' && value !== 'claude') throw new Error('Not allowed');
-    return value;
-  };
-  answer(page, 'ai:save-key', async (who, key) => {
-    const whose = owner(who);
-    if (typeof key !== 'string' || !KEY.test(key)) return reply(401, { error: whose === 'claude' ? 'authentication_error' : { message: 'API key not valid' } });
-    const tried = whose === 'claude'
-      ? await testClaudeKey(key, send, UNINOTE_FAKE_CLAUDE_URL)
-      : await send(`${gemini}/models?pageSize=1`, { headers: { 'x-goog-api-key': key } }).then(read).catch(() => reply(net.isOnline() ? 503 : 0));
-    if (tried.status === 200) await keys[whose].save(key);
+  answer(page, 'ai:save-key', async (library, owner, key) => {
+    keys.name(library, owner);
+    const claude = owner === 'claude';
+    if (typeof key !== 'string' || !KEY.test(key)) return reply(401, { error: claude ? 'authentication_error' : { message: 'API key not valid' } });
+    let tried = reply(0);
+    await keys.save(library, owner, key, async () => {
+      tried = claude
+        ? await testClaudeKey(key, send, UNINOTE_FAKE_CLAUDE_URL)
+        : await send(`${gemini}/models?pageSize=1`, { headers: { 'x-goog-api-key': key } }).then(read).catch(() => reply(net.isOnline() ? 503 : 0));
+      return tried.status === 200;
+    });
     return tried;
   });
-  answer(page, 'ai:has-key', async (who) => ((await keys[owner(who)].read()) ? ((await canKeep()) ? 'kept' : 'session') : null));
-  answer(page, 'ai:remove-key', async (who) => void (await keys[owner(who)].save(null)));
+  answer(page, 'ai:has-key', async (library, owner) => ((await keys.read(library, owner)) ? ((await canKeep()) ? 'kept' : 'session') : null));
+  answer(page, 'ai:remove-key', (library, owner) => keys.remove(library, owner));
 }
