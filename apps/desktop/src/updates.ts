@@ -1,6 +1,8 @@
 import type { DesktopUpdate } from '@uninote/core';
 import { app, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { answer, type Page, tell } from './ipc';
 
 /**
@@ -31,8 +33,12 @@ export function registerUpdates(page: Page, isBusy: () => boolean) {
     autoUpdater.allowDowngrade = false;
     autoUpdater.disableWebInstaller = true;
     if (trial) {
+      // An installed copy has this file from the installer.
+      const config = path.join(app.getPath('userData'), 'trial-update.yml');
+      mkdirSync(path.dirname(config), { recursive: true });
+      writeFileSync(config, `provider: generic\nurl: ${JSON.stringify(trial)}\nupdaterCacheDirName: uninote-trial-updater\n`);
+      autoUpdater.updateConfigPath = config;
       autoUpdater.forceDevUpdateConfig = true;
-      autoUpdater.setFeedURL({ provider: 'generic', url: trial });
     }
     autoUpdater.on('update-available', ({ version }) => set({ state: byHand ? 'by-hand' : 'downloading', version }));
     autoUpdater.on('update-not-available', () => set({ state: 'current' }));
@@ -45,7 +51,9 @@ export function registerUpdates(page: Page, isBusy: () => boolean) {
     if (!on || now.state === 'ready' || now.state === 'downloading') return Promise.resolve(now);
     looking ??= (async () => {
       set({ state: 'checking' });
-      await autoUpdater.checkForUpdates().catch(() => undefined);
+      const found = await autoUpdater.checkForUpdates().catch(() => null);
+      // The `error` event above says when this goes wrong.
+      found?.downloadPromise?.catch(() => undefined);
       if (now.state === 'checking') set({ state: 'failed' });
       return now;
     })().finally(() => (looking = null));

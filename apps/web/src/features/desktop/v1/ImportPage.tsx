@@ -29,9 +29,10 @@ export default function ImportPage() {
   const [left, setLeft] = useState<Choices | null>(null);
 
   useEffect(() => {
-    if (service.get().phase !== 'idle') return;
     void service.unfinished().then((unfinished) => {
-      if (unfinished) setLeft(unfinished.choices);
+      setLeft(unfinished?.choices ?? null);
+      // The first screen may have looked already.
+      if (service.get().phase !== 'idle') return;
       // One that was chosen by hand has to be chosen again, because the app may not remember its way there.
       if (!unfinished?.picked) void service.find('look');
     });
@@ -67,7 +68,7 @@ export default function ImportPage() {
         )}
         {state.phase === 'found' && (
           <Found
-            preview={state.preview} folder={state.found.folder} tooLarge={state.tooLarge} before={left}
+            key={left ? 'again' : 'first'} preview={state.preview} folder={state.found.folder} tooLarge={state.tooLarge} before={left}
             onStart={(choices) => void service.start(choices)} other={<Button variant="quiet" onClick={() => void service.find('pick')}>Choose another folder</Button>}
           />
         )}
@@ -151,7 +152,7 @@ function Found({ preview, folder, tooLarge, before, onStart, other }: { preview:
         <Select
           label="Which semester are you in now?" value={current ?? ''} onChange={(v) => setCurrent(v || null)}
           options={[...semesters.map((s) => ({ value: s.id, label: s.name })).reverse(), { value: '', label: 'None of these' }]}
-          hint={chosen ? `${chosen.papers.join(', ')}. The others go in the archive, where you can still open them.` : 'Everything goes in the archive, where you can still open it.'}
+          hint={chosen ? `${chosen.papers.join(', ')}.${semesters.length > 1 ? ' The others go in the archive, where you can still open them.' : ''}` : 'Everything goes in the archive, where you can still open it.'}
         />
         {chosen && !term && (
           <TextField label="First day of classes" type="date" value={start} onChange={(e) => setStart(e.target.value)} hint="For week numbers. You can leave it empty and set it later." />

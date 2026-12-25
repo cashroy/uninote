@@ -30,8 +30,8 @@ export default function AiSettings() {
         </p>
       </div>
       {has
-        ? <Button aria-label={`Remove ${OWNERS[owner].name} key`} onClick={() => void ai.removeKey(owner).then(() => toast({ text: 'Key removed from this device' }))}>Remove key</Button>
-        : <Button aria-label={`Add a ${OWNERS[owner].name} key`} onClick={() => setAdding(owner)}>Add a key</Button>}
+        ? <Button aria-label={CLAUDE_OFFERED ? `Remove ${OWNERS[owner].name} key` : undefined} onClick={() => void ai.removeKey(owner).then(() => toast({ text: 'Key removed from this device' }))}>Remove key</Button>
+        : <Button aria-label={CLAUDE_OFFERED ? `Add a ${OWNERS[owner].name} key` : undefined} onClick={() => setAdding(owner)}>Add a key</Button>}
     </div>
   );
 

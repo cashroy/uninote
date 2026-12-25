@@ -92,14 +92,20 @@ function createWindow() {
       backgroundThrottling: false,
     },
   }));
-  if (maximized) made.maximize();
   made.once('ready-to-show', () => made.show());
   addContextMenu(made);
 
+  // With a screen set to 150%, a window comes out a few pixels larger than asked. Saving that would make it grow a
+  // little on every start, so one that nobody moved is saved as it was asked for.
+  const came = made.getNormalBounds();
+  const same = (now: Electron.Rectangle) => (['x', 'y', 'width', 'height'] as const).every((k) => now[k] === came[k]);
   let later: NodeJS.Timeout | undefined;
+  if (maximized) made.maximize();
   const remember = () => {
     clearTimeout(later);
-    if (!made.isDestroyed() && !made.isMinimized() && !made.isFullScreen()) saveState(stateFile, { ...made.getNormalBounds(), maximized: made.isMaximized() });
+    if (made.isDestroyed() || made.isMinimized() || made.isFullScreen()) return;
+    const now = made.getNormalBounds();
+    saveState(stateFile, { ...(same(now) ? box : now), maximized: made.isMaximized() });
   };
   const soon = () => {
     clearTimeout(later);
@@ -221,10 +227,11 @@ if (!app.requestSingleInstanceLock()) {
   let tidied = false;
   app.on('will-quit', (event) => {
     if (tidied) return;
-    // What came from Moodle is in a temporary folder until it is in the library.
+    // What came from Moodle is in a temporary folder until it is in the library. Quitting again has to wait until
+    // this event is over, or Electron ignores it.
     event.preventDefault();
     tidied = true;
-    void Promise.race([moodle.forget().catch(() => undefined), new Promise((done) => setTimeout(done, 2000))]).then(() => app.quit());
+    void Promise.race([moodle.forget().catch(() => undefined), new Promise((done) => setTimeout(done, 2000))]).then(() => setImmediate(() => app.quit()));
   });
   app.on('activate', () => {
     if (!win) createWindow();
