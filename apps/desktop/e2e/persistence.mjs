@@ -38,12 +38,14 @@ const storage = (page) =>
   });
 
 const folder = mkdtempSync(path.join(tmpdir(), 'uninote-e2e-'));
+let running;
+let page;
 try {
-  let { running, page } = await open(folder);
+  ({ running, page } = await open(folder));
   assert.equal(await running.evaluate(({ app }) => app.getPath('userData')), folder);
   assert.equal(await page.evaluate(() => location.origin), 'app://uninote');
   assert.equal(await page.evaluate(() => isSecureContext && !('require' in window) && !('process' in window)), true);
-  assert.deepEqual(await page.evaluate(() => Object.keys(window.uninote).sort()), ['ai', 'calendar', 'files', 'google', 'moodle', 'on', 'platform', 'setBusy', 'setTitleBar', 'updates', 'v1', 'version']);
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.uninote).sort()), ['ai', 'calendar', 'files', 'google', 'moodle', 'on', 'platform', 'setBusy', 'setTitleBar', 'share', 'updates', 'v1', 'version']);
   if (shots) await page.screenshot({ path: path.join(shots, 'desktop-welcome.png') });
 
   await page.getByRole('textbox', { name: /1$/ }).fill('COMPX101');
@@ -93,5 +95,7 @@ try {
   await running.close();
   console.log('Desktop persistence: pass');
 } finally {
+  // Closed first: an open app locks the folder, and that error would hide the one that matters.
+  await running?.close().catch(() => {});
   rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
 }
