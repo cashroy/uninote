@@ -1,6 +1,6 @@
 import type { Attempt, Database, Item, Quiz, QuizQuestion } from '@uninote/core';
 import { localDate } from '@uninote/core';
-import { missedQuestions } from '@uninote/core/study';
+import { answersOf, isAnswered, missedQuestions } from '@uninote/core/study';
 import { Button, cx, EmptyState, IconAdd, IconButton, IconCheck, IconChecklist, IconDelete, IconEdit, IconHide, IconShow, useToast } from '@uninote/ui';
 import { useState } from 'react';
 import { useDates, useDb, useLive } from '../../data';
@@ -95,7 +95,7 @@ function QuizTop({ quiz, attempts }: { quiz: Quiz; attempts: Attempt[] }) {
   const last = lastFinished(own, quiz.id);
   const missed = missedQuestions([quiz], attempts);
   const all = { quizId: quiz.id, paperId: quiz.paperId, questionIds: quiz.questions.map((q) => q.id) };
-  const done = open?.answers.filter((a) => a.correct !== null || a.response).length ?? 0;
+  const done = open ? answersOf(open).filter(isAnswered).length : 0;
   return (
     <section className={styles.panel} aria-label="Practise these questions">
       <p className={styles.big}>{open ? `You are ${done} of ${open.answers.length} through` : last ? `Last time, ${scoreWords(last)}` : `${plural(quiz.questions.length, 'question')} to try`}</p>

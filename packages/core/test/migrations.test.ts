@@ -67,6 +67,31 @@ describe('migrations', () => {
   });
 });
 
+describe('version 3', () => {
+  it('adds links and devices to a library made before them, and keeps what was there', async () => {
+    const name = `test-${newId()}`;
+    const before = MIGRATIONS.slice(0, 2).map((m): Migration => (m.version === 1 ? {
+      ...m,
+      up(db, tx) {
+        m.up(db, tx);
+        for (const table of ['shares', 'devices']) db.deleteObjectStore(table);
+      },
+    } : m));
+    const old = await openDatabase({ name, migrations: before });
+    expect([...old.idb.objectStoreNames]).not.toContain('shares');
+    // The tables are not there yet, so this goes in as an older version would have written it.
+    await old.idb.put('papers', { id: 'p', name: 'COMPX101', updatedAt: '', deviceId: 'd', deletedAt: null, createdAt: 1, _s: { name: '1', createdAt: '1' } });
+    old.close();
+    const db = await openDatabase({ name });
+    expect(db.schema).toBe(3);
+    expect((await db.papers.get('p'))!.name).toBe('COMPX101');
+    const share = await db.shares.create({ kind: 'note', title: 'Heaps', sourceId: 'i', code: 'c', key: 'k', expiresAt: 5 });
+    expect(share.endedAt).toBeNull();
+    await db.devices.put(db.deviceId, { seenAt: 7 });
+    expect((await db.devices.list())[0]).toMatchObject({ id: db.deviceId, seenAt: 7 });
+  });
+});
+
 describe('version 2', () => {
   it('adds the handwriting tables to a library made before them', async () => {
     const name = `test-${newId()}`;

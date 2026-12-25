@@ -1,6 +1,7 @@
 import type { Database, FileStore, InkPage } from '@uninote/core';
 import { dropCanvas, FONT, loadDoc, type PdfPicture, toPdf } from '@uninote/ink';
 import type { Written } from './document';
+import { exportWords } from './exportWords';
 import type { MarkUp } from './markUp';
 import { openPicture, pictureForPdf } from './pictures';
 
@@ -68,7 +69,7 @@ export async function exportPdf(db: Database, files: FileStore, pages: readonly 
       const all = doc.extent();
       // PDF readers refuse pages over 200 inches.
       const height = o.endless && all ? Math.min(14_000, Math.max(page.height, all.y + all.height + 40)) : page.height;
-      yield { page: { ...page, height }, elements: doc.all() };
+      yield { page: { ...page, height }, elements: doc.all(), words: exportWords(page, doc, o.hidden) };
       await breathe();
     }
   }
@@ -89,13 +90,13 @@ export async function exportDocument(db: Database, files: FileStore, doc: Writte
     async function* each() {
       for (const [i, page] of pages.entries()) {
         const own = !doc.under.has(page.id);
-        const { size, all } = await shelf.doc(page.id).then((d) => ({ size: d.size, all: d.all() }));
+        const { size, all, words } = await shelf.doc(page.id).then((d) => ({ size: d.size, all: d.all(), words: exportWords(page, d, o.hidden) }));
         plan.push({ original: own ? null : page.docPage, ink: own || size ? inks++ : null, turned: page.turned, width: page.width });
         o.progress((i / pages.length) * 0.9);
         o.signal.throwIfAborted();
-        if (own) yield { page, elements: all };
+        if (own) yield { page, elements: all, words };
         // Turning is done to the original, and the ink turns with it.
-        else if (size) yield { page: { ...page, turned: 0 as const }, elements: all, clear: true };
+        else if (size) yield { page: { ...page, turned: 0 as const }, elements: all, clear: true, words };
         if (i % 8 === 7) await breathe();
       }
     }
@@ -113,8 +114,8 @@ export async function exportDocument(db: Database, files: FileStore, doc: Writte
       const { width, height } = page;
       // About 150 dots to the inch.
       const image = await doc.picture(page, { x: 0, y: 0, width, height }, Math.min(2.1, Math.sqrt(5e6 / (width * height))), { signal: o.signal });
-      const elements = (await shelf.doc(page.id)).all();
-      yield { page, elements, ...(image ? { under: await jpeg(image) } : {}) };
+      const inked = await shelf.doc(page.id);
+      yield { page, elements: inked.all(), words: exportWords(page, inked, o.hidden), ...(image ? { under: await jpeg(image) } : {}) };
       await breathe();
     }
   }

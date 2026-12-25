@@ -1,5 +1,5 @@
 import { daysBetween, localDate, type Paper, type Task } from '@uninote/core';
-import { byNeed, type Level, type Topic } from '@uninote/core/study';
+import { answersOf, byNeed, isAnswered, type Level, type Topic } from '@uninote/core/study';
 import { Button, buttonClass, EmptyState, IconAdd, IconChecklist, IconLayers, IconStudy, ListRow, PaperDot } from '@uninote/ui';
 import { type ReactNode, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -82,7 +82,7 @@ function NextUp({ study, paper }: { study: Study; paper: Paper | undefined }) {
     case 'attempt': {
       const { attempt } = next;
       const title = study.quizzes.find((q) => q.id === attempt.quizId)?.title ?? study.tests.find((t) => t.id === attempt.taskId)?.title ?? 'Practice questions';
-      const done = attempt.answers.filter((a) => a.correct !== null || a.response).length;
+      const done = answersOf(attempt).filter(isAnswered).length;
       return panel(title, `${attempt.minutes ? 'The clock is running. ' : ''}You answered ${done} of ${attempt.answers.length}.`, <Button variant="primary" onClick={() => resume(attempt)}>Carry on</Button>);
     }
     case 'missed':

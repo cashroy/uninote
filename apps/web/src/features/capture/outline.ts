@@ -70,6 +70,8 @@ export async function saveOutline(db: Database, { paperId, itemId, rows }: { pap
   const made: { tasks: string[]; assessments: string[] } = { tasks: [], assessments: [] };
   let [added, updated] = [0, 0];
   await db.write(async (tx) => {
+    // In the order of the outline, which is usually the order of the year.
+    let position = Math.max(0, ...(await tx.assessments.list({ where: { paperId } })).map((a) => a.position));
     const find = await matcher(tx, paperId, itemId);
     for (const row of rows) {
       const title = row.title.trim();
@@ -92,7 +94,7 @@ export async function saveOutline(db: Database, { paperId, itemId, rows }: { pap
         before.assessments.push(assessment);
         await tx.assessments.update(assessment.id, { title, taskId, ...(weight === null ? {} : { weight }) });
       } else if (weight !== null) {
-        made.assessments.push((await tx.assessments.create({ paperId, title, weight, taskId })).id);
+        made.assessments.push((await tx.assessments.create({ paperId, title, weight, taskId, position: ++position })).id);
       }
       if (task ?? assessment) updated++;
       else added++;

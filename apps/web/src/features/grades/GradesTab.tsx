@@ -27,7 +27,7 @@ export default function GradesTab() {
   const dueOf = (a: Assessment) => data.tasks.find((t) => t.id === a.taskId);
   const works = [...data.assessments].sort((a, b) => {
     const [x, y] = [dueOf(a), dueOf(b)];
-    return x && y ? byDue(x, y) : a.createdAt - b.createdAt;
+    return (x && y && byDue(x, y)) || a.createdAt - b.createdAt || a.position - b.position || (a.id < b.id ? -1 : 1);
   });
   const loose = data.tasks.filter((t) => t.kind !== 'todo' && !t.repeat && !t.seriesId && !works.some((a) => a.taskId === t.id)).sort(byDue);
   const now = standing(works);

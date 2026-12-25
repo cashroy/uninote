@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Attempt, type Card, type Database, type Deck, instantOf, type Item, newId, type Quiz, type QuizQuestion, zonedParts } from '../src/index';
 import {
   answerCard, answered, dueQueue, endsAt, handIn, isDue, lastMarks, leftIn, levelOf, mastery, missedQuestions, newCardsLeft, nextCard, optionsFor,
-  planPrep, type PrepTopic, type Rating, recall, replay, saveAnswer, schedule, type Schedule, scheduleOf, scoreOf, settleCards, startAttempt, undoAnswer, UNSEEN, wholeQueue,
+  planPrep, type PrepTopic, type Rating, recall, replay, answersOf, markLate, saveAnswer, schedule, type Schedule, scheduleOf, scoreOf, settleCards, startAttempt, undoAnswer, UNSEEN, wholeQueue,
 } from '../src/study/index';
 import { device, send } from './helpers';
 
@@ -259,6 +259,20 @@ describe('attempts', () => {
     expect(scoreOf(done)).toEqual({ asked: 4, right: 1, wrong: 1, unmarked: 1, blank: 1 });
     await saveAnswer(db, id, 'c', { correct: true });
     expect(scoreOf(await handIn(db, id, all, 9_500_000))).toMatchObject({ right: 2, unmarked: 0, blank: 1 });
+    db.close();
+  });
+
+  it('marks a choice that comes from another device after it was handed in', async () => {
+    const db = await device();
+    const all = new Map([question('a'), question('b')].map((q) => [q.id, q]));
+    const { id } = await startAttempt(db, { quizId: 'q', paperId: 'p', questionIds: ['a', 'b'] }, 1000);
+    await saveAnswer(db, id, 'a', { response: 'yes', correct: true });
+    expect(await markLate(db, (await db.attempts.get(id))!, all)).toBe(false);
+    await handIn(db, id, all, 2000);
+    await saveAnswer(db, id, 'b', { response: 'no' });
+    expect(await markLate(db, (await db.attempts.get(id))!, all)).toBe(true);
+    expect(answersOf((await db.attempts.get(id))!)[1]).toEqual({ questionId: 'b', response: 'no', correct: false });
+    expect(await markLate(db, (await db.attempts.get(id))!, all)).toBe(false);
     db.close();
   });
 

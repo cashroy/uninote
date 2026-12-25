@@ -1,6 +1,6 @@
 import type { Attempt, AttemptAnswer, QuizQuestion } from '@uninote/core';
 import { deviceZone, zonedParts } from '@uninote/core';
-import { endsAt, handIn, isAnswered, isRight, optionsFor, saveAnswer, scoreOf } from '@uninote/core/study';
+import { answersOf, endsAt, handIn, isAnswered, isRight, markLate, optionsFor, saveAnswer, scoreOf } from '@uninote/core/study';
 import { Button, cx, Dialog, EmptyState, IconBack, IconButton, IconCheck, IconChecklist, IconClose, IconNext, Kbd, TextArea, useToast } from '@uninote/ui';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
@@ -38,7 +38,7 @@ export default function AttemptPage() {
   if (!found) return null;
   if (!found.attempt) return <NotFound />;
   const { attempt, title, questions } = found;
-  const asked = attempt.answers.flatMap((answer) => {
+  const asked = answersOf(attempt).flatMap((answer) => {
     const question = questions.get(answer.questionId);
     return question ? [{ question, answer }] : [];
   });
@@ -404,7 +404,9 @@ function Radios({ name, options, value, onChange }: { name: string; options: str
 
 // ---- how it went
 
-function Results({ attempt, title, asked, back }: Props) {
+function Results({ attempt, title, asked, questions, back }: Props) {
+  const db = useDb();
+  useEffect(() => void markLate(db, attempt, questions).catch((e: unknown) => console.warn('Answers from another device could not be marked.', e)), [db, attempt, questions]);
   const { start } = useAttempts();
   const save = useSaver(attempt.id);
   const score = scoreOf({ answers: asked.map((a) => a.answer) });

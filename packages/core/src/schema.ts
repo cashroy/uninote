@@ -229,6 +229,8 @@ export interface Assessment extends RecordBase {
   score: number | null;
   outOf: number;
   taskId: string | null;
+  /** Keeps the order of ones that were added in the same instant. Otherwise they go by when they were made. */
+  position: number;
 }
 
 export interface Deck extends RecordBase {
@@ -307,8 +309,13 @@ export interface Attempt extends RecordBase {
   minutes: number | null;
   startedAt: Millis;
   finishedAt: Millis | null;
-  /** One for each question asked, in the order asked, from the moment it starts. */
+  /** One for each question asked, in the order asked, from the moment it starts. Read them with `answersOf`, which adds what follows. */
   answers: AttemptAnswer[];
+  /**
+   * What was answered, by its place in `answers`, each in a field of its own: two devices that answer different questions
+   * while offline then both keep theirs.
+   */
+  [answer: `a${number}`]: Pick<AttemptAnswer, 'response' | 'correct'> | undefined;
 }
 
 export interface TranscriptSegment {
@@ -442,6 +449,28 @@ export interface InkChunk extends RecordBase {
   [part: `p${number}`]: string | undefined;
 }
 
+/** A copy that was sent by link. Kept so that whoever made it can end it, from any of their devices. */
+export interface Share extends RecordBase {
+  kind: 'note' | 'deck' | 'paper';
+  title: string;
+  /** The item, or the paper, it was made from. It may be gone since. */
+  sourceId: string;
+  /** Opens the copy. Anyone who has it can. */
+  code: string;
+  /** Ends the link. Never shown, and never part of it. */
+  key: string;
+  expiresAt: Millis;
+  endedAt: Millis | null;
+}
+
+/**
+ * When each device last finished syncing, about once a day. `id` is the device. Whatever that device did before then has
+ * reached Drive, so this says when something can be cleared for good.
+ */
+export interface DeviceRecord extends RecordBase {
+  seenAt: Millis;
+}
+
 /** One synced preference. `id` is the name; see settings.ts for the list. */
 export interface SettingRecord extends RecordBase {
   value: unknown;
@@ -468,6 +497,8 @@ export interface Tables {
   notebooks: Notebook;
   inkPages: InkPage;
   inkChunks: InkChunk;
+  shares: Share;
+  devices: DeviceRecord;
   settings: SettingRecord;
 }
 
@@ -540,7 +571,7 @@ export const TABLES = {
   }),
   assessments: table<'assessments'>()({
     indexes: ['paperId', 'taskId'],
-    defaults: { weight: 0, score: null, outOf: 100, taskId: null },
+    defaults: { weight: 0, score: null, outOf: 100, taskId: null, position: 0 },
   }),
   decks: table<'decks'>()({ indexes: ['paperId'], defaults: { sources: [] as SourceRef[] } }),
   cards: table<'cards'>()({
@@ -581,6 +612,8 @@ export const TABLES = {
     },
   }),
   inkChunks: table<'inkChunks'>()({ indexes: ['pageId', 'files'], defaults: { files: [] as string[] } }),
+  shares: table<'shares'>()({ indexes: [], defaults: { endedAt: null } }),
+  devices: table<'devices'>()({ indexes: [], defaults: { seenAt: 0 } }),
   settings: table<'settings'>()({ indexes: [], defaults: {} }),
 } as const;
 

@@ -1,5 +1,5 @@
 import type { Attempt, Database } from '@uninote/core';
-import { isAnswered, startAttempt } from '@uninote/core/study';
+import { answersOf, isAnswered, startAttempt } from '@uninote/core/study';
 import { useToast } from '@uninote/ui';
 import { useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
@@ -9,7 +9,7 @@ export type Sitting = Parameters<typeof startAttempt>[1];
 
 /** Ends one that was begun. What was answered still counts, and one with no answers just goes. */
 export const putAside = (db: Database, attempt: Attempt) =>
-  attempt.answers.some(isAnswered) ? db.attempts.update(attempt.id, { finishedAt: Date.now() }) : db.attempts.remove(attempt.id);
+  answersOf(attempt).some(isAnswered) ? db.attempts.update(attempt.id, { finishedAt: Date.now() }) : db.attempts.remove(attempt.id);
 
 /** Starting and picking up practice questions, from any screen. */
 export function useAttempts() {
