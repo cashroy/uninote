@@ -13,7 +13,7 @@
 .u-button--secondary:active:not(:disabled) { background: var(--press); }
 .u-button--plain { color: var(--accent-text); padding: 0 12px; }
 .u-button--quiet { color: var(--ink-2); padding: 0 12px; }
-.u-button--sm { min-height: 32px; padding: 0 12px; font-size: 14px; }
+.u-button--sm { min-height: 32px; padding: 0 12px; font-size: 0.875rem; }
 .u-button--sm .lucide { width: 16px; height: 16px; }
 .u-button--lg { min-height: 50px; padding: 0 26px; font-size: var(--text-lg); font-weight: 700; }
 .u-button--wide { width: 100%; }
@@ -50,7 +50,7 @@ textarea.u-input { min-height: 96px; resize: vertical; line-height: 1.5; }
 .u-select .u-input { padding-right: 40px; text-overflow: ellipsis; }
 .u-select .lucide { position: absolute; right: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; pointer-events: none; color: var(--ink-2); }
 /* Below 16px, iPhone zooms the page when you tap into a field. */
-@media (pointer: coarse) { .u-input { font-size: 16px; } }
+@media (pointer: coarse) { .u-input { font-size: 1rem; } }
 
 /* ---- segmented control ---- */
 .u-segments { display: inline-flex; max-width: 100%; padding: 3px; border-radius: var(--r-full); background: var(--soft); }
@@ -157,7 +157,7 @@ button.u-row__main::after, a.u-row__main::after { content: ''; position: absolut
 @media (hover: hover) { .u-toast :is(.u-button, .u-icon-button):hover:not(:disabled) { background: rgba(128, 128, 128, 0.35); color: inherit; } }
 
 /* ---- small things ---- */
-.u-empty { display: grid; justify-items: center; gap: var(--s-2); max-width: 400px; margin: 0 auto; padding: var(--s-7) var(--s-4); text-align: center; }
+.u-empty { display: grid; justify-items: center; align-content: center; gap: var(--s-2); max-width: 400px; margin: 0 auto; padding: var(--s-7) var(--s-4); text-align: center; }
 .u-empty__icon { display: grid; color: var(--ink-2); margin-bottom: var(--s-1); }
 .u-empty__icon .lucide { width: 28px; height: 28px; stroke-width: 1.5; }
 .u-empty p { color: var(--ink-2); text-wrap: pretty; }
@@ -169,7 +169,7 @@ button.u-row__main::after, a.u-row__main::after { content: ''; position: absolut
 .u-progress__bar--unknown { width: 35%; animation: u-slide 1.4s ease-in-out infinite; }
 @keyframes u-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 .u-kbd {
-  display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; font: 600 12px/1.4 var(--font); color: var(--ink-2); text-align: center; white-space: nowrap;
+  display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; font: 600 0.75rem/1.4 var(--font); color: var(--ink-2); text-align: center; white-space: nowrap;
 }
 @media (pointer: coarse) {
   .u-button, .u-tab, .u-menu__item, .u-segments__option span { min-height: 44px; }

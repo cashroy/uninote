@@ -1,4 +1,4 @@
-import { replay, type Rating, scheduleOf, settleCards, answerCard, saveAnswer, startAttempt } from '@uninote/core/study';
+import { answersOf, replay, type Rating, scheduleOf, settleCards, answerCard, saveAnswer, startAttempt } from '@uninote/core/study';
 import { describe, expect, it } from 'vitest';
 import { device, world } from './helpers';
 
@@ -22,7 +22,9 @@ describe('studying on two devices, through Drive', () => {
       w.forward(5000);
       if (i % 2) await answerCard(phone.db, id, 3, w.now(), NZ);
     }
+    // Each answers a different question, and both count.
     await saveAnswer(phone.db, attempt, 'a', { response: 'x', correct: true });
+    await saveAnswer(laptop.db, attempt, 'b', { response: 'y', correct: false });
     laptop.online = phone.online = true;
     for (let i = 0; i < 2; i++) for (const d of [laptop, phone]) {
       await d.sync();
@@ -38,7 +40,9 @@ describe('studying on two devices, through Drive', () => {
       expect(scheduleOf(here)).toEqual(replay(await phone.db.reviews.list({ where: { cardId: id } }), NZ));
     }
     expect(await laptop.db.reviews.list()).toHaveLength(9);
-    expect((await laptop.db.attempts.get(attempt))!.answers[0]).toMatchObject({ response: 'x', correct: true });
+    for (const { db } of [laptop, phone]) {
+      expect(answersOf((await db.attempts.get(attempt))!)).toEqual([{ questionId: 'a', response: 'x', correct: true }, { questionId: 'b', response: 'y', correct: false }]);
+    }
     laptop.db.close();
     phone.db.close();
   });

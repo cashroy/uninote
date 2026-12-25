@@ -11,37 +11,39 @@ import { canKeep, Secret } from './secrets';
  * student's own keys stay here, so a page that was tricked still could not read a key or send it anywhere else.
  * Nothing that is sent or answered may be logged.
  */
-const SITE = 'https://uninote.cashroy.uk';
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
 /** Enough for ten minutes of sound. */
 const MAX_BODY = 24_000_000;
 const KEY = /^[\w.-]{20,300}$/;
 
-const reply = (status: number, body: object = {}): DesktopReply => ({ status, body: JSON.stringify(body) });
+export const reply = (status: number, body: object = {}): DesktopReply => ({ status, body: JSON.stringify(body) });
 
 /** Without cookies, and never on to another address, where a key could follow. */
-const send = ((address: string | URL | Request, init: RequestInit = {}) =>
+export const send = ((address: string | URL | Request, init: RequestInit = {}) =>
   net.fetch(address as string, { ...init, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' } as RequestInit)) as typeof fetch;
+
+export const read = async (response: Response): Promise<DesktopReply> => ({ status: response.status, body: await response.text() });
+
+/** UniNote's own server. Only a development build can be pointed at a pretend one. */
+export const siteAddress = () => (app.isPackaged ? undefined : process.env.UNINOTE_SITE_URL) ?? 'https://uninote.cashroy.uk';
+
+/** Asks our server as the person who is signed in. */
+export async function askSite(google: ReturnType<typeof registerGoogle>, path: string, body: string, signal: AbortSignal): Promise<DesktopReply> {
+  for (let fresh = false; ; fresh = true) {
+    const who = await google.idToken(fresh);
+    if (!who.ok) return who.reason === 'signed-out' ? reply(401, { error: 'signed_out' }) : reply(who.reason === 'offline' ? 0 : 503);
+    const answered = await send(`${siteAddress()}/api/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${who.token}`, 'Content-Type': 'application/json' }, body, signal }).then(read);
+    // Once more with a new token, in case this computer's clock is off.
+    if (answered.status !== 401 || fresh) return answered;
+  }
+}
 
 export function registerAi(page: Page, google: ReturnType<typeof registerGoogle>) {
   // Only a development build can be pointed at pretend services.
-  const { UNINOTE_SITE_URL, UNINOTE_FAKE_GEMINI_URL, UNINOTE_FAKE_CLAUDE_URL } = app.isPackaged ? ({} as NodeJS.ProcessEnv) : process.env;
-  const site = UNINOTE_SITE_URL ?? SITE;
+  const { UNINOTE_FAKE_GEMINI_URL, UNINOTE_FAKE_CLAUDE_URL } = app.isPackaged ? ({} as NodeJS.ProcessEnv) : process.env;
   const gemini = UNINOTE_FAKE_GEMINI_URL ?? GEMINI;
   const keys = new Keys((name) => new Secret(name));
   const running = new Map<string, AbortController>();
-
-  const read = async (response: Response): Promise<DesktopReply> => ({ status: response.status, body: await response.text() });
-
-  async function free(path: 'status' | 'generate', body: string, signal: AbortSignal): Promise<DesktopReply> {
-    for (let fresh = false; ; fresh = true) {
-      const who = await google.idToken(fresh);
-      if (!who.ok) return who.reason === 'signed-out' ? reply(401, { error: 'signed_out' }) : reply(who.reason === 'offline' ? 0 : 503);
-      const answered = await send(`${site}/api/ai/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${who.token}`, 'Content-Type': 'application/json' }, body, signal }).then(read);
-      // Once more with a new token, in case this computer's clock is off.
-      if (answered.status !== 401 || fresh) return answered;
-    }
-  }
 
   async function askGemini(body: string, signal: AbortSignal, library: unknown): Promise<DesktopReply> {
     const key = await keys.read(library, 'gemini');
@@ -55,8 +57,8 @@ export function registerAi(page: Page, google: ReturnType<typeof registerGoogle>
   }
 
   const actions: Record<string, (body: string, signal: AbortSignal, library: unknown) => Promise<DesktopReply>> = {
-    'free-status': (_body, signal) => free('status', '{}', signal),
-    'free-generate': (body, signal) => free('generate', body, signal),
+    'free-status': (_body, signal) => askSite(google, 'ai/status', '{}', signal),
+    'free-generate': (body, signal) => askSite(google, 'ai/generate', body, signal),
     'gemini-generate': askGemini,
     'claude-generate': async (body, signal, library) => {
       const key = await keys.read(library, 'claude');

@@ -233,6 +233,8 @@ test.describe('listening and reading', () => {
     await dialog(page).getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('button', { name: 'Go to 0:15 Definition' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Speed' }).selectOption('1.5');
+    // Safari's engine drops what is still being saved when the page is loaded again in the same moment.
+    await page.waitForTimeout(500);
     await page.reload();
     await expect(page.getByRole('combobox', { name: 'Speed' })).toHaveValue('1.5');
     await expectAccessible(page);

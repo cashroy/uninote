@@ -11,6 +11,7 @@ import { addContextMenu, buildMenu } from './menu';
 import { registerMoodle } from './moodle';
 import { ORIGIN, SCHEME, START } from './scheme';
 import { serve } from './serve';
+import { registerShare } from './share';
 import { filesIn, Shelf } from './shelf';
 import { registerUpdates } from './updates';
 import { registerV1, v1Folder } from './v1';
@@ -185,6 +186,7 @@ answer(page, 'files:read', (ref, offset) => shelf.read(ref, offset));
 
 const google = registerGoogle(page, show);
 registerAi(page, google);
+registerShare(page, google);
 registerV1(page, shelf, V1);
 registerUpdates(page, () => busy !== null);
 const moodle = registerMoodle(page, shelf);

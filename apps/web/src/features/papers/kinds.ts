@@ -45,5 +45,6 @@ export function itemLabel({ type, kind }: Pick<Item, 'type' | 'kind'>): string {
   if (type === 'notebook') return 'Handwriting';
   if (type === 'deck') return 'Flashcards';
   if (type === 'quiz') return 'Practice questions';
-  return KIND_LABELS[kind];
+  // A newer version on another device may have kinds this one does not know.
+  return KIND_LABELS[kind] ?? KIND_LABELS.other;
 }

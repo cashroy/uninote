@@ -7,10 +7,10 @@
 .readTitle > span { color: var(--ink-2); margin-right: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips:empty { display: none; }
-.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: var(--r-full); background: var(--soft); font-size: 14px; font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: var(--r-full); background: var(--soft); font-size: 0.875rem; font-weight: 600; }
 .chip button { display: grid; place-items: center; width: 28px; height: 28px; margin-right: -10px; border-radius: 50%; color: var(--ink-2); }
 .chip button :global(.lucide) { width: 14px; height: 14px; }
-.note { color: var(--ink-2); font-size: 14px; }
+.note { color: var(--ink-2); font-size: 0.875rem; }
 .swap { min-height: 24px; color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .more { margin-left: -12px; }
 
@@ -48,7 +48,7 @@
 .days > div:nth-of-type(1) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .days label { position: relative; }
 .days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.days label > span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--control-line); border-radius: var(--r-md); font-size: 14px; font-weight: 600; }
+.days label > span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--control-line); border-radius: var(--r-md); font-size: 0.875rem; font-weight: 600; }
 .days input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 .days input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 

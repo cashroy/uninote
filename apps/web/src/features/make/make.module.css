@@ -23,7 +23,7 @@
 .cards { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: card; }
 .card { display: flex; gap: var(--s-3); padding: var(--s-4) 0; border-top: 1px solid var(--line); counter-increment: card; }
 .card:first-child { border-top: 0; }
-.card::before { content: counter(card); flex: none; width: 1.8em; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; line-height: 24px; }
+.card::before { content: counter(card); flex: none; width: 1.8em; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; line-height: 1.5rem; }
 .preview .card { display: grid; grid-template-columns: 1.8em minmax(0, 1fr); column-gap: var(--s-3); row-gap: var(--s-1); }
 .preview .card > * { grid-column: 2; }
 .preview .card::before { grid-row: 1; }

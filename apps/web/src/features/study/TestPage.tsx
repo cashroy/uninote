@@ -57,7 +57,7 @@ function Prep({ test, study, others, weight, paperName }: { test: Task; study: S
   const itemOf = (id: string) => study.items.find((i) => i.id === id)!;
   const toggle = (id: string, on: boolean) => void setDone(db, test.id, id, on ? clock.today : null);
   const detail = [
-    paperName && test.paperId ? <Link key="p" to={paths.paper(test.paperId, 'study')}>{paperName}</Link> : null,
+    paperName && test.paperId ? <Link key="p" className={styles.inPaper} to={paths.paper(test.paperId, 'study')}>{paperName}</Link> : null,
     test.dueDate ? (test.dueDate < clock.today ? `Was ${clock.date(test.dueDate, { weekday: true })}` : `${clock.date(test.dueDate, { weekday: true })}${when(clock.today, test.dueDate)}`) : 'No date yet',
     weight !== null && `Worth ${weight}%`,
   ].filter(Boolean) as ReactNode[];

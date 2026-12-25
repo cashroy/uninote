@@ -28,7 +28,8 @@ export function downloads(release) {
   return `<ul class="cards">
 ${card('windows', 'Windows', 'A normal app with its own window. Windows will show a warning the first time.', release?.windows)}
 ${card('mac', 'Mac', 'For Apple and Intel Macs. macOS will ask you to approve it the first time.', release?.mac)}
-<li class="card" data-os="iphone"><h3>iPhone and iPad</h3><p>The full app, added from Safari. No App Store needed.</p><a class="btn" href="#iphone">See how</a></li>
+<li class="card" data-os="iphone"><h3>iPhone and iPad</h3><p>The web app, added from Safari. No App Store needed.</p><a class="btn" href="#iphone">See how</a></li>
+<li class="card" data-os="android"><h3>Android</h3><p>The web app, installed from your browser. No Play Store needed.</p><a class="btn" href="#android">See how</a></li>
 </ul>
 <p class="note">${release
     ? `Version ${release.version}. <a href="${release.page}">All files and changes on GitHub</a>.`
@@ -65,7 +66,8 @@ const QUESTIONS = [
   ['Why does my computer warn me about the installer?', `<p>Apple and Microsoft charge developers to have their apps signed. UniNote is free and is not signed yet, so your computer cannot confirm who made it. Only continue if you downloaded it from this site or from <a href="https://github.com/cashroy/uninote/releases">our GitHub page</a>.</p>
 <ul><li><strong>Windows</strong> shows a blue box saying it protected your PC. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li><li><strong>Mac</strong> says it could not check the app. Close the message, open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>, scroll down and choose <strong>Open Anyway</strong>.</li></ul>
 <p>If you would rather not, or it is a university computer, use the web app. It does not need installing.</p>`, 'warnings'],
-  ['Does it work offline?', `<p>Yes. Your papers, notes and files are on your device. Built-in AI and syncing need the internet.</p>`],
+  ['Does it work offline?', `<p>Yes, once it has been open for a minute or so with a connection. Your papers, notes and files are on your device. AI, syncing and shared links need the internet.</p>`],
+  ['Can I share something with a friend?', `<p>Yes. A note, a set of flashcards or how a paper is set up can go out as a link. Your friend gets a copy of their own, and does not need an account. You need to sign in to make a link, you see exactly what is in it first, and it ends after 90 days or when you end it. Files, recordings and grades are never included.</p>`],
   ['Who is it for?', `<p>University students anywhere, aged 18 or over. The age limit comes from the AI services it can use.</p>`],
 ];
 
@@ -73,7 +75,7 @@ export function home({ release, wordmark: mark }) {
   return {
     hero: true,
     title: 'UniNote: a free study app for uni students',
-    description: 'Keep every paper, file, note and deadline in one place, week by week. Free on Mac, Windows, iPhone and the web.',
+    description: 'Keep every paper, file, note and deadline in one place, week by week. Free on the web, iPhone, iPad and Android, with apps for Mac and Windows.',
     body: `<div class="hero">
 <h1>UniNote</h1>
 ${wordmark(mark, 'mega')}
@@ -106,6 +108,15 @@ ${head('Turn a lecture into practice', 'Make a summary, cards or a quiz from any
 <div class="show">${capture('study', HALF)}</div>
 </div></section>
 
+<section id="write"><div class="wrap">
+${head('Write by hand <span class="beta">Beta</span>', 'For iPad and other tablets with a pen. This part is new, and has not been tried with a real iPad and Apple Pencil yet, so keep another copy of anything important.')}
+<ul class="facts">
+<li><h3>Pages of your own</h3><p>Lined, squared, dotted or blank paper, with pens, a highlighter, an eraser and shapes. They sit in the paper’s week like any other note.</p></li>
+<li><h3>On your slides</h3><p>Open a PDF or slides and write on top. The file itself is not changed, and you can save a copy as a PDF with your writing on it.</p></li>
+<li><h3>Read by AI, if you agree</h3><p>To search your writing or ask about it, a picture of the page goes to the AI you chose. Nothing is sent before you say yes.</p></li>
+</ul>
+</div></section>
+
 <section id="record" class="dark"><div class="wrap">
 ${head('Record the lecture', 'Listen now, search it later. On a computer the transcript is made on the device itself, so the audio does not have to leave it. Check your lecturer is happy to be recorded.', ['recorder'])}
 <div class="show">${capture('recorder', WIDE)}</div>
@@ -127,11 +138,21 @@ ${downloads(release)}
 </div></section>
 
 <section id="iphone" class="dark"><div class="wrap">
-${head('Put it on your iPhone', 'It opens full screen like any other app. Adding it also stops Safari clearing your work if you do not visit for a while.')}
+${head('Put it on your iPhone or iPad', 'It opens full screen like any other app. Adding it also stops Safari clearing your work if you do not visit for a while.')}
 <ol class="steps">
 <li>${STEPS[0]}<h3>Tap Share</h3><p>Open <a href="/app/">uninote.cashroy.uk/app</a> in Safari, then tap Share. If you cannot see it, tap the three dots first.</p></li>
 <li>${STEPS[1]}<h3>Add to Home Screen</h3><p>Scroll down the list to find it. If there is a switch called Open as Web App, leave it on.</p></li>
 <li>${STEPS[2]}<h3>Tap Add</h3><p>UniNote is now on your Home Screen. Open it from there from now on.</p></li>
+</ol>
+<p class="note">The app on your Home Screen starts empty, even if you used UniNote in Safari before. To bring those notes across, sign in with the same Google account in both.</p>
+</div></section>
+
+<section id="android"><div class="wrap">
+${head('Put it on your Android phone', 'It gets its own icon and opens in its own window. Notes you already made in the same browser stay.')}
+<ol class="steps plain">
+<li><h3>Open UniNote in Chrome</h3><p>Go to <a href="/app/">uninote.cashroy.uk/app</a>. Edge and Samsung Internet can usually do this too.</p></li>
+<li><h3>Tap Install</h3><p>UniNote shows an Install button on Today when your browser allows it. It is in Settings as well, under On this device.</p></li>
+<li><h3>No button?</h3><p>Open the browser’s own menu and choose Install app or Add to Home screen. The names differ a little between browsers.</p></li>
 </ol>
 </div></section>
 

@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./demo": "./src/demo.ts",
-    "./study": "./src/study/index.ts"
+    "./study": "./src/study/index.ts",
+    "./share": "./src/share.ts"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.1",

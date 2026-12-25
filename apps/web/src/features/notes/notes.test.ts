@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { type Database, newId, openDatabase } from '@uninote/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { draftKey, forgetDrafts } from './drafts';
+import { schema } from './schema';
 import { parseMarkdown, toMarkdown } from './markdown';
 import { conflicts, nameFrom, newNote, NoteSaver, saveNote } from './save';
 
@@ -22,6 +23,10 @@ describe('Markdown', () => {
     '1\\. Not a list',
     '\\# Not a heading',
   ];
+  it.each(['[todo] ask Sam', '[a](/x)', '[a]: /x', '[ ] not a box', '[x]', '[a] and [b]', '[[a]]', '[link removed]'])('keeps the typed words %j as words', (typed) => {
+    const doc = schema.node('doc', null, [schema.node('paragraph', null, [schema.text(typed)]), schema.node('bullet_list', null, [schema.node('list_item', null, [schema.node('paragraph', null, [schema.text(typed)])])])]);
+    expect(parseMarkdown(toMarkdown(doc)).toJSON()).toEqual(doc.toJSON());
+  });
   it.each(same)('keeps %j as it is', (md) => expect(toMarkdown(parseMarkdown(md)).trim()).toBe(md));
 
   it.each(['| a | b |\n| --- | :-: |\n| 1 | x \\| y |', 'a\\\nb', '- [ ] a\n\n  more', '* star\n* list', 'text\n- list right after', '# \n\nx'])('reads back what it writes for %j', (md) => {

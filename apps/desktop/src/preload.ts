@@ -44,6 +44,7 @@ const bridge: DesktopBridge = {
     close: () => ipcRenderer.invoke('moodle:close'),
   },
   calendar: (link) => ipcRenderer.invoke('calendar', link),
+  share: (action, body) => ipcRenderer.invoke('share', action, body),
   setTitleBar: (colours) => ipcRenderer.send('title-bar', { background: colours.background, symbols: colours.symbols }),
   setBusy: (what) => ipcRenderer.send('busy', what),
   on: (listener) => {

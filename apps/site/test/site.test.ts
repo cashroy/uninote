@@ -49,6 +49,15 @@ describe('words', () => {
     expect(pages[1]).toContain('Owner to decide');
     expect(privacy({ ...context, owner: { contact: 'a@example.com', operator: 'A', law: 'B' } }).body).not.toContain('Owner to decide');
   });
+  it('says what is sent and stored, now that the app does it', () => {
+    for (const words of ['a picture of it is sent to the AI you chose', 'nothing goes until you agree', 'Your own Claude key', 'deleted after 90 days', 'We do not store who made a copy']) expect(pages[1]).toContain(words);
+    expect(pages[2]).toContain('To report one');
+  });
+  it('calls handwriting a beta, and has the steps for Android', () => {
+    expect(pages[0]).toMatch(/Write by hand <span class="beta">Beta/);
+    expect(pages[0]).toContain('has not been tried with a real iPad');
+    expect(pages[0]).toContain('id="android"');
+  });
   it('makes the Google promises that verification looks for', () => {
     expect(pages[1]).toContain('Google API Services User Data Policy');
     expect(pages[1]).toContain('Limited Use');

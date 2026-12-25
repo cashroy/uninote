@@ -116,9 +116,17 @@ function TitleBox({ value, placeholder, startHere, onChange, onBlur, onDone }: {
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    // Newer browsers do this by themselves: see field-sizing in the styles.
+    if (!el || CSS.supports('field-sizing', 'content')) return;
+    const fit = () => {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    // Turning the device, split view and a font that arrives late all change where the lines break.
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(el.parentElement!);
+    void document.fonts.ready.then(fit);
+    return () => sizes.disconnect();
   }, [value]);
   const start = useRef(startHere);
   useEffect(() => {

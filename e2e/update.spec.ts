@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,8 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javas
 let folder: string;
 let server: Server;
 let origin: string;
+/** Set to leave the first request for this file without an answer, for ever. */
+let stuck: string | null = null;
 
 // A copy of the build that can be changed halfway, as a real release would.
 test.beforeAll(async () => {
@@ -17,6 +19,10 @@ test.beforeAll(async () => {
   server = createServer((request, response) => {
     const name = new URL(request.url!, 'http://x').pathname.replace(/^\/app\//, '');
     const file = path.extname(name) ? name : 'index.html';
+    if (stuck && request.url!.includes(stuck)) {
+      stuck = null;
+      return;
+    }
     try {
       const body = readFileSync(path.join(folder, file));
       response.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'text/plain', 'cache-control': 'no-cache' }).end(body);
@@ -54,4 +60,21 @@ test('says when a new version is ready, and switches only when asked', async ({ 
   await expect(page.locator('html')).toHaveAttribute('data-release', 'next');
   await expect(prompt).toBeHidden();
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+test('finishes the offline copy by itself when the browser got stuck halfway', async ({ page, context, browserName }) => {
+  test.setTimeout(120_000);
+  // Nothing but the offline copy asks for this one, until someone opens Study.
+  stuck = readdirSync(path.join(folder, 'assets')).find((name) => /^StudyPage-.*\.js$/.test(name))!;
+  await page.goto(`${origin}/app/`);
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await expect.poll(() => stuck, { timeout: 30_000 }).toBe(null);
+  expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/app/'))?.active)).toBe(false);
+  await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/app/'))?.active), { timeout: 60_000 }).toBe(true);
+  test.skip(browserName !== 'chromium', 'Safari\'s engine on Windows does not start again offline in a test');
+  // A screen that was never opened, without a connection and without having opened the app again.
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Study' }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Study' })).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import type { Item } from '@uninote/core';
+import type { Item, Paper } from '@uninote/core';
 import type { Icon } from '@uninote/ui';
 import type { ComponentType } from 'react';
 import type { PageOverlayProps } from '../features/viewer/overlay';
@@ -21,6 +21,8 @@ export interface Feature {
   addActions?: AddAction[];
   /** Entries in the menu on each item in a paper. */
   itemActions?: ItemAction[];
+  /** Entries in the menu of a paper. */
+  paperActions?: PaperAction[];
   /** Kinds of item with a screen of their own, in place of the document viewer. */
   itemViews?: ItemView[];
   /** Sections on the settings page. */
@@ -81,6 +83,13 @@ export interface ItemAction {
   load: Load<{ item: Item; onClose: () => void }>;
 }
 
+export interface PaperAction {
+  id: string;
+  label: string;
+  icon?: Icon;
+  load: Load<{ paper: Paper; onClose: () => void }>;
+}
+
 export interface ItemView {
   appliesTo: (item: Item) => boolean;
   /** Fills the window, so it needs its own way back. */
@@ -93,6 +102,8 @@ export interface SettingsSection {
   id: string;
   title: string;
   order: number;
+  /** For sections that only make sense in some places. */
+  shown?: () => boolean;
   load: Load<object>;
 }
 

@@ -41,6 +41,8 @@ export const paths = {
   ask: (id = '') => `/ask${id && `/${id}`}`,
   /** Reads the assessments out of a paper outline. */
   outline: (item: Pick<Item, 'id'>) => `/outline/${item.id}`,
+  /** A copy someone shared. The code comes after the #, so that no server is ever sent it in an address. */
+  shared: (code: string) => `/shared#${code}`,
   settings: (section?: string) => `/settings${section ? `#${section}` : ''}`,
   welcome: '/welcome',
   /** Only in the desktop app: brings over a version 1 library. */

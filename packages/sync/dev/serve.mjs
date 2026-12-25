@@ -15,6 +15,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { pretendAllowance } from '../../../apps/worker/dev/allowance.mjs';
+import { pretendShares } from '../../../apps/worker/dev/shares.mjs';
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
@@ -63,7 +64,7 @@ async function control(request) {
 const env = {
   GOOGLE_CLIENT_ID: 'fake-web-client', GOOGLE_CLIENT_SECRET: 'fake-web-secret', AUTH_KEYS: `dev:${randomBytes(32).toString('base64')}`,
   GOOGLE_DESKTOP_CLIENT_ID: 'fake-desktop-client', PUBLIC_ORIGIN: origin, FAKE_GOOGLE_URL: fakeUrl,
-  FAKE_AI: '1', AI_ALLOWANCE: pretendAllowance(AiAllowance), ...(option('ai-share') ? { AI_PERSON_DAILY: option('ai-share') } : {}),
+  FAKE_AI: '1', AI_ALLOWANCE: pretendAllowance(AiAllowance), SHARES: pretendShares(), ...(option('ai-share') ? { AI_PERSON_DAILY: option('ai-share') } : {}),
 };
 const workerUrl = option('worker');
 

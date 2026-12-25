@@ -255,9 +255,9 @@ test('a student in another country sees the times of their university', async ({
   await page.goto('/app/settings#calendar');
   const zone = main(page).getByLabel('Your university’s time zone');
   await zone.selectOption('Europe/London');
-  // It shows the choice once it is saved.
   await expect(zone).toHaveValue('Europe/London');
-  await page.goto('/app/plan');
+  // By the link, as a student would. Loading the page again can cut off the saving in Safari's engine.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Plan', exact: true }).click();
   await expect(main(page).getByText(/Times are on London’s clock/)).toBeVisible();
   // It is still Tuesday evening there, and Wednesday morning here.
   await quick(page).fill('Essay due today 8pm');

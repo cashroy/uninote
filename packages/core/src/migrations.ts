@@ -42,6 +42,13 @@ export const MIGRATIONS: readonly Migration[] = [
       }
     },
   },
+  {
+    version: 3,
+    about: 'Links that were shared, and when each device last synced',
+    up(db) {
+      for (const name of ['shares', 'devices'] as const) if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
+    },
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

@@ -31,11 +31,11 @@
   --paper-violet: #7766b3;
 
   --font: 'LT Superior', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --text-sm: 13px;
-  --text: 15px;
-  --text-lg: 17px;
-  --text-xl: 20px;
-  --title: clamp(28px, 3.4vw, 34px);
+  --text-sm: 0.8125rem;
+  --text: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --title: clamp(1.75rem, 3.4vw, 2.125rem);
 
   --r-sm: 8px;
   --r-md: 12px;

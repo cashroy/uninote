@@ -103,6 +103,7 @@ export function Shell() {
         <nav aria-label="Main" className={styles.places}>
           <NavLink to={paths.today} end className={styles.place}>Today</NavLink>
           <NavLink to={paths.plan} className={styles.place}>Plan</NavLink>
+          <NavLink to={paths.study} className={styles.place}>Study</NavLink>
         </nav>
         <Link to={paths.today} className={styles.wordmark}>UniNote</Link>
         <PaperRow current={paperId} label={Many} />

@@ -75,6 +75,9 @@ export interface DesktopClaudeAnswer {
   stop: string | null;
 }
 
+/** What the page may ask of shared links. The address and the sign-in belong to the main process. */
+export type DesktopShareAction = 'create' | 'open' | 'end';
+
 export type DesktopCalendarResult = { ok: true; text: string } | { ok: false; problem: string };
 
 /** A version 1 library, as found. `library` is its library.json, which nobody has checked yet. */
@@ -169,6 +172,8 @@ export interface DesktopBridge {
   setBusy(what: 'recording' | 'importing' | null): void;
   /** Fetches a Moodle calendar link, which browsers may not. */
   calendar(link: string): Promise<DesktopCalendarResult>;
+  /** Makes, opens or ends a link to a shared copy. `body` is JSON. */
+  share(action: DesktopShareAction, body: string): Promise<DesktopReply>;
   /** Returns a function that stops listening. */
   on(listener: (event: DesktopEvent) => void): () => void;
 }

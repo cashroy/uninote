@@ -31,6 +31,7 @@ export const ROUTES = FEATURES.flatMap((f) => f.routes ?? []);
 export const PAPER_TABS = FEATURES.flatMap((f) => f.paperTabs ?? []).sort(byOrder);
 export const ADD_ACTIONS = FEATURES.flatMap((f) => f.addActions ?? []).sort(byOrder);
 export const ITEM_ACTIONS = FEATURES.flatMap((f) => f.itemActions ?? []).sort(byOrder);
+export const PAPER_ACTIONS = FEATURES.flatMap((f) => f.paperActions ?? []);
 export const ITEM_VIEWS = FEATURES.flatMap((f) => f.itemViews ?? []);
 export const SETTINGS_SECTIONS = FEATURES.flatMap((f) => f.settings ?? []).sort(byOrder);
 export const ASK_PROVIDERS = FEATURES.flatMap((f) => (f.ask ? [f.ask] : []));

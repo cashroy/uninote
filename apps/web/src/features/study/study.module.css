@@ -11,7 +11,7 @@
 .panel h2 { color: var(--ink-2); font-size: var(--text); font-weight: 600; letter-spacing: 0; }
 .panel .buttons { margin-top: var(--s-2); }
 .panel :global(.u-button--secondary) { background: var(--raised); }
-.big { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; overflow-wrap: anywhere; }
+.big { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; overflow-wrap: anywhere; }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .middleButtons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 
@@ -41,7 +41,7 @@
 .stage { display: grid; min-height: 100%; padding: var(--s-5) calc(var(--s-5) + var(--safe-right)) var(--s-6) calc(var(--s-5) + var(--safe-left)); outline: none; }
 .card { display: grid; align-content: safe center; gap: var(--s-5); width: 100%; min-width: 0; max-width: 680px; margin: 0 auto; }
 .question { font-weight: 700; overflow-wrap: anywhere; }
-.question:global(.note-text), .question :global(.note-text) { font-size: 22px; line-height: 1.35; }
+.question:global(.note-text), .question :global(.note-text) { font-size: 1.375rem; line-height: 1.35; }
 /* Text here sits inside something with its own space around it. */
 :is(.card, .sheet, .preview, .quick) :global(.note-text) > :last-child { margin-bottom: 0; }
 .titleRow { display: flex; align-items: center; gap: var(--s-1); }
@@ -96,7 +96,9 @@ button.option:active { background: var(--press); }
 @media (pointer: coarse) { .dots button { min-width: 44px; height: 44px; } }
 @media (max-width: 759px) {
   .stage { padding: var(--s-4) calc(var(--s-4) + var(--safe-right)) var(--s-5) calc(var(--s-4) + var(--safe-left)); }
-  .question:global(.note-text), .question :global(.note-text) { font-size: 20px; }
+  .question:global(.note-text), .question :global(.note-text) { font-size: 1.25rem; }
   .panel { padding: var(--s-4); }
 }
 @media (max-width: 520px) { .day { grid-template-columns: minmax(0, 1fr); } .day > :first-child { padding: var(--s-1) 0 0; } .dayText { padding: 0 0 var(--s-1); } }
+/* Room for a finger around a link in a line of text. Inline padding moves nothing. */
+.inPaper { padding-block: 14px; }

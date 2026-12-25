@@ -58,15 +58,12 @@ async function itemMenu(page: Page, title: string, entry: string) {
   await page.getByRole('menuitem', { name: entry }).click();
 }
 /**
- * Going offline only works once the offline copy is there, and this page was opened from it. Safari's engine on Linux
- * sometimes stops saving that copy when the page changes meanwhile. Opening the app again starts it off again.
+ * Going offline only works once the offline copy is there, and this page was opened from it. When Safari's engine stops
+ * saving it halfway, the app starts it off again by itself after about 20 seconds: see src/app/offlineCopy.ts.
  */
 async function offlineReady(page: Page) {
-  await expect(async () => {
-    const ready = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise<boolean>((resolve) => setTimeout(resolve, 15_000, false))]));
-    await page.reload();
-    expect(ready).toBe(true);
-  }).toPass({ timeout: 90_000 });
+  await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/app/'))?.active), { timeout: 90_000 }).toBe(true);
+  await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 /** Counts what is sent for the AI to do, and keeps it. */

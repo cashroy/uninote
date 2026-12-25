@@ -1,9 +1,11 @@
-// Shows dist/ at http://localhost:5184, answering like the live site: folders open their page, the rest is 404.html.
+// Shows dist/ at http://localhost:5184 (or UNINOTE_SITE_PORT), answering like the live site: folders open their page, the rest is 404.html.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createGzip } from 'node:zlib';
+
+const PORT = Number(process.env.UNINOTE_SITE_PORT ?? 5184);
 
 const root = fileURLToPath(new URL('./dist', import.meta.url));
 const TYPES = {
@@ -25,4 +27,4 @@ createServer((req, res) => {
   res.writeHead(found ? 200 : 404, { 'content-type': type, 'cache-control': 'public, max-age=3600', ...(zip && { 'content-encoding': 'gzip' }) });
   const body = createReadStream(file);
   (zip ? body.pipe(createGzip()) : body).pipe(res);
-}).listen(5184, () => console.log('http://localhost:5184'));
+}).listen(PORT, () => console.log(`http://localhost:${PORT}`));

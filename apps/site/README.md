@@ -23,7 +23,7 @@ Never add a picture by hand.
 1. `owner.json`: `contact` (email address), `operator` (name of the person responsible), `law` (such as "New Zealand").
 2. The owner's icon choice, then `npm run icons`.
 3. Every picture in `captures.mjs`.
-4. Read `src/privacy.mjs` and `src/terms.mjs` against what was really built. They describe the plan. Then set `UPDATED`
+4. Read `src/privacy.mjs` and `src/terms.mjs` once more against the app. Then set `UPDATED`
    in `src/layout.mjs`. Check again: Google's user data policy, the Gemini terms and Cloudflare's Workers AI data page.
 5. Publish the release, then `npm run release`, then `npm run build:launch`.
 6. Google brand verification needs the domain verified in Search Console, this home page public without signing in, and

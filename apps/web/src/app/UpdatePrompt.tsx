@@ -2,6 +2,7 @@ import { Button } from '@uninote/ui';
 import { useEffect, useRef, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import { Extra } from './lazy';
+import { browserParts, finishOfflineCopy } from './offlineCopy';
 import styles from './Shell.module.css';
 
 const HOUR = 3_600_000;
@@ -23,6 +24,7 @@ export function UpdatePrompt() {
       onNeedRefresh: () => setReady(true),
       onRegisteredSW: (_url, r) => (registration = r),
     });
+    const stopWatching = 'serviceWorker' in navigator ? finishOfflineCopy(browserParts()) : undefined;
     // An installed app can stay open for weeks, so look again when it comes back to the front.
     const check = () => {
       if (document.visibilityState !== 'visible' || Date.now() - last < HOUR) return;
@@ -34,6 +36,7 @@ export function UpdatePrompt() {
     return () => {
       document.removeEventListener('visibilitychange', check);
       clearInterval(timer);
+      stopWatching?.();
     };
   }, []);
   return (
