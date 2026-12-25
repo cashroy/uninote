@@ -1,6 +1,7 @@
 // What the desktop tests share. Every test uses temporary folders and invented files, never the student's own.
 import { _electron as electron } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -87,4 +88,38 @@ export async function crash(running) {
   else process.kill(pid, 'SIGKILL');
   await gone;
   await new Promise((ok) => setTimeout(ok, 500));
+}
+
+/** The site, with a pretend Google and a pretend AI behind the real server code. */
+export async function pretend(port) {
+  const server = spawn(process.execPath, [fileURLToPath(new URL('../../../packages/sync/dev/serve.mjs', import.meta.url)), '--built', `--port=${port}`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((ok, no) => {
+    server.stdout.once('data', ok);
+    server.once('exit', () => no(new Error('The pretend Google did not start')));
+  });
+  return { url: `http://localhost:${port}`, close: () => server.kill() };
+}
+
+/** The app asks the real Drive address, which its security policy allows, and gets the pretend one. */
+export const withDrive = (page, google) => page.route('https://www.googleapis.com/**', async (route) => {
+  const request = route.request();
+  const { host: _host, ...headers } = await request.allHeaders();
+  const response = await fetch(request.url().replace('https://www.googleapis.com', google), { method: request.method(), headers, body: request.postDataBuffer() ?? undefined });
+  const { 'content-encoding': _, 'content-length': __, ...answer } = Object.fromEntries(response.headers);
+  await route.fulfill({ status: response.status, headers: { ...answer, 'access-control-allow-origin': 'app://uninote' }, body: Buffer.from(await response.arrayBuffer()) });
+});
+
+/** What the student does in their browser: answers the pretend Google. */
+export async function browser(running, answer) {
+  let address;
+  for (let i = 0; i < 100 && !address; i++) {
+    address = await running.evaluate(() => {
+      return globalThis.outside.shift();
+    });
+    if (!address) await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.match(new URL(address).searchParams.get('redirect_uri'), /^http:\/\/127\.0\.0\.1:\d+$/);
+  // A stranger calling the address on this computer must not get anywhere.
+  assert.equal((await fetch(`${new URL(address).searchParams.get('redirect_uri')}/?code=stolen&state=guess`)).status, 404);
+  return (await fetch(address, { method: 'POST', body: new URLSearchParams({ drive: 'on', ...answer }) })).text();
 }

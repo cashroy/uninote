@@ -10,6 +10,9 @@
 .counts dt { color: var(--ink-2); font-size: var(--text-sm); }
 .counts dd { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .counts > div { display: flex; flex-direction: column-reverse; }
+.found { display: grid; gap: var(--s-2); padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
+.found h2 { font-size: var(--text-lg); }
+.found :global(.u-button--secondary) { margin-top: var(--s-1); background: var(--raised); }
 .block { display: grid; gap: var(--s-3); }
 .block h2 { font-size: var(--text-lg); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -19,7 +22,7 @@
 .problems small { display: block; color: var(--ink-2); font-size: var(--text-sm); }
 .name { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
 .beta { padding: 2px 8px; border-radius: var(--r-full); background: var(--soft); font-size: var(--text-sm); font-weight: 600; vertical-align: middle; letter-spacing: 0; }
-.pick { display: grid; gap: var(--s-1); }
+.pick { display: grid; gap: var(--s-1); min-width: 0; margin: 0; padding: 0; border: 0; }
 .pick label { display: flex; align-items: center; gap: var(--s-3); min-height: 40px; padding: var(--s-1) var(--s-3); margin: 0 calc(-1 * var(--s-3)); border-radius: var(--r-sm); cursor: pointer; }
 .pick label:hover { background: var(--hover); }
 .pick input { flex: none; width: 18px; height: 18px; accent-color: var(--ink); }

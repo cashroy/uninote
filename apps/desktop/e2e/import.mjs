@@ -57,7 +57,7 @@ await test('Import from version 1', async (folder, after) => {
   await carry.click();
   await page.getByRole('heading', { name: 'Carry on bringing it over' }).waitFor();
   await carry.click();
-  await page.getByRole('heading', { name: 'It is all here' }).waitFor({ timeout: 60_000 });
+  await page.getByRole('heading', { name: 'Your library is here' }).waitFor({ timeout: 60_000 });
   await page.getByText('Lost.pdf').waitFor();
   await shot(page, 'import-4-done');
   assert.doesNotMatch(await page.evaluate(async () => JSON.stringify(await window.uninote.v1.look())), /secret|token/i);

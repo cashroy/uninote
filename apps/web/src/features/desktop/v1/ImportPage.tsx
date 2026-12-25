@@ -177,9 +177,9 @@ function Done({ report, onOpen }: { report: Report; onOpen: () => void }) {
   return (
     <>
       <div>
-        <h1>{some ? 'It is all here' : 'Everything was here already'}</h1>
+        <h1>{some ? 'Your library is here' : 'Everything was here already'}</h1>
         <p className={styles.lede}>
-          {some ? 'This is what came over. Version 1 and its library are still on this computer, just as they were.' : 'Nothing new was found in version 1.'}
+          {some ? 'This is what came over. The old library is still on this computer, just as it was.' : 'Nothing new was found in version 1.'}
           {some && already > 0 && ` ${already.toLocaleString()} more ${already === 1 ? 'was' : 'were'} here from before.`}
         </p>
       </div>
