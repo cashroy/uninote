@@ -1,5 +1,6 @@
 import { type Database, type Hlc, newId, type Note } from '@uninote/core';
 import { addItem } from '../papers/items';
+import { draftKey, draftKeys } from './drafts';
 
 export const UNTITLED = 'Untitled note';
 
@@ -49,20 +50,19 @@ export async function saveNote(db: Database, { id, base, body, sent, title }: No
   });
 }
 
-const DRAFT = 'uninote.draft.';
-
 /** Drafts survive a closed tab because, unlike the database, they can be written in an instant. */
-function keepDraft(edit: NoteEdit) {
+function keepDraft(library: string, edit: NoteEdit) {
   try {
-    localStorage.setItem(DRAFT + edit.id, JSON.stringify(edit));
+    localStorage.setItem(draftKey(library, edit.id), JSON.stringify(edit));
   } catch {
     // Too large or blocked. The save to the database was started as well.
   }
 }
-function dropDraft(id: string, body: string) {
+function dropDraft(library: string, id: string, body: string) {
   try {
-    const kept = localStorage.getItem(DRAFT + id);
-    if (kept && (JSON.parse(kept) as NoteEdit).body === body) localStorage.removeItem(DRAFT + id);
+    const key = draftKey(library, id);
+    const kept = localStorage.getItem(key);
+    if (kept && (JSON.parse(kept) as NoteEdit).body === body) localStorage.removeItem(key);
   } catch {
     // Nothing to drop.
   }
@@ -72,8 +72,7 @@ let recovered: Promise<void> | undefined;
 /** Saves anything typed just before the app was closed. Editors wait for this, so it runs before a note opens. */
 export function recoverDrafts(db: Database): Promise<void> {
   recovered ??= (async () => {
-    const keys = Object.keys(localStorage).filter((k) => k.startsWith(DRAFT));
-    for (const key of keys) {
+    for (const key of draftKeys(db.idb.name)) {
       try {
         await saveNote(db, JSON.parse(localStorage.getItem(key)!) as NoteEdit);
         localStorage.removeItem(key);
@@ -140,7 +139,7 @@ export class NoteSaver {
     if (!this.dirty) return;
     const { sending } = this;
     const title = this.title ?? sending?.title;
-    keepDraft({
+    keepDraft(this.db.idb.name, {
       id: this.id, base: this.base, body: this.read?.() ?? sending?.body ?? this.base,
       ...(sending ? { sent: sending.body } : {}), ...(title === undefined ? {} : { title }),
     });
@@ -174,14 +173,14 @@ export class NoteSaver {
       const saved = await saveNote(this.db, { id: this.id, base: this.base, body, ...(title === undefined ? {} : { title }) });
       this.base = body;
       if (saved) this.stamp = saved.updatedAt;
-      dropDraft(this.id, body);
+      dropDraft(this.db.idb.name, this.id, body);
       if (!this.read && this.title === undefined) this.set('saved');
     } catch (error) {
       console.warn('The note could not be saved.', error);
       // Put it back, unless something newer was typed meanwhile, and keep trying.
       this.read ??= () => body;
       this.title ??= title;
-      keepDraft({ id: this.id, base: this.base, body, ...(title === undefined ? {} : { title }) });
+      keepDraft(this.db.idb.name, { id: this.id, base: this.base, body, ...(title === undefined ? {} : { title }) });
       this.set('failed');
       this.soon(RETRY);
     } finally {
