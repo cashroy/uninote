@@ -3,6 +3,7 @@ import { Button, Dialog, IconAlert, IconCopy, ListRow, useToast } from '@uninote
 import { useState } from 'react';
 import { useDates, useDb, useLive } from '../../data';
 import { endLink, linkFor, problemWords } from './api';
+import OpenShared from './OpenShared';
 import { useCopyLink } from './ShareDialog';
 import styles from './sharing.module.css';
 
@@ -14,6 +15,7 @@ export default function SharedLinks() {
   const { date } = useDates();
   const copy = useCopyLink();
   const [ending, setEnding] = useState<Share | null>(null);
+  const [opening, setOpening] = useState(false);
   const links = useLive(async (db) => (await db.shares.list()).filter((s) => !s.endedAt && s.expiresAt > Date.now()).sort((a, b) => b.createdAt - a.createdAt), []);
   if (!links) return null;
   return (
@@ -32,6 +34,8 @@ export default function SharedLinks() {
           </li>
         ))}
       </ul>
+      <div><Button onClick={() => setOpening(true)}>Open a link you were sent</Button></div>
+      {opening && <OpenShared paperId={null} onClose={() => setOpening(false)} />}
       {ending && <EndDialog share={ending} onClose={() => setEnding(null)} />}
     </>
   );

@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ALL = ['persistence', 'sync', 'import', 'moodle', 'ai', 'updates', 'window', 'keys', 'ai-libraries'];
+const ALL = ['persistence', 'sync', 'import', 'moodle', 'ai', 'updates', 'window', 'keys', 'ai-libraries', 'share'];
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const queue = [...names];
 let failed = 0;
