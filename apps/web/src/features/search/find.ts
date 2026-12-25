@@ -29,7 +29,7 @@ export async function find(query: string, { paperId }: AskContext, signal: Abort
       id: item.id, title: item.title, icon: itemIcon(item),
       detail: `${paper.name}, ${inside && inside.pages > 1 && inside.unit !== 'part' ? placeWords(inside.unit, inside.page) : placeLabel(item).toLowerCase()}`,
       ...(inside ? { snippet: inside.snippet } : {}),
-      to: inside ? paths.item(item, inside.page, inside.passage) : paths.item(item),
+      to: !inside ? paths.item(item) : inside.own ? paths.write(item, { at: inside.own, text: inside.passage }) : paths.item(item, inside.page, inside.passage),
     })),
   ];
 }

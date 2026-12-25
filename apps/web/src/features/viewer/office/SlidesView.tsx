@@ -21,7 +21,8 @@ export default function SlidesView({ blob, target, bar, onDownload }: ViewerProp
   );
 }
 
-const OneSlide = memo(function OneSlide({ slide, number, ratio, urls }: { slide: Slide; number: number; ratio: number; urls: Record<string, string> }) {
+/** One slide. The part marked `data-paper` is what can be written on. */
+export const OneSlide = memo(function OneSlide({ slide, number, ratio, urls }: { slide: Slide; number: number; ratio: number; urls: Record<string, string> }) {
   return (
     <section data-page={number} aria-label={`Slide ${number}${slide.title && `: ${slide.title}`}`}>
       <div data-paper className={styles.slide} style={{ aspectRatio: ratio, background: slide.background }}>

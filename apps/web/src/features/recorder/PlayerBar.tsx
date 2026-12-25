@@ -5,7 +5,7 @@ import { clockText } from '../search/place';
 import styles from './recorder.module.css';
 import { type Player, SPEEDS } from './usePlayer';
 
-export function PlayerBar({ player, marks, onMark, children }: { player: Player; marks: readonly RecordingMark[]; onMark: () => void; children?: ReactNode }) {
+export function PlayerBar({ player, marks, onMark, children }: { player: Player; marks: readonly RecordingMark[]; onMark?: () => void; children?: ReactNode }) {
   const { time, total, playing, ready } = player;
   return (
     <section className={styles.player} aria-label="Player">
@@ -30,7 +30,7 @@ export function PlayerBar({ player, marks, onMark, children }: { player: Player;
           <button type="button" className={styles.play} aria-label={playing ? 'Pause' : 'Play'} disabled={!ready} onClick={player.toggle}>{playing ? <IconPause /> : <IconPlay />}</button>
           <button type="button" className={styles.skip} aria-label="Forward 15 seconds" onClick={() => player.skip(15)}><span>15</span><IconTurnRight /></button>
         </div>
-        <div><IconButton icon={IconPin} label="Mark this moment" onClick={onMark} /></div>
+        <div>{onMark && <IconButton icon={IconPin} label="Mark this moment" onClick={onMark} />}</div>
       </div>
     </section>
   );

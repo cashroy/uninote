@@ -1,8 +1,8 @@
-import { Button, TextField } from '@uninote/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 import { hostOverlays } from '../overlay';
+import { Password } from '../Password';
 import { Problem, Waiting } from '../Problem';
 import type { ViewerProps } from '../types';
 import { usePinch } from '../usePinch';
@@ -136,28 +136,15 @@ export default function PdfView({ blob, target, bar, onDownload }: ViewerProps) 
     <>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div ref={area} className={styles.pdf} tabIndex={0} role="region" aria-label="Document"><div className="pdfViewer" /></div>
-      {ask ? <Password ask={ask} onSent={() => setAsk(null)} /> : state === 'opening' && <Waiting />}
+      {ask ? (
+        <Password
+          wrong={ask.wrong}
+          onPassword={(password) => {
+            setAsk(null);
+            ask.reply(password);
+          }}
+        />
+      ) : state === 'opening' && <Waiting />}
     </>
-  );
-}
-
-function Password({ ask, onSent }: { ask: Ask; onSent: () => void }) {
-  const [password, setPassword] = useState('');
-  return (
-    <form
-      className={styles.password}
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSent();
-        ask.reply(password);
-      }}
-    >
-      <h2>This PDF needs a password</h2>
-      <TextField
-        label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off"
-        error={ask.wrong ? 'That was not it. Try again.' : null} hint="It is used once to open the file, and not kept."
-      />
-      <Button type="submit" variant="primary">Open</Button>
-    </form>
   );
 }

@@ -24,7 +24,7 @@ export const CLAUDE_OFFERED = !!globalThis.window?.uninote?.ai;
 export type Choice = EngineId;
 export type KeyOwner = Exclude<Choice, 'builtin'>;
 /** Raise a number when what is sent, or where, changes. Everyone is then asked again. */
-const TERMS: Record<Choice, number> = { builtin: 1, gemini: 2, claude: 1 };
+const TERMS: Record<Choice, number> = { builtin: 2, gemini: 3, claude: 1 };
 
 interface Agreed {
   terms: number;

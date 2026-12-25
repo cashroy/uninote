@@ -1,4 +1,5 @@
-import { type Database, type Item, openDatabase, type Paper } from '@uninote/core';
+import { type Database, type InkPage, type Item, openDatabase, type Paper } from '@uninote/core';
+import { byNotebook, docPageOf, inkText, wordsVersion } from '../ink/words';
 import { INDEX_FORMAT, type SavedIndex, SearchIndex } from './engine';
 import { Fresh } from './fresh';
 import { makeSnippet, type Snippet } from './snippet';
@@ -26,7 +27,7 @@ export interface FoundItem {
   item: Item;
   paper: Paper;
   /** Set when the words are inside it, rather than only in its name. */
-  inside?: { page: number; unit: TextUnit; pages: number; snippet: Snippet; passage: string };
+  inside?: { page: number; unit: TextUnit; pages: number; snippet: Snippet; passage: string; /** Set when it is on a page the student put into a document: that page's id. */ own?: string };
 }
 export interface FoundPassage {
   itemId: string;
@@ -55,12 +56,14 @@ const KEY = 'index';
 interface Library {
   papers: Map<string, Paper>;
   items: Item[];
-  /** Items by where their words are kept: `f:<file>`, `n:<note>` or `r:<recording>`. */
+  /** Items by where their words are kept: `f:<file>`, `n:<note>`, `r:<recording>` or `i:<notebook>`. A document that was written on has two. */
   bySource: Map<string, Item[]>;
   notes: Map<string, { version: string; body: string }>;
+  /** Handwritten pages in order, by notebook. */
+  ink: Map<string, InkPage[]>;
 }
 
-const sourceOf = (item: Item) => (item.recordingId ? `r:${item.recordingId}` : item.fileId ? `f:${item.fileId}` : item.noteId ? `n:${item.noteId}` : '');
+const sourceOf = (item: Item) => (item.recordingId ? `r:${item.recordingId}` : item.fileId ? `f:${item.fileId}` : item.noteId ? `n:${item.noteId}` : item.notebookId ? `i:${item.notebookId}` : '');
 
 let opened: (state: State | Promise<State>) => void;
 const ready = new Promise<State>((resolve) => (opened = resolve));
@@ -73,7 +76,7 @@ async function open(name: string) {
   const state = { db, index, library: new Fresh(() => readLibrary(db)), busy: true };
   const catchUp = keepUp(state);
   db.onChange((tables) => {
-    if (!['papers', 'items', 'notes', 'files'].some((t) => tables.has(t as 'items'))) return;
+    if (!['papers', 'items', 'notes', 'files', 'inkPages'].some((t) => tables.has(t as 'items'))) return;
     state.library.mark();
     catchUp(150);
   });
@@ -84,15 +87,17 @@ async function open(name: string) {
 type State = Awaited<ReturnType<typeof open>>;
 
 async function readLibrary(db: Database): Promise<Library> {
-  const [papers, all, notes] = await Promise.all([db.papers.list(), db.items.list(), db.notes.list()]);
+  const [papers, all, notes, inkPages] = await Promise.all([db.papers.list(), db.items.list(), db.notes.list(), db.inkPages.list()]);
+  const ink = byNotebook(inkPages);
   const byId = new Map(papers.map((p) => [p.id, p]));
   const items = all.filter((i) => byId.has(i.paperId));
   const bySource = new Map<string, Item[]>();
   for (const item of items) {
-    const source = sourceOf(item);
-    if (source) bySource.set(source, [...(bySource.get(source) ?? []), item]);
+    // See `notebookIdOf` in features/ink/document.ts.
+    const written = `${item.id}-ink`;
+    for (const source of [sourceOf(item), ink.has(written) ? `i:${written}` : '']) if (source) bySource.set(source, [...(bySource.get(source) ?? []), item]);
   }
-  return { papers: byId, items, bySource, notes: new Map(notes.map((n) => [n.id, { version: n.updatedAt, body: n.body }])) };
+  return { papers: byId, items, bySource, notes: new Map(notes.map((n) => [n.id, { version: n.updatedAt, body: n.body }])), ink };
 }
 
 /** Brings the index in line with the library, a file at a time, so that searches can run in between. */
@@ -120,6 +125,10 @@ function keepUp(state: { db: Database; index: SearchIndex; library: Fresh<Librar
           if (source.startsWith('n:')) {
             const note = library.notes.get(id);
             if (note && index.version(source) !== note.version) index.put(source, note.version, notePages(note.body));
+          } else if (source.startsWith('i:')) {
+            const pages = library.ink.get(id) ?? [];
+            const version = wordsVersion(pages);
+            if (index.version(source) !== version) index.put(source, version, pages.map(inkText));
           } else if (source.startsWith('r:')) {
             // Asked each time, because a transcript can be corrected or made again.
             const meta = await readMeta(db, id);
@@ -159,14 +168,23 @@ function keepUp(state: { db: Database; index: SearchIndex; library: Fresh<Librar
 
 const notePages = (body: string) => splitText(body).map(plainText);
 
-async function pageOf({ db }: State, library: Library, source: string, page: number): Promise<{ text: string; unit: TextUnit; pages: number }> {
+async function pageOf({ db }: State, library: Library, item: Item, source: string, page: number): Promise<{ text: string; unit: TextUnit; pages: number; page: number; own?: string }> {
   const id = source.slice(2);
   if (source.startsWith('n:')) {
     const pages = notePages(library.notes.get(id)?.body ?? '');
-    return { text: pages[page - 1] ?? '', unit: 'part', pages: pages.length };
+    return { text: pages[page - 1] ?? '', unit: 'part', pages: pages.length, page };
+  }
+  if (source.startsWith('i:')) {
+    const pages = library.ink.get(id) ?? [];
+    const found = pages[page - 1];
+    const text = found ? inkText(found) : '';
+    if (item.notebookId === id) return { text, unit: 'page', pages: pages.length, page };
+    // On a document, places are the document's own.
+    const meta = item.fileId ? await readMeta(db, item.fileId) : undefined;
+    return { text, unit: meta?.unit === 'slide' ? 'slide' : 'page', pages: meta?.total || 2, page: docPageOf(pages, page - 1), ...(found && !found.docPage ? { own: found.id } : {}) };
   }
   const [meta, text] = await Promise.all([readMeta(db, id), readPage(db, id, page)]);
-  return { text: text ?? '', unit: meta?.unit ?? 'part', pages: meta?.total ?? 0 };
+  return { text: text ?? '', unit: meta?.unit ?? 'part', pages: meta?.total ?? 0, page };
 }
 
 async function find({ query, paperId, limit }: FindRequest, id: number): Promise<Answers['find']> {
@@ -185,7 +203,7 @@ async function find({ query, paperId, limit }: FindRequest, id: number): Promise
     .slice(0, 3)
     .map((p) => p.paper);
 
-  interface Row { item: Item; score: number; source: string; page?: number }
+  interface Row { item: Item; score: number; source: string; page?: number; best?: number }
   const rows = new Map<string, Row>();
   const bonus = (item: Item) => (item.paperId === paperId ? 1.3 : 1) * (library.papers.get(item.paperId)!.archivedAt ? 0.6 : 1);
   for (const item of library.items) {
@@ -200,8 +218,10 @@ async function find({ query, paperId, limit }: FindRequest, id: number): Promise
     for (const item of library.bySource.get(hit.source) ?? []) {
       const row = rows.get(item.id);
       const score = hit.score * bonus(item);
-      if (row) Object.assign(row, { score: row.score + score, page: hit.page });
-      else rows.set(item.id, { item, source: hit.source, score, page: hit.page });
+      if (!row) rows.set(item.id, { item, source: hit.source, score, page: hit.page, best: score });
+      else if (row.best === undefined) Object.assign(row, { score: row.score + score, source: hit.source, page: hit.page, best: score });
+      // In a document and in the writing on it: open at the better one.
+      else if (score > row.best) Object.assign(row, { score: row.score - row.best + score, source: hit.source, page: hit.page, best: score });
     }
   }
   const top = [...rows.values()].sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title)).slice(0, limit);
@@ -209,9 +229,9 @@ async function find({ query, paperId, limit }: FindRequest, id: number): Promise
     top.map(async ({ item, source, page }): Promise<FoundItem> => {
       const found: FoundItem = { item, paper: library.papers.get(item.paperId)! };
       if (!page) return found;
-      const { text, unit, pages } = await pageOf(state, library, source, page);
+      const { text, ...place } = await pageOf(state, library, item, source, page);
       const made = makeSnippet(text, typed);
-      return made ? { ...found, inside: { page, unit, pages, ...made } } : found;
+      return made ? { ...found, inside: { ...place, ...made } } : found;
     }),
   );
   return { papers, items };
@@ -232,8 +252,8 @@ async function passages({ query, paperIds, itemIds, limit }: PassagesRequest): P
   return Promise.all(
     hits.map(async ({ source, page, score }) => {
       const item = allowed.get(source)!;
-      const { text, unit } = await pageOf(state, library, source, page);
-      return { itemId: item.id, paperId: item.paperId, title: item.title, page, unit, text, score };
+      const place = await pageOf(state, library, item, source, page);
+      return { itemId: item.id, paperId: item.paperId, title: item.title, page: place.page, unit: place.unit, text: place.text, score };
     }),
   );
 }

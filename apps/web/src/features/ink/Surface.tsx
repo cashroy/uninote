@@ -3,6 +3,8 @@ import { Board, type BoardEvents, type HandOptions, PageSession } from '@uninote
 import { cx } from '@uninote/ui';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useDb, useFiles } from '../../data';
+import { recordingNow } from '../recorder/now';
+import { ensurePage, placeName, useDocument } from './document';
 import styles from './ink.module.css';
 import { PictureBox } from './pictures';
 import { type BoardStore, useBoard } from './store';
@@ -27,9 +29,10 @@ export interface SurfaceProps {
 export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, store, events, onSaved, onPictures, children, className }: SurfaceProps) {
   const db = useDb();
   const files = useFiles();
+  const doc = useDocument();
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ pages, hand, fingerDraws, readOnly, events, onSaved, onPictures });
-  latest.current = { pages, hand, fingerDraws, readOnly, events, onSaved, onPictures };
+  const latest = useRef({ pages, hand, fingerDraws, readOnly, events, onSaved, onPictures, doc });
+  latest.current = { pages, hand, fingerDraws, readOnly, events, onSaved, onPictures, doc };
 
   useEffect(() => {
     const now = latest.current;
@@ -37,8 +40,11 @@ export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, 
     const failing = new Set<string>();
     const board = new Board(host.current!, {
       pages: now.pages, layout: notebook.layout, hand: now.hand, fingerDraws: now.fingerDraws, readOnly: now.readOnly, pictures: pictures.map,
+      ...(now.doc ? { under: now.doc.under } : {}),
       open: async (id) => {
-        const session = await PageSession.open(db, id);
+        const { doc: on, pages: all } = latest.current;
+        const page = all.find((p) => p.id === id);
+        const session = await PageSession.open(db, id, { hearing: recordingNow, ...(on && page ? { before: (tx) => ensurePage(tx, on.itemId, page) } : {}) });
         session.onState = (state, error) => {
           if (state === 'failed') {
             if (error) console.warn('Writing could not be saved. It will be tried again.', error);
@@ -81,7 +87,7 @@ export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, 
       board.destroy();
       pictures.close();
     };
-  }, [db, files, notebook.id, notebook.layout, store]);
+  }, [db, files, notebook.id, notebook.layout, store, doc?.under]);
 
   useEffect(() => store.board?.update({ pages }), [store, pages]);
   useEffect(() => store.board?.update({ hand, fingerDraws, readOnly }), [store, hand, fingerDraws, readOnly]);
@@ -89,7 +95,7 @@ export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, 
   const about = useBoard(store, (b) => {
     const page = b.current;
     const count = pages[page] ? b.doc(pages[page].id)?.size : undefined;
-    return `Page ${page + 1} of ${b.pageCount}${count === undefined ? '' : count ? `, ${count} ${count === 1 ? 'mark' : 'marks'}` : ', empty'}`;
+    return `${placeName(pages, page, doc)}${count === undefined ? '' : count ? `, ${count} ${count === 1 ? 'mark' : 'marks'}` : ', empty'}`;
   }, 'Pages');
   return (
     // Focusable so that the keyboard can scroll it.

@@ -6,18 +6,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Loaded } from '../../app/lazy';
 import { paths } from '../../app/paths';
-import { useDb, useFiles, useLive } from '../../data';
+import { useDb, useLive } from '../../data';
 import { placeLabel } from '../papers/kinds';
 import { useItemMenu } from '../papers/useItemMenu';
 import { clockText, startOfPage } from '../search/place';
 import { saveBlob } from '../viewer/download';
-import { fileSize } from '../viewer/format';
 import { useVisibleHeight } from '../viewer/useVisibleHeight';
 import viewer from '../viewer/viewer.module.css';
 import { useSending } from './gemini';
 import { MakeTranscript } from './MakeTranscript';
 import { PlayerBar } from './PlayerBar';
 import styles from './recorder.module.css';
+import { SoundNotice, useSound, useUrl } from './sound';
 import { Transcript } from './TranscriptLines';
 import { asText, asVtt, findLine, lineAt, linesOf } from './transcript';
 import { useTranscripts } from './transcripts';
@@ -35,54 +35,6 @@ export default function RecordingPage({ item }: { item: Item }) {
   }, [item.recordingId, item.paperId, item.fileId]);
   if (!found?.recording) return null;
   return <Open item={item} recording={found.recording} paper={found.paper} file={found.file} />;
-}
-
-type Sound = 'looking' | 'drive' | 'getting' | 'failed' | 'missing' | Blob;
-
-/** The sound, if it is on this device. A long one is only fetched from Drive when asked, as that may cost mobile data. */
-function useSound(file: FileRecord | undefined): { sound: Sound; get: () => void } {
-  const files = useFiles();
-  const [sound, setSound] = useState<Sound>('looking');
-  const record = useRef(file);
-  record.current = file;
-  const id = file?.id;
-  useEffect(() => {
-    if (!id) return setSound('missing');
-    let timer: ReturnType<typeof setTimeout>;
-    let stopped = false;
-    const look = async () => {
-      const blob = await files.read(record.current!).catch(() => undefined);
-      if (stopped) return;
-      if (blob) return setSound(blob);
-      setSound((s) => (s === 'getting' || s === 'failed' ? s : files.source ? 'drive' : 'missing'));
-      // Sync may be bringing it, or may only just have signed in.
-      timer = setTimeout(() => void look(), 3000);
-    };
-    void look();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [files, id]);
-  const get = useCallback(() => {
-    setSound('getting');
-    void files.open(record.current!).then((blob) => setSound(blob ?? 'missing'), () => setSound('failed'));
-  }, [files]);
-  return { sound, get };
-}
-
-function useUrl(sound: Sound, mime: string | undefined) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    if (!(sound instanceof Blob)) return;
-    const made = URL.createObjectURL(sound.slice(0, sound.size, /^(audio|video)\//.test(mime ?? '') ? mime : 'audio/mpeg'));
-    setUrl(made);
-    return () => {
-      setUrl(undefined);
-      URL.revokeObjectURL(made);
-    };
-  }, [sound, mime]);
-  return url;
 }
 
 function Open({ item, recording, paper, file }: { item: Item; recording: Recording; paper: Paper | undefined; file: FileRecord | undefined }) {
@@ -241,18 +193,6 @@ function Open({ item, recording, paper, file }: { item: Item; recording: Recordi
       <Dialog open={again} onClose={() => setAgain(false)} title="Transcript">
         <MakeTranscript again recording={recording} />
       </Dialog>
-    </div>
-  );
-}
-
-function SoundNotice({ sound, file, broken, onGet }: { sound: Sound; file: FileRecord | undefined; broken: boolean; onGet: () => void }) {
-  if (broken) return <p className={styles.alarm} role="alert"><span><strong>This browser cannot play this recording.</strong> Download it from the menu, or open UniNote in another browser.</span></p>;
-  if (sound instanceof Blob || sound === 'looking') return null;
-  if (sound === 'missing') return <p className={styles.alarm} role="status"><span><strong>The sound is not on this device.</strong> It appears by itself once it arrives. Until then, listen on the device it was recorded on.</span></p>;
-  return (
-    <div className={styles.alarm} role="status">
-      <span>{sound === 'getting' ? 'Fetching the sound from your Drive' : sound === 'failed' ? 'The sound could not be fetched from your Drive. Check your connection.' : `The sound is in your Drive${file ? `, ${fileSize(file.size)}` : ''}.`}</span>
-      {sound !== 'getting' && <Button size="sm" onClick={onGet}>{sound === 'failed' ? 'Try again' : 'Download to listen'}</Button>}
     </div>
   );
 }

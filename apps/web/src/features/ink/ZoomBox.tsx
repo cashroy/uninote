@@ -2,6 +2,7 @@ import type { InkPage } from '@uninote/core';
 import { type HandOptions, Pad, type Rect } from '@uninote/ink';
 import { Button, IconBack, IconButton, IconClose, IconDown, IconNext } from '@uninote/ui';
 import { useEffect, useRef, useState } from 'react';
+import { useDocument } from './document';
 import styles from './ink.module.css';
 import type { PictureBox } from './pictures';
 import { type BoardStore, useBoard, useFollow } from './store';
@@ -39,6 +40,7 @@ export function ZoomBox({ pages, hand, store, pictures, onMove, onClose }: {
       return wrap ? { x: MARGIN, y: page && y + size.height > page.height ? s.y : y } : { x: Math.max(0, s.x + dx), y: s.y };
     });
   };
+  const doc = useDocument();
   const latest = useRef({ area, move, hand });
   latest.current = { area, move, hand };
 
@@ -77,6 +79,20 @@ export function ZoomBox({ pages, hand, store, pictures, onMove, onClose }: {
     pad.current?.update({ area: { ...spot, ...size }, hand });
     if (pageId) onMove({ pageId, area: { ...spot, ...size } });
   }, [spot, size, hand, pageId, onMove]);
+  // The document underneath, a little beyond the edges so that moving along does not flash.
+  useEffect(() => {
+    if (!page || !doc?.under.has(page.id)) return;
+    const stop = new AbortController();
+    const wide = { x: Math.max(0, spot.x - size.width), y: Math.max(0, spot.y - size.height), width: 0, height: 0 };
+    wide.width = Math.min(page.width, spot.x + size.width * 2) - wide.x;
+    wide.height = Math.min(page.height, spot.y + size.height * 2) - wide.y;
+    if (wide.width <= 0 || wide.height <= 0) return;
+    const across = host.current!.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1);
+    doc.picture(page, wide, across / size.width, { signal: stop.signal }).then((image) => {
+      if (image && !stop.signal.aborted) pad.current?.update({ under: { image, area: wide } });
+    }, (error) => console.warn('The page could not be shown in the zoom box.', error));
+    return () => stop.abort();
+  }, [doc, page, spot, size, open]);
   useEffect(() => () => onMove(null), [onMove]);
 
   return (

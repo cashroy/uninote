@@ -1,27 +1,33 @@
 import type { InkPage, Item, Notebook } from '@uninote/core';
-import type { Board, HandOptions, LinkBox, NewElement, ToolState } from '@uninote/ink';
+import { type Board, bounds, type Element as InkElement, type HandOptions, type LinkBox, type NewElement, type Stroke, type ToolState, unionAll } from '@uninote/ink';
 import {
   Button, cx, Dialog, EmptyState, IconAdd, IconAdjust, IconAlert, IconBeside, IconDownload, IconEdit, IconFit, IconHand, IconImage, IconKeyboard, IconLayers,
-  IconLink, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
+  IconLink, IconRecording, IconStudy, IconType, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
 } from '@uninote/ui';
-import { type ChangeEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
+import { autoRead } from './autoRead';
+import { recordingNow } from '../recorder/now';
 import { Beside } from './Beside';
 import { copied, copyElements } from './clipboard';
+import { pageIdOf, placeName, useDocument } from './document';
 import { ExportDialog } from './ExportDialog';
 import styles from './ink.module.css';
+import { type SelectionAction, writingIn } from './joins';
 import { Layers, LAYER_NAMES, type LayerState } from './Layers';
+import { Marks, useFound } from './Marks';
 import { addPage } from './notebooks';
 import { AddPage, PagesPanel } from './PagesPanel';
 import { PickItem } from './PickItem';
 import { type PictureBox, preparePicture } from './pictures';
-import { type BarSide, type Prefs, PrefsContext, usePrefs, useStoredPrefs } from './prefs';
+import { type BarSide, type Prefs, usePrefs, WithPrefs } from './prefs';
 import { Presenter } from './Presenter';
 import { Ruler } from './Ruler';
 import { nudge, SelectionBox } from './Selection';
+import type { Wanted } from './Listen';
 import { BoardStore, useBoard } from './store';
 import { Surface } from './Surface';
 import { TextEditor, type Typing } from './TextEditor';
@@ -31,15 +37,18 @@ import { useNotebook } from './useNotebook';
 import { WritingSettings } from './WritingSettings';
 import { ZoomBox, ZoomMark, type ZoomSpot } from './ZoomBox';
 
+// Only for reading handwriting, and they bring the note and AI code along.
+const ReadInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ReadInk })));
+const TapeDialog = lazy(() => import('./TapeDialog'));
+const Listen = lazy(() => import('./Listen'));
+const ConvertInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ConvertInk })));
+
 /** Where keys and pasting belong to what is being typed. `data-typed` is a typed note beside the page. */
 const TYPING = 'input, textarea, select, [contenteditable="true"], [data-typed]';
 
 export default function NotebookPage({ item }: { item: Item }) {
   const found = useNotebook(item);
-  const stored = useStoredPrefs();
-  const [prefs, setPrefs] = stored;
-  const context = useMemo(() => (prefs ? ([prefs, setPrefs] as [Prefs, typeof setPrefs]) : null), [prefs, setPrefs]);
-  if (found === undefined || !context) return null;
+  if (found === undefined) return null;
   if (!found?.pages.length) {
     return (
       <EmptyState icon={IconAlert} title="These pages are not on this device yet" action={<BackButton item={item} />}>
@@ -47,7 +56,7 @@ export default function NotebookPage({ item }: { item: Item }) {
       </EmptyState>
     );
   }
-  return <PrefsContext.Provider value={context}><Editor item={item} {...found} /></PrefsContext.Provider>;
+  return <WithPrefs><Editor item={item} {...found} /></WithPrefs>;
 }
 
 function useBack(item: Item) {
@@ -63,7 +72,7 @@ function BackButton({ item }: { item: Item }) {
 }
 
 type Open = 'options' | 'layers' | null;
-type Ask = 'link' | 'settings' | 'export' | 'keys' | 'title' | 'page' | null;
+type Ask = 'link' | 'settings' | 'export' | 'keys' | 'title' | 'page' | 'read' | null;
 
 function toolState(tool: ToolId, p: Prefs): ToolState {
   switch (tool) {
@@ -88,7 +97,8 @@ function useBarSide(side: BarSide): BarSide {
   return small && side !== 'bottom' ? 'top' : side;
 }
 
-function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pages: InkPage[] }) {
+/** `onRead` goes back to reading the document that is being written on, at a page of it. */
+export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook: Notebook; pages: InkPage[]; onRead?: (page?: number) => void }) {
   const db = useDb();
   const files = useFiles();
   const toast = useToast();
@@ -96,7 +106,8 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   const { search } = useLocation();
   const [prefs, setPrefs] = usePrefs();
   const side = useBarSide(prefs.bar);
-  const back = useBack(item);
+  const leave = useBack(item);
+  const doc = useDocument();
   const paper = useLive((d) => d.papers.get(item.paperId), [item.paperId]);
   const [store] = useState(() => new BoardStore());
   const [tool, setTool] = useState<ToolId>('pen0');
@@ -113,8 +124,20 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   const [saved, setSaved] = useState(true);
   const [pictures, setPictures] = useState<PictureBox | null>(null);
   const [unreadable, setUnreadable] = useState(false);
+  const [convert, setConvert] = useState<{ page: InkPage; strokes: Stroke[] } | null>(null);
+  /** What to make cards from: some strips on one page, or whatever the student picks. */
+  const [taping, setTaping] = useState<{ pageId: string; ids: ReadonlySet<string> } | 'all' | null>(null);
+  const [listening, setListening] = useState<Wanted | null>(null);
+  /** The tool to go back to after listening. */
+  const before = useRef<ToolId>('pen0');
   const picker = useRef<HTMLInputElement>(null);
   const endless = notebook.layout === 'endless';
+  const back = () => {
+    if (!onRead) return leave();
+    const at = store.board?.current ?? 0;
+    // Saved first, so that it is there to be shown.
+    void (store.board?.flush() ?? Promise.resolve()).then(() => onRead(pages.slice(0, at + 1).findLast((p) => p.docPage)?.docPage ?? undefined));
+  };
 
   const hand = useMemo((): HandOptions => ({
     tool: presenting ? { kind: laser ? 'laser' : 'pan' } : toolState(tool, prefs),
@@ -133,10 +156,33 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
   useEffect(() => {
     if (!ready || placed.current) return;
     placed.current = true;
-    const asked = Number(new URLSearchParams(search).get('page'));
-    if (asked) return store.board?.goTo(asked - 1);
+    const query = new URLSearchParams(search);
+    const asked = Number(query.get('page'));
+    // A page by its id, wherever it is now. Otherwise by its number, which in a document is the document's own.
+    const at = pages.findIndex((p) => p.id === query.get('at'));
+    if (at >= 0) return store.board?.goTo(at);
+    if (asked) return store.board?.goTo(doc ? pages.findIndex((p) => p.docPage === asked) : asked - 1);
+    if (doc) return;
     void db.local.get<number>('ink', `page:${notebook.id}`).then((at) => at && store.board?.goTo(at));
-  }, [ready, search, db, notebook.id, store]);
+  }, [ready, search, db, notebook.id, store, pages, doc]);
+  // Words that were searched for are picked out where they are.
+  const { sought, passage } = useMemo(() => {
+    const query = new URLSearchParams(search);
+    const [at, n] = [query.get('at'), Number(query.get('page')) || 1];
+    return { sought: at ?? (doc ? pageIdOf(doc.itemId, n) : pages[n - 1]?.id), passage: query.get('text') };
+    // Where it was when it opened, whatever moves since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, doc]);
+  const soughtAt = pages.findIndex((p) => p.id === sought);
+  const marks = useFound(pages[soughtAt], passage);
+  useEffect(() => {
+    if (ready && marks[0] && !pages[soughtAt]?.turned) store.board?.goTo(soughtAt, Math.max(0, marks[0].y - 120));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, marks, store]);
+
+  const pagesNow = useRef(pages);
+  pagesNow.current = pages;
+  useEffect(() => (prefs.autoRead ? autoRead(db, files, store, () => pagesNow.current) : undefined), [prefs.autoRead, db, files, store]);
   const goTo = useCallback((i: number) => store.board?.goTo(i), [store]);
 
   // ---- things put on the page ----
@@ -207,6 +253,59 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     };
   }, [place, paste]);
 
+  /** Plays from a moment, or opens the player. A press on some writing then plays from there, so it stops the pens. */
+  const listen = (moment: Wanted['moment']) => {
+    if (!listening) {
+      before.current = tool;
+      setTool('pan');
+      setOpen(null);
+    }
+    setListening((was) => ({ moment, n: (was?.n ?? 0) + 1 }));
+  };
+  const stopListening = () => {
+    setListening(null);
+    if (tool === 'pan') setTool(before.current);
+  };
+  const momentOf = (pageId: string, elements: readonly { at: number }[]) => {
+    const page = store.board?.doc(pageId);
+    // The first thing that was written, wherever it is.
+    return page && [...elements].sort((a, b) => a.at - b.at).map((e) => page.heardAt(e.at)).find((m) => m) || null;
+  };
+
+  const makeCards = (from: NonNullable<typeof taping>) => void store.board?.flush().then(() => setTaping(from));
+  const tapeIn = (elements: readonly InkElement[]) => elements.filter((e) => e.kind === 'tape').map((e) => e.id);
+
+  const selectionActions: SelectionAction[] = [
+    { id: 'cards', label: 'Make cards from tape', icon: IconStudy, fits: (s) => tapeIn(s.elements).length > 0, run: (s) => makeCards({ pageId: s.pageId, ids: new Set(tapeIn(s.elements)) }) },
+    {
+      id: 'hear', label: 'Hear what was said', icon: IconRecording, fits: (s) => !recordingNow() && !!momentOf(s.pageId, s.elements),
+      run: (s) => {
+        const moment = momentOf(s.pageId, s.elements);
+        s.board.select(null);
+        listen(moment);
+      },
+    },
+    {
+      id: 'text', label: 'Turn into text', icon: IconType, fits: (s) => writingIn(s).length > 0,
+      run: (s) => {
+        const page = pages.find((p) => p.id === s.pageId);
+        if (page) setConvert({ page, strokes: writingIn(s) });
+      },
+    },
+  ];
+  /** Under the writing, which stays. */
+  const placeText = (text: string) => {
+    const { page, strokes } = convert!;
+    const box = unionAll(strokes.map(bounds))!;
+    const { size, colour } = prefs.text;
+    const width = Math.min(page.width - 16, Math.max(180, box.width));
+    const x = Math.max(8, Math.min(box.x, page.width - width - 8));
+    const made = store.board?.change(page.id, [{ kind: 'text', layer: layers.active, at: Date.now(), x, y: Math.max(8, Math.min(box.y + box.height + 10, page.height - size * 2)), width, size, colour, text }]);
+    setConvert(null);
+    setTool('lasso');
+    if (made) requestAnimationFrame(() => store.board?.select({ pageId: page.id, ids: made.map((e) => e.id) }));
+  };
+
   const newPage = useCallback(async () => {
     const at = store.board?.current ?? count - 1;
     await addPage(db, notebook, pages, at);
@@ -248,6 +347,8 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     if (e.altKey) return;
     if ((key === 'Delete' || key === 'Backspace') && s) return run(() => board.deleteSelection());
     if (key === 'Escape' && s) return run(() => board.select(null));
+    if (key === 'Escape' && listening) return run(stopListening);
+    if (key === 'Escape' && onRead) return run(back);
     const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[key];
     if (arrow && !target?.closest('[role=toolbar], [role=radiogroup]')) {
       const [x, y] = arrow as [number, number];
@@ -276,6 +377,14 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
       if (page) flushSync(() => setTyping({ page, x, y, existing }));
     },
     link: follow,
+    element: (e: InkElement, pageId: string) => {
+      const moment = store.board?.doc(pageId)?.heardAt(e.at);
+      // Never in the lecture itself.
+      if (!moment || recordingNow()) return false;
+      if (listening) listen(moment);
+      else toast({ text: 'Written while recording', action: { label: 'Listen', run: () => listen(moment) } });
+      return true;
+    },
     refused: (why: 'locked' | 'hidden') => {
       const name = LAYER_NAMES[layers.active];
       toast({
@@ -318,7 +427,10 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     'line',
     { label: beside ? 'Close what is beside' : 'Show something beside', icon: IconBeside, onSelect: () => setBeside(beside ? null : { id: null }) },
     ...(endless ? [] : [{ label: 'Present', icon: IconSlides, onSelect: () => setPresenting(true) }]),
-    { label: 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
+    { label: listening ? 'Stop listening' : 'Listen and replay', icon: IconRecording, onSelect: () => (listening ? stopListening() : listen(null)) },
+    { label: 'Make cards from tape', icon: IconStudy, onSelect: () => makeCards('all') },
+    { label: 'Handwriting to text', icon: IconType, onSelect: () => void store.board?.flush().then(() => setAsk('read')) },
+    { label: doc ? 'Export a marked-up PDF' : 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
     'line',
     { label: 'Rename', icon: IconEdit, onSelect: () => setAsk('title') },
     { label: 'Writing settings', icon: IconAdjust, onSelect: () => setAsk('settings') },
@@ -329,10 +441,10 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
     <div className={cx(styles.window, styles[`window-${side}`], prefs.leftHanded && styles.leftHanded)}>
       <title>{`${item.title} · UniNote`}</title>
       <h1 className="u-hidden">{item.title}</h1>
-      {ready && <Bookmark store={store} notebookId={notebook.id} />}
+      {ready && !doc && <Bookmark store={store} notebookId={notebook.id} />}
       {!presenting && (
         <Toolbar
-          side={side} tool={tool} onTool={choose} onBack={back} backLabel={`Back to ${paper?.name ?? 'the paper'}`} store={store}
+          side={side} tool={tool} onTool={choose} onBack={back} backLabel={onRead ? 'Done writing' : `Back to ${paper?.name ?? 'the paper'}`} backKeys={onRead ? 'esc' : undefined} store={store}
           onOptions={() => setOpen(open === 'options' ? null : 'options')} optionsOpen={open === 'options'}
           onPages={() => setShowPages(!showPages)} pagesOpen={showPages} insert={insert} more={more}
         />
@@ -344,18 +456,20 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
             notebook={notebook} pages={pages} hand={hand} fingerDraws={prefs.fingerDraws || presenting} readOnly={presenting} store={store} events={events}
             onSaved={setSaved} onPictures={setPictures} className={presenting ? styles.dark : undefined}
           >
-            {!presenting && <SelectionBox store={store} item={item} onCopied={() => toast({ text: 'Copied', action: { label: 'Paste', run: paste } })} />}
+            {!presenting && <SelectionBox store={store} actions={selectionActions} onCopied={() => toast({ text: 'Copied', action: { label: 'Paste', run: paste } })} />}
+            {!presenting && marks.length > 0 && <Marks store={store} pageId={sought!} boxes={marks} />}
             {!presenting && <Ruler store={store} />}
             {zoomBox && !presenting && zoomAt && <ZoomMark store={store} at={zoomAt} />}
             {typing && <TextEditor key={`${typing.page.id}/${typing.existing?.id ?? `${typing.x},${typing.y}`}`} typing={typing} layer={layers.active} store={store} onDone={() => setTyping(null)} />}
           </Surface>
-          {open === 'options' && !presenting && <ToolOptions tool={tool} side={side} store={store} onClose={() => setOpen(null)} />}
+          {open === 'options' && !presenting && <ToolOptions tool={tool} side={side} store={store} onCards={() => makeCards('all')} onClose={() => setOpen(null)} />}
           {open === 'layers' && !presenting && <Layers value={layers} onChange={setLayers} side={side} onClose={() => setOpen(null)} />}
           {unreadable && (
             <p role="alert" className={styles.notice}><IconAlert />Some writing here was made in a newer UniNote. Update this one to see it. Nothing has been lost.</p>
           )}
-          {!presenting && <Corner store={store} total={count} saved={saved} endless={endless} />}
+          {!presenting && <Corner store={store} pages={pages} saved={saved} endless={endless} />}
           {presenting && <Presenter store={store} laser={laser} onLaser={setLaser} onEnd={() => setPresenting(false)} />}
+          {listening && !presenting && <Suspense><Listen item={item} pages={pages} store={store} wanted={listening} onClose={stopListening} /></Suspense>}
           {zoomBox && !presenting && <ZoomBox pages={pages} hand={hand} store={store} pictures={pictures} onMove={setZoomAt} onClose={() => setZoomBox(false)} />}
         </div>
         {beside && !presenting && <Beside item={item} shownId={beside.id} onShow={(id) => setBeside({ id })} onClose={() => setBeside(null)} />}
@@ -364,6 +478,16 @@ function Editor({ item, notebook, pages }: { item: Item; notebook: Notebook; pag
       {ask === 'link' && <PickItem title="Link to" paperId={item.paperId} skip={item.id} onPick={link} onClose={() => setAsk(null)} />}
       {ask === 'settings' && <WritingSettings onClose={() => setAsk(null)} />}
       {ask === 'export' && <ExportDialog pages={pages} title={item.title} endless={endless} hidden={layers.hidden} onClose={() => setAsk(null)} />}
+      <Suspense>
+        {taping && (
+          <TapeDialog
+            item={item} pages={pages} current={taping === 'all' ? (store.board?.current ?? 0) : pages.findIndex((p) => p.id === taping.pageId)} hidden={layers.hidden}
+            onClose={() => setTaping(null)} {...(taping === 'all' ? {} : { only: taping.ids })}
+          />
+        )}
+        {ask === 'read' && <ReadInk item={item} pages={pages} current={store.board?.current ?? 0} onClose={() => setAsk(null)} />}
+        {convert && <ConvertInk {...convert} onPlace={placeText} onClose={() => setConvert(null)} />}
+      </Suspense>
       {ask === 'keys' && <Shortcuts onClose={() => setAsk(null)} />}
       {ask === 'title' && <Rename item={item} onClose={() => setAsk(null)} />}
       {ask === 'page' && <AddPage notebook={notebook} pages={pages} after={store.board?.current ?? 0} onClose={() => setAsk(null)} onAdded={goTo} />}
@@ -397,9 +521,10 @@ function useWide() {
 }
 
 /** Zoom, which page this is, and whether it is saved. */
-function Corner({ store, total, saved, endless }: { store: BoardStore; total: number; saved: boolean; endless: boolean }) {
+function Corner({ store, pages, saved, endless }: { store: BoardStore; pages: InkPage[]; saved: boolean; endless: boolean }) {
   const percent = useBoard(store, (b: Board) => Math.round((b.scale / b.fitScale) * 100), 100);
   const current = useBoard(store, (b) => b.current, 0);
+  const doc = useDocument();
   return (
     <div className={styles.corner}>
       <span className={styles.wideOnly}>
@@ -407,7 +532,7 @@ function Corner({ store, total, saved, endless }: { store: BoardStore; total: nu
         <button type="button" className={styles.percent} aria-label={`${percent}%, fit to width`} onClick={() => store.board?.zoomFit()}>{percent}%</button>
         <IconButton icon={IconAdd} label="Zoom in" keys="mod+=" onClick={() => store.board?.zoomBy(1.25)} />
       </span>
-      <span className={styles.where}>{!endless && `Page ${current + 1} of ${total}`}</span>
+      <span className={styles.where}>{!endless && placeName(pages, current, doc)}</span>
       <span role="status" className={styles.unsaved}>{!saved && <><IconAlert />Not saved yet</>}</span>
     </div>
   );

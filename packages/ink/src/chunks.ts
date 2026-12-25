@@ -4,7 +4,7 @@ import type { ElementId } from './types';
 
 export type PartKey = `p${number}`;
 /** The fields of a stored chunk that ink cares about. */
-export type ChunkData = Pick<InkChunk, 'id' | 'startedAt'> & { [part: PartKey]: string };
+export type ChunkData = Pick<InkChunk, 'id' | 'startedAt' | 'heard'> & { [part: PartKey]: string };
 
 const PART = /^p\d+$/;
 export const partKeys = (chunk: object): PartKey[] =>

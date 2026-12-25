@@ -67,18 +67,17 @@ A year of 200 written lectures is about 80 MB of snapshot. Sync cuts snapshots i
 changed, so a finished chunk must stay exactly as it is. Only making room rewrites one, and only when it frees 4,000
 characters or more on that page.
 
-**Deleting frees nothing yet.** Deleting a handwritten note marks its item and notebook as deleted, and emptying Recently
-deleted does no more. All its pages and ink stay in the database, the change log and every snapshot: for one written hour, 730 KB, 1.0 MB and 390 KB. A student who deletes
-50 written lectures still carries about 36 MB on each device and 20 MB in Drive. For whoever adds real purging
-(milestone 10):
+**Deleting frees the ink later.** A deleted notebook is only marked. `features/ink/purge.ts` empties its ink 30 days after it
+was emptied from Recently deleted, or 60 days after it was deleted. An hour of writing is about 730 KB, plus 390 KB in Drive.
 
-- Ink belongs to a page by `pageId`, and a page to a notebook by `notebookId`. Nothing marks the pages or chunks
-  themselves, so start from items with `purgedAt`.
-- A device that was offline may still be writing on a deleted page, and `rescuePages` brings that page back. Purging is
-  safe only once every device has seen the deletion and has nothing older left to send.
-- Keep the chunk's record and set its parts to `''`. Do not remove the fields: a late copy would fill them again.
-- `rescuePages` counts parts by field, so emptied ones still count, as they should.
-- Lists of erased strokes are small (a few bytes for each run) and must stay for as long as the chunk does.
+- It runs a few minutes after opening. With an account it only runs when this device synced in the last 10 minutes, so that
+  it knows whether another device brought the notebook back.
+- The chunk's record stays and its parts become `''`. The fields are never removed: a late copy would fill them again.
+  `rescuePages` counts parts by field, so emptied ones still count. Lists of erased strokes inside a part go with it, which
+  is safe because everything the part added goes too.
+- **What is left for milestone 10:** a device that was offline for more than a month, brought the notebook back there and
+  only then connects gets it back with no ink in the parts that were emptied. Closing that gap needs to know when every
+  device last synced. Pages deleted one by one from a notebook that is kept are not emptied either.
 
 ### Changing the format
 
@@ -97,6 +96,8 @@ A newer app must add new parts and leave old ones in the format they had.
 | `brush`, `templates`, `paint` | What each pen, page and element looks like. The screen and PDF use the same code |
 | `board` | Many pages, scrolling and zoom, drawn in tiles. `timing` holds the time of recent frames |
 | `pad` | One page or part of one, without scrolling. The zoom box and `overlay` are made from it |
+| `under` | The pages of a document below the ink |
+| `words` | Lines and words in handwriting, and the stamp of what was read |
 | `pdf` | Vector PDF, with typed text that can be searched and room for hidden recognised words |
 
 Rules that came from real iPad bug reports are in `plan/HANDWRITING.md`. The ones easiest to break by accident:
@@ -132,16 +133,15 @@ written by an AI, so it would need checking against the original first.
 
 Nothing below needs a change in this package.
 
-- **Writing on a document page.** `createOverlay({ host, page, doc, options, on })`. The viewer gives an empty element
-  that covers each page and keeps its own scrolling and zoom. Only a pencil or mouse writes. Storage is ready for it: a
-  `notebooks` record with `itemId`, and one `inkPages` record for each document page.
-- **Recordings.** Every element has `at`, the time it was written, which moving and recolouring keep. `writtenAt(doc,
-  moment)` finds what was being written at a moment, and `span(doc)` gives the first and last.
+- **Writing on a document page.** The board takes `under`, which draws the pages of a document below the ink (`under.ts`).
+  It keeps a picture of each page near the screen and a sharp one of the part being looked at, and lets go of the rest.
+  `createOverlay` is for a single page that something else scrolls.
+- **Recordings.** `PageSession.open(db, pageId, { hearing })` notes on each chunk which recording was going on (`heard`).
+  `doc.heardAt(at)` gives the moment for an element's `at`. Ink that was already old when it was moved is not tied.
 - **Tape as cards.** `tapeCards(doc, page)` gives the strip and the part of the page to show. Draw it twice with
   `renderRegion`, with the tape on and revealed.
-- **Reading handwriting.** `strokesForReading(doc, area)` gives x, y and time lists, and `renderRegion` gives a picture.
-  In the app, add to `SELECTION_ACTIONS` in `features/ink/joins.ts` and it shows in the menu on every selection. PDF
-  pages take `words` for hidden text.
+- **Reading handwriting.** `words.ts`: `inkStamp` says whether ink changed since it was read, `bands` cuts tall pages up, and
+  `placeWords` works out roughly where each recognised word is.
 
 ## Could a small model read handwriting on the device?
 
@@ -174,6 +174,16 @@ chip, on the built app. 100 pages of invented writing, 66,618 strokes. **A real 
 | Write on a page of 5,604 strokes | 59 to 60 frames a second | No slowdown |
 | Scroll at reading speed | 52 to 54 frames a second | None set |
 | Flick quickly through pages | 44 to 45 frames a second | None set |
+
+On a PDF of 300 pages, measured on 26 December 2026 the same way, on a Snapdragon X Elite laptop:
+
+| | Result |
+|---|---|
+| Open it to write | 1.7 to 1.9 s |
+| Write on a page | 54 to 57 frames a second. Longest pause 0.33 s |
+| Write on a page of 912 strokes | 55 frames a second. Longest pause 0.35 s |
+| Scroll at reading speed, and flick | 45 frames a second. Longest pause 0.5 s, while a page of the PDF is drawn |
+| Canvases on screen | 45 MB, the same after 75 pages. Pictures of PDF pages come on top, at most about 75 MB |
 
 Without a graphics chip the drawing itself is several times slower.
 

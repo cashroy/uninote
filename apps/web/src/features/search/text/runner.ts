@@ -52,7 +52,8 @@ export function startReading(db: Database, files: FileStore): void {
     }
   };
   db.onChange((tables) => (tables.has('items') || tables.has('files')) && wake?.());
-  if (navigator.locks) void navigator.locks.request('uninote-text', run);
+  // For this library alone. A window with someone else's holds its own for as long as it is open.
+  if (navigator.locks) void navigator.locks.request(`uninote-text:${db.idb.name}`, run);
   else void run();
 }
 

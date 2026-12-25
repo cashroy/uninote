@@ -6,6 +6,10 @@ export interface Now {
   recordingId: string;
   /** Seconds of sound so far. It stands still while paused. */
   seconds: number;
+  paused: boolean;
+  /** Which piece of the recording this is, and how far into that: only this stays right after it was cut short. See `moments.ts`. */
+  segment: number;
+  into: number;
 }
 
 let ask: (() => Now | null) | undefined;

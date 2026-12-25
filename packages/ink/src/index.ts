@@ -16,3 +16,5 @@ export * from './session';
 export * from './shapes';
 export * from './templates';
 export * from './types';
+export * from './under';
+export * from './words';

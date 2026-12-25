@@ -118,6 +118,8 @@ export interface SourceRef {
   itemId: string;
   /** Page or slide, from 1. */
   page: number | null;
+  /** The handwritten page it came from, wherever that is now. Only for a student's own pages. */
+  inkPage?: string;
 }
 
 /** Something made from documents: a summary, explainer or formula sheet. */
@@ -324,6 +326,8 @@ export interface Recording extends RecordBase {
   recordedAt: Millis;
   /** Moments the student marked, earliest first. */
   marks: RecordingMark[];
+  /** How it was put together, for finding a moment that was noted while it was being made. Empty in older ones. */
+  parts: RecordingPart[];
   /** Written once, when all of it is ready. Later corrections are in `e0`, `e1` and so on. */
   transcript: TranscriptSegment[];
   /** `waiting` until a device that can make a transcript has done so. */
@@ -339,6 +343,15 @@ export interface Recording extends RecordBase {
    * and not a whole lecture, and two devices can fix different lines.
    */
   [line: `e${number}`]: { transcriptId: string; text: string } | null;
+}
+
+/** A piece of a recording. There are several when it was cut short and carried on. */
+export interface RecordingPart {
+  /** Counts from 0 in the order they were made. */
+  segment: number;
+  /** Where it starts and how long it is, in seconds. */
+  at: number;
+  seconds: number;
 }
 
 export interface RecordingMark {
@@ -385,6 +398,33 @@ export interface InkPage extends RecordBase {
    * still writing on it, and the page comes back.
    */
   partsWhenDeleted: number | null;
+  /** What was typed on the page, for search. Kept in step by whoever saves the page. */
+  typed: string;
+  /** What the handwriting says, once something has read it. The ink itself is never replaced. */
+  reading: InkReading | null;
+}
+
+export interface InkReading {
+  /** Markdown. The student may have corrected it. */
+  text: string;
+  /** Which ink was read (`inkStamp` in packages/ink). When it differs, there is newer writing. */
+  ink: string;
+  at: Millis;
+  /** The student corrected it, so it is never replaced unless they ask. */
+  edited?: true;
+}
+
+/** Writing that was done while something was being recorded. */
+export interface InkHeard {
+  recordingId: string;
+  /** From the first to the last thing written, by the clock of the device it was written on. */
+  from: Millis;
+  to: Millis;
+  /** The recording was in this piece of it at `from`, and this many seconds into that. See `Recording.parts`. */
+  segment: number;
+  seconds: number;
+  /** The recording was paused, so it stayed there. */
+  still?: true;
 }
 
 /**
@@ -397,7 +437,9 @@ export interface InkChunk extends RecordBase {
   startedAt: Millis;
   /** Ids of the files used by pictures in here. */
   files: string[];
-  [part: `p${number}`]: string;
+  /** What was being recorded meanwhile. Left out when nothing was. */
+  heard?: InkHeard[];
+  [part: `p${number}`]: string | undefined;
 }
 
 /** One synced preference. `id` is the name; see settings.ts for the list. */
@@ -517,7 +559,7 @@ export const TABLES = {
   recordings: table<'recordings'>()({
     indexes: ['paperId', 'fileId'],
     defaults: {
-      fileId: null, durationSeconds: 0, marks: [] as RecordingMark[], transcript: [] as TranscriptSegment[],
+      fileId: null, durationSeconds: 0, marks: [] as RecordingMark[], parts: [] as RecordingPart[], transcript: [] as TranscriptSegment[],
       transcriptState: 'none' as Recording['transcriptState'], transcriptId: null, language: 'en', transcriptBy: null as Recording['transcriptBy'],
     },
   }),
@@ -534,7 +576,8 @@ export const TABLES = {
   inkPages: table<'inkPages'>()({
     indexes: ['notebookId'],
     defaults: {
-      template: 'blank' as PageTemplate, colour: 'white' as PageColour, turned: 0 as InkPage['turned'], docPage: null, partsWhenDeleted: null,
+      template: 'blank' as PageTemplate, colour: 'white' as PageColour, turned: 0 as InkPage['turned'], docPage: null, partsWhenDeleted: null, typed: '',
+      reading: null as InkPage['reading'],
     },
   }),
   inkChunks: table<'inkChunks'>()({ indexes: ['pageId', 'files'], defaults: { files: [] as string[] } }),

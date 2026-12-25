@@ -32,7 +32,7 @@ export async function finishSession(db: Database, files: FileStore, session: Ses
     if (segments.filter((b) => b.size).length > 1) return finishApart(db, files, session, segments);
     whole = { blob, ending: /mp4/.test(blob.type) ? 'm4a' : 'webm', seconds: secondsOf(session), offsets: offsetsOf(session) };
   }
-  await keep(db, files, session, whole);
+  await keep(db, files, session, whole, session.segments.map((_, i) => i));
   await store.remove(session);
   return session.itemId;
 }
@@ -52,22 +52,27 @@ async function finishApart(db: Database, files: FileStore, session: Session, seg
       // The first keeps the ids, which the notes point at. The others are made from it, so that a repeat makes the same ones.
       ...(first ? { id: `${session.id}-${i}`, itemId: `${session.itemId}-${i}`, title: `${session.title}, part ${i + 1}` } : {}),
     };
-    await keep(db, files, own, whole);
+    await keep(db, files, own, whole, [i]);
     first ??= own.itemId;
   }
   await new SessionStore(db).remove(session);
   return first;
 }
 
-async function keep(db: Database, files: FileStore, session: Session, whole: Whole) {
+async function keep(db: Database, files: FileStore, session: Session, whole: Whole, segments: readonly number[]) {
   const { id, itemId, paperId, week, title, startedAt } = session;
   const { file } = await files.add(whole.blob, `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Recording'}.${whole.ending}`);
   const language = (await db.local.get<string>('transcribe', 'language')) ?? 'en';
+  // For anything tied to a moment while it was being made, such as ink. An empty piece has no length.
+  const parts = segments.map((segment, i) => {
+    const at = whole.offsets[i] ?? 0;
+    return { segment, at, seconds: Math.max(0, (whole.offsets[i + 1] ?? whole.seconds) - at) };
+  });
   await db.write(async (tx) => {
     if (!(await tx.recordings.get(id, { deleted: 'include' }))) {
       await tx.recordings.create({
         id, paperId, title, fileId: file.id, recordedAt: startedAt, durationSeconds: Math.round(whole.seconds * 10) / 10,
-        marks: placeMarks(session, whole.offsets), transcriptState: 'waiting', language,
+        marks: placeMarks(session, whole.offsets), parts, transcriptState: 'waiting', language,
       });
     }
     if (!(await tx.items.get(itemId, { deleted: 'include' }))) {
