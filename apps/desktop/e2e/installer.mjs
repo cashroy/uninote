@@ -34,11 +34,18 @@ export function updatesFrom(folder, asked) {
 }
 
 let port = 9340;
+const running = new Set();
+/** For a test that failed: an app that is still open cannot be removed. */
+export const stopCopies = () => {
+  for (const { pid } of running) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+  return wait(running.size ? 1500 : 0);
+};
 /** Starts an installed copy and looks inside through its debugging port, because it refuses Playwright's usual way in. */
 export async function startCopy(exe, env, args = []) {
   const at = ++port;
   const child = spawn(exe, [`--remote-debugging-port=${at}`, ...args], { env, stdio: 'ignore' });
-  const gone = new Promise((done) => child.once('exit', done));
+  running.add(child);
+  const gone = new Promise((done) => child.once('exit', done)).then(() => running.delete(child));
   let browser;
   await until('the app to start', async () => (browser = await chromium.connectOverCDP(`http://127.0.0.1:${at}`).catch(() => null)), 40);
   await until('its window', () => browser.contexts()[0]?.pages().length > 0);

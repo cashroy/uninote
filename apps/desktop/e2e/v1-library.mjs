@@ -17,9 +17,9 @@ export function library(root, many) {
     ...Array.from({ length: many }, (_, i) => doc(`m${i}`, 'Readings', `Reading ${i}.txt`, `Reading number ${i}. `.repeat(20_000))),
     { ...doc('gone', 'Readings', 'x.txt', 'x'), fileName: 'Lost.pdf', absPath: path.join(base, 'Readings/Lost.pdf') },
   ];
-  put('settings.json', JSON.stringify({ theme: 'dark', githubToken: 'ghp_made_up_secret', geminiKey: 'made-up-gemini-secret' }));
+  put('settings.json', JSON.stringify({ onboarded: true, theme: 'dark', githubToken: 'ghp_made_up_secret', geminiKey: 'made-up-gemini-secret' }));
   put('library.json', JSON.stringify({
-    years: [{ id: 'y1', name: '2026', semesters: [{ id: 's1', name: 'Semester A', papers: [{ id: 'p1', code: 'COMPX101', name: 'Programming' }] }] }], docs,
+    tests: [], years: [{ id: 'y1', name: '2026', semesters: [{ id: 's1', name: 'Semester A', papers: [{ id: 'p1', code: 'COMPX101', name: 'Programming' }] }] }], docs,
     todos: [{ id: 'k1', text: 'Buy a pen', done: false }], timetable: { entries: [], termStart: '2026-03-02', termEnd: '2026-06-12', breaks: [] },
   }));
 }

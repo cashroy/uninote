@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { shot, test } from './app.mjs';
-import { installed, run, startCopy, until, updatesFrom, wait } from './installer.mjs';
+import { installed, run, startCopy, stopCopies, until, updatesFrom, wait } from './installer.mjs';
 import { library, print } from './v1-library.mjs';
 
 const [first, next] = process.argv.slice(2);
@@ -30,6 +30,7 @@ await test('From version 1 to version 2', async (folder, after) => {
     const remove = path.join(home, 'Uninstall UniNote Trial.exe');
     if (existsSync(remove)) run(remove, `_?=${home}`);
   });
+  after(stopCopies);
   assert.ok(installed('1.18.0'));
   let { page, close } = await startCopy(exe, env);
   await page.getByText('COMPX101').first().waitFor();

@@ -76,7 +76,12 @@ export async function test(name, run) {
     console.log(`${name}: pass`);
   } finally {
     for (const f of undo.reverse()) await Promise.resolve(f()).catch(() => undefined);
-    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      // Windows can hold on to the folder of a program that just ended. It is in the temporary files either way.
+      console.log(`Left behind: ${folder}`);
+    }
   }
 }
 

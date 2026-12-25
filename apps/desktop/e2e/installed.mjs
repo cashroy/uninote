@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { begin, count, shot, test } from './app.mjs';
-import { installed, REG, reg, run, startCopy, until, updatesFrom, wait } from './installer.mjs';
+import { installed, REG, reg, run, startCopy, stopCopies, until, updatesFrom, wait } from './installer.mjs';
 
 const [first, next] = process.argv.slice(2);
 assert.match(path.basename(first ?? ''), /^UniNote-Trial-Setup-/, 'Only a trial copy may be installed by a test');
@@ -28,6 +28,7 @@ await test('Installed copy', async (folder, after) => {
     const remove = path.join(home, 'Uninstall UniNote Trial.exe');
     if (existsSync(remove)) run(remove, `_?=${home}`);
   });
+  after(stopCopies);
   assert.match(reg('query', `${REG}\\UniNote Trial.File\\shell\\open\\command`, '/ve').stdout, /UniNote Trial\.exe" "%1"/);
   assert.equal(reg('query', `${REG}\\.pdf\\OpenWithProgids`, '/v', 'UniNote Trial.File').status, 0);
   for (const file of ['LICENSE.electron.txt', 'LICENSES.chromium.html', 'resources/web/licences.txt', 'resources/web/models/LICENCES.txt', 'resources/app-update.yml']) assert.ok(existsSync(path.join(home, file)), `${file} is missing`);

@@ -1,12 +1,17 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { CHUNK, filesIn, Shelf } from '../src/shelf';
 
 vi.mock('electron', () => ({ app: {}, dialog: {}, ipcMain: {} }));
 const { placeOf, readLibrary, walk, withPlaces } = await import('../src/v1');
-const folder = () => mkdtempSync(path.join(tmpdir(), 'uninote-'));
+const made: string[] = [];
+const folder = () => {
+  made.push(mkdtempSync(path.join(tmpdir(), 'uninote-')));
+  return made.at(-1)!;
+};
+afterAll(() => made.forEach((f) => rmSync(f, { recursive: true, force: true, maxRetries: 3 })));
 
 describe('files the page may read', () => {
   it('reads by name in pieces, and never says where a file is', async () => {
@@ -45,7 +50,7 @@ describe('reading a version 1 library', () => {
     ['/UniNote/library/2026/UniNote/library/x.pdf', 'library/x.pdf'],
   ])('cuts %s down to %s', (address, place) => expect(placeOf(address)).toBe(place));
 
-  function made() {
+  function library() {
     const root = folder();
     mkdirSync(path.join(root, 'library/2026/A/COMPX101/Notes'), { recursive: true });
     mkdirSync(path.join(root, 'text'));
@@ -58,7 +63,7 @@ describe('reading a version 1 library', () => {
   const all = (dir: string): string[] => readdirSync(dir, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name)).map((f) => `${f} ${statSync(f).mtimeMs} ${readFileSync(f, 'hex')}`);
 
   it('gives the page the list, the files and two settings, and changes nothing', async () => {
-    const [root, shelf] = [made(), new Shelf()];
+    const [root, shelf] = [library(), new Shelf()];
     const before = all(root);
     const result = await readLibrary(root, shelf);
     if (!result.ok) throw new Error(result.reason);
@@ -68,7 +73,7 @@ describe('reading a version 1 library', () => {
     expect(all(root)).toEqual(before);
   });
   it('waits for version 1 to finish writing its list', async () => {
-    const root = made();
+    const root = library();
     const whole = readFileSync(path.join(root, 'library.json'), 'utf8');
     writeFileSync(path.join(root, 'library.json'), whole.slice(0, 20));
     setTimeout(() => writeFileSync(path.join(root, 'library.json'), whole), 40);
@@ -78,7 +83,7 @@ describe('reading a version 1 library', () => {
     expect(await readLibrary(path.join(root, 'nowhere'), new Shelf(), 1)).toEqual({ ok: false, reason: 'none' });
   });
   it('does not follow links out of the folder', async () => {
-    const [root, outside] = [made(), folder()];
+    const [root, outside] = [library(), folder()];
     writeFileSync(path.join(outside, 'private.txt'), 'x');
     // A junction, which Windows lets anyone make.
     symlinkSync(outside, path.join(root, 'library', 'out'), 'junction');
