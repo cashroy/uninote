@@ -50,8 +50,6 @@ export interface GenerateRequest<T> {
 
 export type AiUnavailable =
   | { reason: 'not-set-up' }
-  /** The built-in AI cannot be reached from the desktop app yet. */
-  | { reason: 'not-on-desktop' }
   | { reason: 'signed-out' }
   | { reason: 'offline' }
   /** `resetsAt` is epoch milliseconds. `everyone`: it was the shared part that ran out, not the student's own. */
@@ -92,6 +90,8 @@ export class AiError extends Error {
   readonly problem: AiProblem;
   readonly resetsAt: number | undefined;
   readonly everyone: boolean;
+  /** Which engine it came from, so that the words can name the right company. Set by whoever chose the engine. */
+  engine: EngineId | undefined;
   constructor(problem: AiProblem, message: string = problem, { resetsAt, everyone = false }: { resetsAt?: number; everyone?: boolean } = {}) {
     super(message);
     this.name = 'AiError';

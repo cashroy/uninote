@@ -148,6 +148,8 @@ const randomMark = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) 
 export const BUILTIN_MAX_INPUT = 26_000;
 /** Far below what the model takes, because a phone has to send it. */
 export const GEMINI_MAX_INPUT = 600_000;
+/** The student pays for what is sent, so less than Claude could read. About 100,000 tokens. */
+export const CLAUDE_MAX_INPUT = 400_000;
 /** A picture is made smaller than this before it is sent. */
 export const MAX_IMAGE_BYTES = 900_000;
 /** Google takes 20 MB in one request, and audio grows by a third on the way. */

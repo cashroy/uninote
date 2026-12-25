@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { answerSchema, BuiltinEngine, GeminiEngine, speechSchema, testGeminiKey, textSchema } from '../src';
+import { answerSchema, BuiltinEngine, ClaudeEngine, type ClaudeReply, GeminiEngine, speechSchema, testGeminiKey, textSchema } from '../src';
 import { fakeReply } from '../src/fake';
 
 const KEY = 'pretend-key-for-tests';
@@ -87,6 +87,44 @@ describe('Gemini with the student’s own key', () => {
   });
 });
 
+describe('Claude with the student’s own key', () => {
+  const answered = (text: string, stop = 'end_turn'): ClaudeReply => ({ status: 200, body: JSON.stringify({ text, stop }) });
+  const engine = (reply: ClaudeReply, hasKey = true) => {
+    const asked = vi.fn(async () => reply);
+    return { asked, engine: new ClaudeEngine({ hasKey: async () => hasKey, model: async () => 'claude-opus-5-6', ask: asked, online: () => true }) };
+  };
+  it('asks for the shape it needs, and leaves out the ids of the student’s things', async () => {
+    const c = engine(answered(fakeReply('answer', ask.input)));
+    expect(await c.engine.generate(ask)).toMatchObject({ covered: true });
+    expect(c.asked).toHaveBeenCalledWith(expect.objectContaining({ model: 'claude-opus-5-6', jsonSchema: answerSchema.jsonSchema }), undefined);
+    expect(JSON.stringify(c.asked.mock.calls)).not.toContain('secret-item-id');
+  });
+  it('does nothing without a key, and takes no sound', async () => {
+    const c = engine(answered('x'), false);
+    expect(await c.engine.availability()).toEqual({ ok: false, reason: 'not-set-up' });
+    await expect(c.engine.generate(ask)).rejects.toMatchObject({ problem: 'not-set-up' });
+    await expect(engine(answered('x')).engine.generate({ task: 'transcribe', input: { request: '' }, schema: speechSchema, audio: new Blob(['x']) })).rejects.toMatchObject({ problem: 'not-set-up' });
+    expect(c.asked).not.toHaveBeenCalled();
+  });
+  it.each([
+    [0, {}, 'offline'], [401, { error: 'authentication_error' }, 'key'], [403, { error: 'permission_error' }, 'key'], [400, { error: 'billing_error' }, 'billing'],
+    [429, { error: 'rate_limit_error' }, 'allowance-used'], [529, { error: 'overloaded_error' }, 'busy'], [413, {}, 'too-long'], [400, { error: 'invalid_request_error' }, 'failed'],
+  ])('knows what %i means', async (status, body, problem) => {
+    const c = engine({ status, body: JSON.stringify(body) });
+    await expect(c.engine.generate(ask)).rejects.toMatchObject({ problem });
+    expect(c.asked).toHaveBeenCalledTimes(1);
+  });
+  it('never uses an answer that was refused, cut short or in the wrong shape', async () => {
+    const whole = fakeReply('answer', ask.input);
+    await expect(engine(answered(whole, 'refusal')).engine.generate(ask)).rejects.toMatchObject({ problem: 'refused' });
+    for (const stop of ['max_tokens', 'schema_enforcement_failed']) {
+      const c = engine(answered(whole, stop));
+      await expect(c.engine.generate(ask)).rejects.toMatchObject({ problem: 'bad-output' });
+      expect(c.asked).toHaveBeenCalledTimes(2);
+    }
+  });
+});
+
 describe('the built-in AI', () => {
   const allowance = { left: 200, limit: 400, resetsAt: 5 };
   it('sends the task and text but not the ids of the student’s things, and reports what is left', async () => {
@@ -97,10 +135,10 @@ describe('the built-in AI', () => {
     expect(JSON.stringify(c.calls[0]!.body)).not.toContain('secret-item-id');
     expect(onAllowance).toHaveBeenCalledWith(allowance);
   });
-  it('asks nothing of the Worker while signed out, offline or in the desktop app', async () => {
+  it('asks nothing of the Worker while signed out, or offline', async () => {
     const c = caller(() => json({}));
-    const states = [{ signedIn: () => false }, { signedIn: () => true, online: () => false }, { signedIn: () => true, desktop: true }];
-    expect(await Promise.all(states.map(async (s) => (await new BuiltinEngine({ fetch: c.fetch, ...s }).availability() as { reason: string }).reason))).toEqual(['signed-out', 'offline', 'not-on-desktop']);
+    const states = [{ signedIn: () => false }, { signedIn: () => true, online: () => false }];
+    expect(await Promise.all(states.map(async (s) => (await new BuiltinEngine({ fetch: c.fetch, ...s }).availability() as { reason: string }).reason))).toEqual(['signed-out', 'offline']);
     expect(c.calls).toHaveLength(0);
   });
   it('knows its own limit from everyone’s, and refuses text that is too long before sending it', async () => {

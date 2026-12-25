@@ -63,9 +63,7 @@ export default function CalendarSettings() {
 
   return (
     <div className={styles.settings}>
-      {window.uninote ? (
-        <p>The calendar link works in the web version of UniNote for now. Here you can add a calendar file.</p>
-      ) : saved ? (
+      {saved ? (
         <>
           <div>
             <p><strong>Connected to {siteOf(saved.link)}</strong></p>
@@ -113,12 +111,11 @@ export default function CalendarSettings() {
           <div className={styles.buttons}><Button type="submit" disabled={busy || !link.trim()}>{busy ? 'Connecting' : 'Connect'}</Button></div>
         </form>
       )}
-      {!window.uninote && (
-        <p className={styles.note}>
-          The link is private: anyone who has it can read your Moodle calendar. It stays on this device and does not sync, so add it on
-          each device that should check for changes. The dates it brings in do sync. UniNote’s server passes the link to your Moodle and keeps no copy.
-        </p>
-      )}
+      <p className={styles.note}>
+        The link is private: anyone who has it can read your Moodle calendar. It stays on this device and does not sync, so add it on
+        each device that should check for changes. The dates it brings in do sync.{' '}
+        {window.uninote ? 'This computer asks your Moodle directly.' : 'UniNote’s server passes the link to your Moodle and keeps no copy.'}
+      </p>
       {notes.length > 0 && <ul className={styles.note} role="status">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {courses.length > 0 && papers.length > 0 && (
         <fieldset className={styles.days}>

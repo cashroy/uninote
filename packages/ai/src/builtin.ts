@@ -3,11 +3,10 @@ import { BUILTIN_MAX_INPUT } from './tasks';
 import { AiError, type AiAvailability, type AiEngine, type AiProblem, type Allowance, type GenerateRequest } from './types';
 
 export interface BuiltinOptions {
+  /** The desktop app passes its own, because its page has no address the Worker would answer. */
   fetch?: typeof fetch;
   /** Whether someone is signed in on this device, so that nothing is asked of the Worker when not. */
   signedIn: () => boolean;
-  /** The desktop app has its own address and sign-in, which the Worker does not take yet. */
-  desktop?: boolean;
   online?: () => boolean;
   /** Told what is left after each answer. */
   onAllowance?: (allowance: Allowance) => void;
@@ -47,8 +46,7 @@ export class BuiltinEngine implements AiEngine {
   }
 
   async availability(): Promise<AiAvailability> {
-    const { desktop, signedIn, online = () => navigator.onLine } = this.options;
-    if (desktop) return { ok: false, reason: 'not-on-desktop' };
+    const { signedIn, online = () => navigator.onLine } = this.options;
     if (!signedIn()) return { ok: false, reason: 'signed-out' };
     if (!online()) return { ok: false, reason: 'offline' };
     try {
