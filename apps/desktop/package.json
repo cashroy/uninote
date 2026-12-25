@@ -15,7 +15,9 @@
     "e2e": "node build.mjs && node e2e/persistence.mjs && node e2e/sync.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11"
   }
 }

@@ -62,7 +62,7 @@ async function control(request) {
 
 const env = {
   GOOGLE_CLIENT_ID: 'fake-web-client', GOOGLE_CLIENT_SECRET: 'fake-web-secret', AUTH_KEYS: `dev:${randomBytes(32).toString('base64')}`,
-  PUBLIC_ORIGIN: origin, FAKE_GOOGLE_URL: fakeUrl,
+  GOOGLE_DESKTOP_CLIENT_ID: 'fake-desktop-client', PUBLIC_ORIGIN: origin, FAKE_GOOGLE_URL: fakeUrl,
   FAKE_AI: '1', AI_ALLOWANCE: pretendAllowance(AiAllowance), ...(option('ai-share') ? { AI_PERSON_DAILY: option('ai-share') } : {}),
 };
 const workerUrl = option('worker');

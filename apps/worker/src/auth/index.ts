@@ -1,6 +1,7 @@
 import { type Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { App, Env } from '../env';
+import { readDesktopToken } from './desktop';
 import { type Account, Google, GoogleError, hasDrive } from './google';
 import { type Keys, open, randomText, readKeys, seal } from './seal';
 
@@ -51,12 +52,25 @@ async function setup(c: C): Promise<Setup | undefined> {
 
 const readSession = (c: C, keys: Keys) => open<Session>(getCookie(c, cookieName(c, 'session')), 'session', keys);
 
+const bearer = (c: C) => /^Bearer ([\w.-]+)$/.exec(c.req.header('Authorization') ?? '')?.[1];
+
+/**
+ * Whether this comes from the desktop app, by how it asks. It proves nothing yet: `whoIsAsking` checks the token.
+ * It is safe next to `sameSiteOnly` because a page on another site cannot add this header: its browser asks us
+ * first, and we never say yes. Such a request is never let in by the cookie instead.
+ */
+export const fromDesktop = (c: C): boolean => c.req.header('Authorization') !== undefined && c.req.header('Origin') === undefined;
+
 /**
  * For other parts of the Worker: who is asking, or null when nobody is signed in. It only reads the
- * cookie, so it is quick, but it does not notice when access was removed at Google.
- * Pair it with `sameSiteOnly` on anything that changes something or costs something.
+ * cookie or the desktop app's token, so it is quick, but it does not notice when access was removed at Google.
+ * Pair it with `sameSiteOnly`, or `fromDesktop`, on anything that changes something or costs something.
  */
 export async function whoIsAsking(c: C): Promise<{ id: string } | null> {
+  if (c.req.header('Authorization') !== undefined) {
+    const token = bearer(c);
+    return token ? readDesktopToken(token, c.env, originOf(c)) : null;
+  }
   if (!c.env.AUTH_KEYS) return null;
   const session = await readSession(c, await readKeys(c.env.AUTH_KEYS));
   return session ? { id: session.value.account.id } : null;

@@ -264,6 +264,7 @@ export class FakeGoogle {
 
   private async route(path: string, url: URL, request: Request, grant: Grant | null): Promise<Response> {
     if (path === '/token' && request.method === 'POST') return this.token(new URLSearchParams(await request.text()));
+    if (path === '/oauth2/v3/certs') return this.certs();
     if (path === '/revoke' && request.method === 'POST') return this.revoke(new URLSearchParams(await request.text()).get('token') ?? url.searchParams.get('token') ?? '');
     if (!grant) throw fail(404, 'notFound');
     const user = this.user(grant.user);
@@ -501,7 +502,7 @@ export class FakeGoogle {
     if (form.get('grant_type') === 'refresh_token') {
       const grant = this.refresh.get(form.get('refresh_token') ?? '');
       if (!grant || grant.client !== client || grant.expires < now) throw refuse('invalid_grant');
-      return json(this.accessFor(grant));
+      return json({ ...this.accessFor(grant), id_token: await this.idToken(grant) });
     }
     if (form.get('grant_type') !== 'authorization_code') throw refuse('unsupported_grant_type');
     const code = this.codes.get(form.get('code') ?? '');
@@ -511,13 +512,34 @@ export class FakeGoogle {
     const grant: Grant = { user: code.user, scopes: code.scopes, client: code.client, expires: now + (this.testing ? 7 * DAY : 180 * DAY) };
     const refresh = this.secret('rt');
     this.refresh.set(refresh, grant);
-    const user = this.user(code.user);
+    return json({ ...this.accessFor(grant), refresh_token: refresh, id_token: await this.idToken(grant, code.nonce) });
+  }
+
+  /** Signed for real, with a key that is made up each time, so that whoever checks it can be tested. */
+  private signing: Promise<CryptoKeyPair> | undefined;
+  private signer(): Promise<CryptoKeyPair> {
+    return (this.signing ??= crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify'],
+    ) as Promise<CryptoKeyPair>);
+  }
+
+  /** Public, so that tests can make one for anybody. */
+  async idToken(grant: { user: string; client: string }, nonce?: string, more: object = {}): Promise<string> {
+    const user = this.user(grant.user);
+    const now = Math.floor(this.o.now() / 1000);
     const claims = {
-      iss: 'https://accounts.google.com', aud: client, sub: user.id, email: user.email, email_verified: true,
-      name: user.email.split('@')[0]!.replace(/^./, (c) => c.toUpperCase()), nonce: code.nonce, iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 3600,
+      iss: 'https://accounts.google.com', aud: grant.client, sub: user.id, email: user.email, email_verified: true,
+      name: user.email.split('@')[0]!.replace(/^./, (c) => c.toUpperCase()), ...(nonce ? { nonce } : {}), iat: now, exp: now + 3600, ...more,
     };
     const part = (o: object) => base64url(new TextEncoder().encode(JSON.stringify(o)));
-    return json({ ...this.accessFor(grant), refresh_token: refresh, id_token: `${part({ alg: 'RS256', typ: 'JWT' })}.${part(claims)}.fake` });
+    const said = `${part({ alg: 'RS256', typ: 'JWT', kid: 'fake-key' })}.${part(claims)}`;
+    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', (await this.signer()).privateKey, new TextEncoder().encode(said));
+    return `${said}.${base64url(new Uint8Array(signature))}`;
+  }
+
+  private async certs(): Promise<Response> {
+    const { n, e } = (await crypto.subtle.exportKey('jwk', (await this.signer()).publicKey)) as JsonWebKey;
+    return new Response(JSON.stringify({ keys: [{ kty: 'RSA', alg: 'RS256', use: 'sig', kid: 'fake-key', n, e }] }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=3600' } });
   }
 
   private accessFor(grant: Grant) {

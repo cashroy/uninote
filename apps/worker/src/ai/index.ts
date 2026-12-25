@@ -1,6 +1,6 @@
 import { type AiInput, type AiTask, BUILTIN_MAX_INPUT, buildPrompt, MAX_IMAGE_BYTES, sizeOf, TASKS } from '@uninote/ai/server';
 import { type Context, Hono } from 'hono';
-import { sameSiteOnly, whoIsAsking } from '../auth';
+import { fromDesktop, sameSiteOnly, whoIsAsking } from '../auth';
 import type { App } from '../env';
 import type { Ask } from './allowance';
 import type { Held, Left, Limits } from './ledger';
@@ -105,7 +105,7 @@ function readRequest(body: unknown): { task: AiTask; input: AiInput; image?: { t
 }
 
 ai.use('*', async (c, next) => {
-  if (!sameSiteOnly(c)) return c.json({ error: 'wrong_origin' }, 403);
+  if (!sameSiteOnly(c) && !fromDesktop(c)) return c.json({ error: 'wrong_origin' }, 403);
   await next();
 });
 
