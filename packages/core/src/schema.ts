@@ -385,6 +385,32 @@ export interface InkPage extends RecordBase {
    * still writing on it, and the page comes back.
    */
   partsWhenDeleted: number | null;
+  /** What was typed on the page, for search. Kept in step by whoever saves the page. */
+  typed: string;
+  /** What the handwriting says, once something has read it. The ink itself is never replaced. */
+  reading: InkReading | null;
+}
+
+export interface InkReading {
+  /** Markdown. The student may have corrected it. */
+  text: string;
+  /** Which ink was read (`inkStamp` in packages/ink). When it differs, there is newer writing. */
+  ink: string;
+  at: Millis;
+  /** The student corrected it, so it is never replaced unless they ask. */
+  edited?: true;
+}
+
+/** Writing that was done while something was being recorded. */
+export interface InkHeard {
+  recordingId: string;
+  /** From the first to the last thing written, by the clock of the device it was written on. */
+  from: Millis;
+  to: Millis;
+  /** Where the recording was at `from`, in seconds. */
+  seconds: number;
+  /** The recording was paused, so it stayed there. */
+  still?: true;
 }
 
 /**
@@ -397,7 +423,9 @@ export interface InkChunk extends RecordBase {
   startedAt: Millis;
   /** Ids of the files used by pictures in here. */
   files: string[];
-  [part: `p${number}`]: string;
+  /** What was being recorded meanwhile. Left out when nothing was. */
+  heard?: InkHeard[];
+  [part: `p${number}`]: string | undefined;
 }
 
 /** One synced preference. `id` is the name; see settings.ts for the list. */
@@ -534,7 +562,8 @@ export const TABLES = {
   inkPages: table<'inkPages'>()({
     indexes: ['notebookId'],
     defaults: {
-      template: 'blank' as PageTemplate, colour: 'white' as PageColour, turned: 0 as InkPage['turned'], docPage: null, partsWhenDeleted: null,
+      template: 'blank' as PageTemplate, colour: 'white' as PageColour, turned: 0 as InkPage['turned'], docPage: null, partsWhenDeleted: null, typed: '',
+      reading: null as InkPage['reading'],
     },
   }),
   inkChunks: table<'inkChunks'>()({ indexes: ['pageId', 'files'], defaults: { files: [] as string[] } }),

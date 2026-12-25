@@ -22,6 +22,8 @@ export interface Prefs {
   paper: PaperChoice & { layout: 'pages' | 'endless' };
   /** Whether the tip about drawing with a finger has been shown. */
   fingerTip: boolean;
+  /** Read new handwriting without being asked, which uses the day's AI. */
+  autoRead: boolean;
 }
 
 /** Nothing smaller than an iPad works with an Apple Pencil, so there a finger is the only pen. */
@@ -39,7 +41,7 @@ export const defaultPrefs = (): Prefs => ({
   tape: { colour: '#e3b341', width: 22 },
   text: { size: 16, colour: '#0b0b0b' },
   paper: { template: 'ruled', colour: 'white', landscape: false, layout: 'pages' },
-  fingerTip: false,
+  fingerTip: false, autoRead: false,
 });
 
 export async function readPrefs(db: Database): Promise<Prefs> {

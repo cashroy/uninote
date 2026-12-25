@@ -83,7 +83,7 @@ export class RecorderService {
     this.files = files;
     this.store = new SessionStore(db);
     void db.local.get<string>('recorder', 'mic').then((id) => (this.mic ??= id ?? null));
-    answerNow(() => (this.view.session && ['recording', 'paused', 'interrupted'].includes(this.view.phase) ? { recordingId: this.view.session.id, seconds: this.seconds() } : null));
+    answerNow(() => (this.view.session && ['recording', 'paused', 'interrupted'].includes(this.view.phase) ? { recordingId: this.view.session.id, seconds: this.seconds(), paused: this.view.phase !== 'recording' } : null));
   }
 
   get = () => this.view;

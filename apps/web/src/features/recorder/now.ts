@@ -6,6 +6,7 @@ export interface Now {
   recordingId: string;
   /** Seconds of sound so far. It stands still while paused. */
   seconds: number;
+  paused: boolean;
 }
 
 let ask: (() => Now | null) | undefined;

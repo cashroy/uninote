@@ -61,7 +61,7 @@ function Consent({ engine }: { engine: Choice }) {
     <section className={styles.notice} aria-labelledby="ai-consent">
       <h3 id="ai-consent" ref={heading}>Before anything is sent</h3>
       <dl className={styles.terms}>
-        <div><dt>What is sent</dt><dd>What you ask, and the pages of your documents it needs. For a scan, the photo.{gemini ? ' For a transcript, the recording.' : ''} Only when you ask for something.</dd></div>
+        <div><dt>What is sent</dt><dd>What you ask, and the pages of your documents it needs. For a scan or handwriting, a picture of it.{gemini ? ' For a transcript, the recording.' : ''} Only when you ask for something.</dd></div>
         {gemini
           ? <div><dt>Where it goes</dt><dd>From this device to Google, with your own key. UniNote never sees it. Any cost is between you and Google.</dd></div>
           : <div><dt>Where it goes</dt><dd>Through UniNote&apos;s server to Cloudflare, which runs the AI. UniNote keeps no copy, and Cloudflare says it does not keep it or train on it. Your name and email are not passed on.</dd></div>}

@@ -2,12 +2,13 @@ import type { InkPage } from '@uninote/core';
 import type { PageDoc, Tape } from '@uninote/ink';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
 import { type OverlayPage, type PageOverlayProps, useShownPages } from '../viewer/overlay';
 import { notebookIdOf, pageIdOf } from './document';
 import styles from './ink.module.css';
+import { useFound } from './Marks';
 import { listPages } from './notebooks';
 
 /** What was written on a document, while it is being read. The drawing code only loads when there is something to draw. */
@@ -25,6 +26,7 @@ function Written({ itemId, pages, stored }: { itemId: string; pages: PageOverlay
     return createPortal(
       <>
         {ink && <InkOn key={ink.id} pageId={ink.id} page={page} />}
+        {ink && <Found ink={ink} page={page} />}
         {own.length > 0 && (
           <Link className={styles.ownPages} to={paths.write({ id: itemId }, { at: own[0]!.id })} replace>
             {own.length === 1 ? '1 page of yours here' : `${own.length} pages of yours here`}
@@ -34,6 +36,16 @@ function Written({ itemId, pages, stored }: { itemId: string; pages: PageOverlay
       page.element, page.number,
     );
   });
+}
+
+/** Handwritten words that were searched for, on the page the search opened. */
+function Found({ ink, page }: { ink: InkPage; page: OverlayPage }) {
+  const [query] = useSearchParams();
+  const boxes = useFound(ink, Number(query.get('page')) === page.number ? query.get('text') : null);
+  const { width, height } = page.size;
+  return boxes.map((b, i) => (
+    <div key={i} className={styles.mark} data-mark style={{ left: `${(b.x / width) * 100}%`, top: `${(b.y / height) * 100}%`, width: `${(b.width / width) * 100}%`, height: `${(b.height / height) * 100}%` }} />
+  ));
 }
 
 const load = () => Promise.all([import('@uninote/ink'), import('./pictures')]);

@@ -201,7 +201,7 @@ export class TranscribeQueue {
       for (;;) {
         woken = false;
         const next = await this.next().catch(() => undefined);
-        if (next) await this.make(next).catch(console.warn);
+        if (next) await alone(() => this.make(next)).catch(console.warn);
         else if (!woken) {
           await new Promise<void>((resolve) => {
             rouse = resolve;
@@ -211,7 +211,8 @@ export class TranscribeQueue {
         }
       }
     };
-    if (typeof navigator !== 'undefined' && navigator.locks) void navigator.locks.request('uninote-transcribe', run);
+    // One window for each library, for as long as it is open.
+    if (typeof navigator !== 'undefined' && navigator.locks) void navigator.locks.request(`uninote-transcribe:${this.db.idb.name}`, run);
     else void run();
   }
 
@@ -330,6 +331,10 @@ export class TranscribeQueue {
   }
   private mine = (r: Recording) => r.transcriptBy?.deviceId === this.db.deviceId;
 }
+
+/** The models are large, so windows with different libraries take turns, one transcript at a time. */
+const alone = (work: () => Promise<void>): Promise<void> =>
+  typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('uninote-transcribing', work) as Promise<void> : work();
 
 /** Whether this copy of the app comes with the models. A development build may not. */
 export async function modelsOffered(model: ModelId, base = import.meta.env.BASE_URL): Promise<boolean> {

@@ -17,7 +17,7 @@ export const GEMINI_OFFERED = true;
 
 export type Choice = Extract<EngineId, 'builtin' | 'gemini'>;
 /** Raise a number when what is sent, or where, changes. Everyone is then asked again. */
-const TERMS: Record<Choice, number> = { builtin: 1, gemini: 2 };
+const TERMS: Record<Choice, number> = { builtin: 2, gemini: 3 };
 
 interface Agreed {
   terms: number;

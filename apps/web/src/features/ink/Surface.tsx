@@ -3,6 +3,7 @@ import { Board, type BoardEvents, type HandOptions, PageSession } from '@uninote
 import { cx } from '@uninote/ui';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useDb, useFiles } from '../../data';
+import { recordingNow } from '../recorder/now';
 import { ensurePage, placeName, useDocument } from './document';
 import styles from './ink.module.css';
 import { PictureBox } from './pictures';
@@ -43,7 +44,7 @@ export function Surface({ notebook, pages, hand, fingerDraws, readOnly = false, 
       open: async (id) => {
         const { doc: on, pages: all } = latest.current;
         const page = all.find((p) => p.id === id);
-        const session = await PageSession.open(db, id, on && page ? (tx) => ensurePage(tx, on.itemId, page) : undefined);
+        const session = await PageSession.open(db, id, { hearing: recordingNow, ...(on && page ? { before: (tx) => ensurePage(tx, on.itemId, page) } : {}) });
         session.onState = (state, error) => {
           if (state === 'failed') {
             if (error) console.warn('Writing could not be saved. It will be tried again.', error);

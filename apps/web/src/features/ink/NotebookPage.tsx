@@ -1,20 +1,23 @@
 import type { InkPage, Item, Notebook } from '@uninote/core';
-import type { Board, HandOptions, LinkBox, NewElement, ToolState } from '@uninote/ink';
+import { type Board, bounds, type HandOptions, type LinkBox, type NewElement, type Stroke, type ToolState, unionAll } from '@uninote/ink';
 import {
   Button, cx, Dialog, EmptyState, IconAdd, IconAdjust, IconAlert, IconBeside, IconDownload, IconEdit, IconFit, IconHand, IconImage, IconKeyboard, IconLayers,
-  IconLink, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
+  IconLink, IconType, IconPages, IconPaste, IconPointer, IconRedo, IconRuler, IconSlides, IconZoomIn, IconZoomOut, IconButton, IconLess, Kbd, type MenuItem, TextField, useToast,
 } from '@uninote/ui';
-import { type ChangeEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
 import { useDb, useFiles, useLive } from '../../data';
+import { autoRead } from './autoRead';
 import { Beside } from './Beside';
 import { copied, copyElements } from './clipboard';
-import { placeName, useDocument } from './document';
+import { pageIdOf, placeName, useDocument } from './document';
 import { ExportDialog } from './ExportDialog';
 import styles from './ink.module.css';
+import { type SelectionAction, writingIn } from './joins';
 import { Layers, LAYER_NAMES, type LayerState } from './Layers';
+import { Marks, useFound } from './Marks';
 import { addPage } from './notebooks';
 import { AddPage, PagesPanel } from './PagesPanel';
 import { PickItem } from './PickItem';
@@ -31,6 +34,10 @@ import { ToolOptions } from './ToolOptions';
 import { useNotebook } from './useNotebook';
 import { WritingSettings } from './WritingSettings';
 import { ZoomBox, ZoomMark, type ZoomSpot } from './ZoomBox';
+
+// Only for reading handwriting, and they bring the note and AI code along.
+const ReadInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ReadInk })));
+const ConvertInk = lazy(() => import('./ReadInk').then((m) => ({ default: m.ConvertInk })));
 
 /** Where keys and pasting belong to what is being typed. `data-typed` is a typed note beside the page. */
 const TYPING = 'input, textarea, select, [contenteditable="true"], [data-typed]';
@@ -61,7 +68,7 @@ function BackButton({ item }: { item: Item }) {
 }
 
 type Open = 'options' | 'layers' | null;
-type Ask = 'link' | 'settings' | 'export' | 'keys' | 'title' | 'page' | null;
+type Ask = 'link' | 'settings' | 'export' | 'keys' | 'title' | 'page' | 'read' | null;
 
 function toolState(tool: ToolId, p: Prefs): ToolState {
   switch (tool) {
@@ -113,6 +120,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
   const [saved, setSaved] = useState(true);
   const [pictures, setPictures] = useState<PictureBox | null>(null);
   const [unreadable, setUnreadable] = useState(false);
+  const [convert, setConvert] = useState<{ page: InkPage; strokes: Stroke[] } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const endless = notebook.layout === 'endless';
   const back = () => {
@@ -148,6 +156,24 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     if (doc) return;
     void db.local.get<number>('ink', `page:${notebook.id}`).then((at) => at && store.board?.goTo(at));
   }, [ready, search, db, notebook.id, store, pages, doc]);
+  // Words that were searched for are picked out where they are.
+  const { sought, passage } = useMemo(() => {
+    const query = new URLSearchParams(search);
+    const [at, n] = [query.get('at'), Number(query.get('page')) || 1];
+    return { sought: at ?? (doc ? pageIdOf(doc.itemId, n) : pages[n - 1]?.id), passage: query.get('text') };
+    // Where it was when it opened, whatever moves since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, doc]);
+  const soughtAt = pages.findIndex((p) => p.id === sought);
+  const marks = useFound(pages[soughtAt], passage);
+  useEffect(() => {
+    if (ready && marks[0] && !pages[soughtAt]?.turned) store.board?.goTo(soughtAt, Math.max(0, marks[0].y - 120));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, marks, store]);
+
+  const pagesNow = useRef(pages);
+  pagesNow.current = pages;
+  useEffect(() => (prefs.autoRead ? autoRead(db, files, store, () => pagesNow.current) : undefined), [prefs.autoRead, db, files, store]);
   const goTo = useCallback((i: number) => store.board?.goTo(i), [store]);
 
   // ---- things put on the page ----
@@ -217,6 +243,28 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
       removeEventListener('drop', onDrop);
     };
   }, [place, paste]);
+
+  const selectionActions: SelectionAction[] = [
+    {
+      id: 'text', label: 'Turn into text', icon: IconType, fits: (s) => writingIn(s).length > 0,
+      run: (s) => {
+        const page = pages.find((p) => p.id === s.pageId);
+        if (page) setConvert({ page, strokes: writingIn(s) });
+      },
+    },
+  ];
+  /** Under the writing, which stays. */
+  const placeText = (text: string) => {
+    const { page, strokes } = convert!;
+    const box = unionAll(strokes.map(bounds))!;
+    const { size, colour } = prefs.text;
+    const width = Math.min(page.width - 16, Math.max(180, box.width));
+    const x = Math.max(8, Math.min(box.x, page.width - width - 8));
+    const made = store.board?.change(page.id, [{ kind: 'text', layer: layers.active, at: Date.now(), x, y: Math.max(8, Math.min(box.y + box.height + 10, page.height - size * 2)), width, size, colour, text }]);
+    setConvert(null);
+    setTool('lasso');
+    if (made) requestAnimationFrame(() => store.board?.select({ pageId: page.id, ids: made.map((e) => e.id) }));
+  };
 
   const newPage = useCallback(async () => {
     const at = store.board?.current ?? count - 1;
@@ -330,6 +378,7 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
     'line',
     { label: beside ? 'Close what is beside' : 'Show something beside', icon: IconBeside, onSelect: () => setBeside(beside ? null : { id: null }) },
     ...(endless ? [] : [{ label: 'Present', icon: IconSlides, onSelect: () => setPresenting(true) }]),
+    { label: 'Handwriting to text', icon: IconType, onSelect: () => void store.board?.flush().then(() => setAsk('read')) },
     { label: doc ? 'Export a marked-up PDF' : 'Export to PDF', icon: IconDownload, onSelect: () => void store.board?.flush().then(() => setAsk('export')) },
     'line',
     { label: 'Rename', icon: IconEdit, onSelect: () => setAsk('title') },
@@ -356,7 +405,8 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
             notebook={notebook} pages={pages} hand={hand} fingerDraws={prefs.fingerDraws || presenting} readOnly={presenting} store={store} events={events}
             onSaved={setSaved} onPictures={setPictures} className={presenting ? styles.dark : undefined}
           >
-            {!presenting && <SelectionBox store={store} item={item} onCopied={() => toast({ text: 'Copied', action: { label: 'Paste', run: paste } })} />}
+            {!presenting && <SelectionBox store={store} actions={selectionActions} onCopied={() => toast({ text: 'Copied', action: { label: 'Paste', run: paste } })} />}
+            {!presenting && marks.length > 0 && <Marks store={store} pageId={sought!} boxes={marks} />}
             {!presenting && <Ruler store={store} />}
             {zoomBox && !presenting && zoomAt && <ZoomMark store={store} at={zoomAt} />}
             {typing && <TextEditor key={`${typing.page.id}/${typing.existing?.id ?? `${typing.x},${typing.y}`}`} typing={typing} layer={layers.active} store={store} onDone={() => setTyping(null)} />}
@@ -376,6 +426,10 @@ export function Editor({ item, notebook, pages, onRead }: { item: Item; notebook
       {ask === 'link' && <PickItem title="Link to" paperId={item.paperId} skip={item.id} onPick={link} onClose={() => setAsk(null)} />}
       {ask === 'settings' && <WritingSettings onClose={() => setAsk(null)} />}
       {ask === 'export' && <ExportDialog pages={pages} title={item.title} endless={endless} hidden={layers.hidden} onClose={() => setAsk(null)} />}
+      <Suspense>
+        {ask === 'read' && <ReadInk item={item} pages={pages} current={store.board?.current ?? 0} onClose={() => setAsk(null)} />}
+        {convert && <ConvertInk {...convert} onPlace={placeText} onClose={() => setConvert(null)} />}
+      </Suspense>
       {ask === 'keys' && <Shortcuts onClose={() => setAsk(null)} />}
       {ask === 'title' && <Rename item={item} onClose={() => setAsk(null)} />}
       {ask === 'page' && <AddPage notebook={notebook} pages={pages} after={store.board?.current ?? 0} onClose={() => setAsk(null)} onAdded={goTo} />}

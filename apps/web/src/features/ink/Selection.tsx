@@ -1,11 +1,10 @@
-import type { Item } from '@uninote/core';
 import { type Board, type Element, transformed } from '@uninote/ink';
 import { IconButton, IconColour, IconCopy, IconDelete, IconMore, Menu, type MenuItem } from '@uninote/ui';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { copyElements } from './clipboard';
 import { INKS } from './colours';
 import styles from './ink.module.css';
-import { SELECTION_ACTIONS, selected } from './joins';
+import type { SelectionAction } from './joins';
 import { Swatches } from './Panel';
 import { type BoardStore, useFollow } from './store';
 
@@ -23,7 +22,7 @@ export function resize(board: Board, scale: number) {
 export const nudge = (board: Board, dx: number, dy: number) => board.editSelection((e) => transformed(e, { dx, dy, scale: 1, fromX: 0, fromY: 0 }));
 
 /** A box around what is selected, with what can be done to it. */
-export function SelectionBox({ store, item, onCopied }: { store: BoardStore; item: Item; onCopied: () => void }) {
+export function SelectionBox({ store, actions, onCopied }: { store: BoardStore; actions: readonly SelectionAction[]; onCopied: () => void }) {
   const board = useFollow(store, (b) => !!b.selection);
   const [colours, setColours] = useState(false);
   const s = board?.selection;
@@ -34,6 +33,8 @@ export function SelectionBox({ store, item, onCopied }: { store: BoardStore; ite
   if (!board || !s) return null;
   const { x, y, width, height } = s.box;
   const other = s.elements.every((e) => e.layer === 1) ? 0 : 1;
+  const selected = { pageId: s.pageId, elements: s.elements, board };
+  const extra = actions.filter((a) => a.fits(selected));
   const more: MenuItem[] = [
     { label: 'Duplicate', keys: 'mod+d', onSelect: () => board.paste(s.elements) },
     {
@@ -45,8 +46,8 @@ export function SelectionBox({ store, item, onCopied }: { store: BoardStore; ite
     { label: 'Bigger', onSelect: () => resize(board, 1.15) },
     { label: 'Smaller', onSelect: () => resize(board, 1 / 1.15) },
     { label: other ? 'Move to the Extra layer' : 'Move to the Notes layer', onSelect: () => board.editSelection((e) => ({ ...e, layer: other })) },
-    ...(SELECTION_ACTIONS.length ? ['line' as const] : []),
-    ...SELECTION_ACTIONS.map((a): MenuItem => ({ label: a.label, icon: a.icon, onSelect: () => void a.run(selected(board, item)!) })),
+    ...(extra.length ? ['line' as const] : []),
+    ...extra.map((a): MenuItem => ({ label: a.label, icon: a.icon, onSelect: () => a.run(selected) })),
   ];
   return (
     <>

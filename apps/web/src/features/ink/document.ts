@@ -23,7 +23,7 @@ export function layPages(itemId: string, sizes: DocumentPages['sizes'], stored: 
     const id = pageIdOf(itemId, i + 1);
     const page = known.get(id);
     known.delete(id);
-    return { ...NEW, notebookId: notebookIdOf(itemId), turned: 0, partsWhenDeleted: null, ...page, id, position: i + 1, docPage: i + 1, ...LOOK, width, height };
+    return { ...NEW, notebookId: notebookIdOf(itemId), turned: 0, partsWhenDeleted: null, typed: '', reading: null, ...page, id, position: i + 1, docPage: i + 1, ...LOOK, width, height };
   });
   return [...pages, ...known.values()].sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
 }
