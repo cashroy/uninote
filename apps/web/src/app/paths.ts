@@ -40,4 +40,8 @@ export const paths = {
   outline: (item: Pick<Item, 'id'>) => `/outline/${item.id}`,
   settings: (section?: string) => `/settings${section ? `#${section}` : ''}`,
   welcome: '/welcome',
+  /** Only in the desktop app: brings over a version 1 library. */
+  import: '/import',
+  /** Only in the desktop app: brings in files from the student's Moodle. */
+  moodle: '/moodle',
 };

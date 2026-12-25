@@ -133,7 +133,7 @@ export interface DesktopMoodle {
   close(): Promise<void>;
 }
 
-export type DesktopCommand = 'new-note' | 'add-files' | 'search' | 'today' | 'plan' | 'study' | 'papers' | 'settings' | 'import' | 'moodle' | 'about' | 'updates';
+export type DesktopCommand = 'new-note' | 'search' | 'today' | 'plan' | 'study' | 'papers' | 'settings' | 'import' | 'moodle' | 'about' | 'updates';
 export type DesktopEvent =
   | { type: 'command'; command: DesktopCommand }
   /** Files were opened with UniNote. Ask for them with `files.opened()`. */

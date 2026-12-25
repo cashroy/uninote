@@ -20,16 +20,18 @@ export class Secret {
     await this.saving;
     if (this.value !== undefined) return this.value;
     let found: string | null = null;
+    let old = false;
     try {
       const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(await readFile(this.file()));
-      found = result;
-      if (shouldReEncrypt) await this.write(result);
+      [found, old] = [result, shouldReEncrypt];
     } catch {
       // Missing, or written by another account on this computer. Either way it has to be given again.
     }
     // Something may have been saved while this was reading.
-    this.value ??= found;
-    return this.value;
+    if (this.value !== undefined) return this.value;
+    this.value = found;
+    if (old) void this.save(found).catch(() => undefined);
+    return found;
   }
 
   /** Returns whether it will still be here after a restart. */

@@ -7,7 +7,7 @@ type Send = (command: DesktopCommand) => void;
  * On a Mac this is the menu along the top. On Windows the header takes the place of the title bar, so nothing shows and
  * this is only where the shortcuts come from. So everything here must also be somewhere in the app itself.
  */
-export function buildMenu(send: Send): Menu {
+export function buildMenu(send: Send, addFiles: () => void): Menu {
   const mac = process.platform === 'darwin';
   const item = (label: string, command: DesktopCommand, accelerator?: string): MenuItemConstructorOptions => ({ label, click: () => send(command), ...(accelerator ? { accelerator } : {}) });
   const line: MenuItemConstructorOptions = { type: 'separator' };
@@ -19,7 +19,7 @@ export function buildMenu(send: Send): Menu {
     {
       label: 'File',
       submenu: [
-        item('New note', 'new-note', 'CmdOrCtrl+N'), item('Add files', 'add-files', 'CmdOrCtrl+O'), line,
+        item('New note', 'new-note', 'CmdOrCtrl+N'), { label: 'Add files', accelerator: 'CmdOrCtrl+O', click: addFiles }, line,
         item('Bring in version 1', 'import'), item('Connect Moodle (Beta)', 'moodle'),
         ...(mac ? [line, { role: 'close' as const }] : [line, settings, line, { role: 'quit' as const }]),
       ],

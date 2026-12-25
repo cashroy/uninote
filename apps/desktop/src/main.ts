@@ -184,6 +184,13 @@ registerUpdates(page, () => busy !== null);
 const moodle = registerMoodle(page, shelf);
 answer(page, 'calendar', (link) => fetchCalendar(link, get, app.isPackaged ? undefined : process.env.UNINOTE_FAKE_MOODLE_URL));
 
+/** Here and not in the page, because a page may only open this after a click inside it. */
+const chooseFiles = async () => {
+  if (!win) createWindow();
+  const { filePaths } = await dialog.showOpenDialog(win!, { title: 'Add files', buttonLabel: 'Add', properties: ['openFile', 'multiSelections'] });
+  openFiles(filePaths);
+};
+
 /** Choosing something from the menu on a Mac can come when every window is closed. */
 const command = (what: DesktopCommand) => {
   if (win) return tell(page, { type: 'command', command: what });
@@ -237,7 +244,7 @@ if (!app.requestSingleInstanceLock()) {
       else done(true);
     });
     session.defaultSession.setPermissionCheckHandler((_contents, permission, origin, { mediaType }) => allowed.has(permission) && isOurs(origin) && mediaType !== 'video');
-    Menu.setApplicationMenu(buildMenu(command));
+    Menu.setApplicationMenu(buildMenu(command, () => void chooseFiles()));
     createWindow();
   });
 }
