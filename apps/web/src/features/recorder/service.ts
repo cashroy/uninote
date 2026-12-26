@@ -11,7 +11,7 @@ import { bytesOf, secondsOf, type Session, SessionStore } from './sessions';
  */
 export type Phase = 'idle' | 'starting' | 'recording' | 'paused' | 'interrupted' | 'finishing';
 export type Interruption = 'taken' | 'ended' | 'slept';
-export type Place = Pick<Session, 'paperId' | 'week' | 'title'>;
+export type Place = Pick<Session, 'paperId' | 'week' | 'title' | 'kind'>;
 export interface RecorderView {
   phase: Phase;
   session: Session | null;
@@ -138,7 +138,7 @@ export class RecorderService {
     this.release = release;
     // Someone else may have finished or removed it since it was listed.
     const kept = 'id' in what ? await this.store.get(what.id) : undefined;
-    const session: Session = kept ?? { id: newId(), itemId: newId(), startedAt: Date.now(), segments: [], marks: [], paperId: what.paperId, week: what.week, title: what.title };
+    const session: Session = kept ?? { id: newId(), itemId: newId(), startedAt: Date.now(), segments: [], marks: [], paperId: what.paperId, week: what.week, title: what.title, kind: what.kind };
     try {
       await this.open(session);
     } catch (error) {
@@ -327,7 +327,7 @@ export class RecorderService {
     const { segment, into } = this.within(session);
     this.edit({ marks: [...session.marks, { segment, seconds: into, label }] });
   };
-  edit = (patch: Partial<Pick<Session, 'title' | 'paperId' | 'week' | 'marks'>>) => {
+  edit = (patch: Partial<Pick<Session, 'title' | 'paperId' | 'week' | 'kind' | 'marks'>>) => {
     const { session } = this.view;
     if (!session) return;
     this.set({ session: { ...session, ...patch } });

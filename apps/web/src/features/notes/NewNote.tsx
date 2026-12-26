@@ -5,6 +5,7 @@ import type { AddActionProps } from '../../app/feature';
 import { paths } from '../../app/paths';
 import { useDb } from '../../data';
 import { PickPaper } from '../papers/PickPaper';
+import { noteKind } from '../recorder/guess';
 import { newNote } from './save';
 
 let making = false;
@@ -20,7 +21,7 @@ export default function NewNote({ paperId, onClose }: AddActionProps) {
     try {
       const [paper, terms] = await Promise.all([db.papers.get(id), db.terms.list()]);
       const term = terms.find((t) => t.id === paper?.termId) ?? currentTerm(terms, localDate());
-      const item = await newNote(db, { paperId: id, week: term ? termMoment(term, localDate()).week : null });
+      const item = await newNote(db, { paperId: id, week: term ? termMoment(term, localDate()).week : null, kind: await noteKind(db, id) });
       void navigate(paths.item({ id: item }));
       onClose();
     } finally {

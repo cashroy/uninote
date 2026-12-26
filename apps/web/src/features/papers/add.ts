@@ -6,6 +6,7 @@ import { onText } from '../search/text/store';
 import { fileSize, type Format, formatOf } from '../viewer/format';
 import { guessFromName, guessFromText, titleFrom } from './guess';
 import { addItem, deleteItems, restoreItems } from './items';
+import { kindsFor } from './kinds';
 
 /**
  * Files being added, shown in the tray. Kept outside React because the tray outlives the screen the
@@ -101,7 +102,7 @@ async function addOne(db: Database, files: FileStore, file: File, paperId: strin
     const guess = guessFromName({ name: file.name, mime: file.type });
     const about = { paperId, title: titleFrom(file.name, file.type), week: guess.week !== undefined ? guess.week : term ? termMoment(term, localDate()).week : null };
     if (audio) {
-      const { id } = await (await import('../recorder/import')).addRecording(db, record, { ...about, seconds: audio.seconds, recordedAt: file.lastModified });
+      const { id } = await (await import('../recorder/import')).addRecording(db, record, { ...about, kind: kindsFor('recording').includes(guess.kind) ? guess.kind : 'lecture', seconds: audio.seconds, recordedAt: file.lastModified });
       return patchEntry(key, { state: 'added', itemId: id, format: 'audio' });
     }
     const item = await db.write((tx) => addItem(tx, { ...about, type: 'file', kind: guess.kind, fileId: record.id }));

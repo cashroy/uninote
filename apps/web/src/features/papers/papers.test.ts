@@ -3,7 +3,7 @@ import { type Database, FileStore, indexedDbBackend, newId, openDatabase } from 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { guessFromName, guessFromText, titleFrom } from './guess';
 import { addItem, deleteItems, emptyDeleted, listDeleted, moveItems, renameItem, restoreItems, restorePaper } from './items';
-import { placeLabel } from './kinds';
+import { kindOptions, placeLabel } from './kinds';
 
 describe('guessing from a name', () => {
   const pdf = (name: string) => guessFromName({ name, mime: '' });
@@ -123,4 +123,27 @@ describe('changing items', () => {
 it('names an item of a kind that only a newer version knows', () => {
   const item = { type: 'file', kind: 'hologram' as never, week: 3 } as const;
   expect(placeLabel(item)).toBe('Week 3 file');
+});
+
+describe('what a recording or a note is from', () => {
+  it('says so, and offers only what fits', () => {
+    expect(placeLabel({ type: 'recording', kind: 'tutorial', week: 3 })).toBe('Week 3 tutorial recording');
+    expect(placeLabel({ type: 'recording', kind: 'other', week: null })).toBe('Recording');
+    expect(placeLabel({ type: 'note', kind: 'lab', week: 2 })).toBe('Week 2 lab notes');
+    expect(placeLabel({ type: 'note', kind: 'note', week: null })).toBe('Note');
+    expect(kindOptions([{ type: 'recording' }]).map((k) => k.label)).toEqual(['Lecture recording', 'Tutorial recording', 'Lab recording', 'Workshop recording', 'Recording']);
+    expect(kindOptions([{ type: 'recording' }, { type: 'note' }]).map((k) => k.value)).toEqual(['lecture', 'tutorial', 'lab', 'workshop']);
+    expect(kindOptions([{ type: 'file' }, { type: 'link' }])).toEqual([]);
+  });
+  it('can be changed, but a note never becomes slides', async () => {
+    const db = await openDatabase({ name: `t-${newId()}` });
+    const paper = await db.papers.create({ name: 'Kinds' });
+    const note = await db.write((tx) => addItem(tx, { paperId: paper.id, type: 'note', kind: 'note', title: 'n' }));
+    const undo = await moveItems(db, [note.id], { kind: 'tutorial' });
+    expect((await db.items.get(note.id))!.kind).toBe('tutorial');
+    await moveItems(db, [note.id], { kind: 'slides' });
+    expect((await db.items.get(note.id))!.kind).toBe('tutorial');
+    await undo();
+    expect((await db.items.get(note.id))!.kind).toBe('note');
+  });
 });

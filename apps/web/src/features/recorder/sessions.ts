@@ -1,4 +1,4 @@
-import type { Database, RecordingMark } from '@uninote/core';
+import type { Database, ItemKind, RecordingMark } from '@uninote/core';
 
 /**
  * A recording that is being made, kept on this device a few seconds at a time. Each piece and the description of the
@@ -12,6 +12,8 @@ export interface Session {
   paperId: string;
   week: number | null;
   title: string;
+  /** Missing on one that an older version began: a lecture. */
+  kind?: ItemKind;
   startedAt: number;
   /** A new one starts each time recording had to start again, for example after a phone call or a crash. */
   segments: Segment[];
