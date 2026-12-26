@@ -43,7 +43,8 @@ for (const f of readdirSync(at('./src/captures'))) {
 const css = text('./src/site.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '');
 const js = text('./src/site.js').trim();
 const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
-const policy = `default-src 'none'; img-src 'self'; font-src 'self'; connect-src 'self'; style-src ${hash(css)}; script-src ${hash(js)}; base-uri 'none'; form-action 'none'`;
+// Cloudflare adds its visitor counter to these pages, and it reports to our own address. The privacy page says so. Never in the app.
+const policy = `default-src 'none'; img-src 'self'; font-src 'self'; connect-src 'self'; style-src ${hash(css)}; script-src ${hash(js)} https://static.cloudflareinsights.com; base-uri 'none'; form-action 'none'`;
 
 const wordmark = /<path[^>]*\/>/.exec(text('../../packages/ui/brand/wordmark.svg'))[0];
 const context = { owner, release, launch, css, js, policy, wordmark };
