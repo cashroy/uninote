@@ -131,7 +131,8 @@ npm run live:look
 It looks at about 40 things from outside and must end with **All fine**. If only "http leads to https" is wrong, go to the Cloudflare
 dashboard > `cashroy.uk` > **Rules** > **Redirect Rules**, use the template from HTTP to HTTPS, and limit it to the host name
 `uninote.cashroy.uk`, so that your other sites are left alone. Then look in **Workers & Pages** > `uninote` > **Settings** that **Logs**
-and **Traces** are off, and that Web Analytics is off.
+and **Traces** are off, and that Web Analytics is on. It counts
+visits to the website and never to the app, and the privacy page says so.
 
 Undo:
 - **A bad new version:** `npx wrangler rollback --name uninote` goes back to the one before.

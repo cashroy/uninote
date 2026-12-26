@@ -49,7 +49,8 @@ export const privacy = ({ owner }) => ({
 <p>Connect Moodle, in the Mac and Windows apps, opens your university’s own sign-in page. UniNote never sees your password, and fetches only the files you pick, straight to your computer.</p>
 
 <h2>This website</h2>
-<p>There are no ads, trackers, analytics or cookies on these pages. Cloudflare hosts the website and the web app, and handles technical details such as your IP address to deliver pages and stop abuse. Our server uses the address to limit how often calendars and shared links are asked for, and does not store it. Mac and Windows downloads come from GitHub, which sees that you downloaded them. The computer apps also check there for updates.</p>
+<p>There are no ads or cookies on these pages. We count visits to them with Cloudflare Web Analytics, to see how many people come and from which websites. It uses no cookies and does not tell us who you are. It is not used inside the app.</p>
+<p>Cloudflare hosts the website and the web app, and handles technical details such as your IP address to deliver pages and stop abuse. Our server uses the address to limit how often calendars and shared links are asked for, and does not store it. Mac and Windows downloads come from GitHub, which sees that you downloaded them. The computer apps also check there for updates.</p>
 <p>Cloudflare, Google, GitHub and Anthropic work in many countries, so what goes to them may be handled outside the country where you live.</p>
 
 <h2>If you write to us</h2>

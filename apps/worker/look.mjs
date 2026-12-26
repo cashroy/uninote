@@ -24,7 +24,8 @@ try {
     check(`${path} opens`, r.status === 200 && text.includes(words), r.status);
     check(`${path} is the public one`, !/class="draft"|Owner to decide|name="robots"/.test(text));
     check(`${path} has its security headers`, h('content-security-policy').includes("frame-ancestors 'none'") && h('x-content-type-options') === 'nosniff' && !!h('strict-transport-security'));
-    check(`${path} sets no cookie and has nothing added to it`, !h('set-cookie') && !/cloudflareinsights|__cf_email__|cdn-cgi/.test(text));
+    // The visitor counter is allowed here, and the privacy page says so. It is not allowed in the app: see below.
+    check(`${path} sets no cookie and has only the visitor counter added to it`, !h('set-cookie') && !/__cf_email__|cdn-cgi/.test(text.replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*><\/script>/g, '')));
   }
   check('The address for questions can be read', /mailto:[^"]+@/.test(await (await get('/privacy/')).text()));
   const robots = await (await get('/robots.txt')).text();
