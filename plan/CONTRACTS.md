@@ -15,7 +15,8 @@ Each folder in `apps/web/src/features` also has a README with its own contract.
 | `npm run e2e` | Browser tests: computer, phone, and Safari's engine. Needs `npm run build -w @uninote/web` and, once, `npx playwright install chromium webkit` |
 | | Several checkouts can test at once: give each its own `UNINOTE_PREVIEW_PORT`, `UNINOTE_DEV_PORT`, `UNINOTE_SYNC_PORT` and `UNINOTE_SYNC_DEV_PORT` |
 | `npm run e2e:desktop` | Every test of the desktop app, in the real app |
-| `npm run package` | The installers. Never publishes. See `apps/desktop/README.md` |
+| `npm run package` | The installers. Never publishes. Stops without the Google values: `-- --rehearsal` makes one to look at. See `apps/desktop/README.md` |
+| `npm run live` | Builds and checks the public website, and publishes nothing. `npm run live:look` looks at one that is running |
 
 The UI kit is at `/app/dev/ui`, in development only.
 
@@ -297,7 +298,12 @@ Import from `@uninote/ui`. `/app/dev/ui` shows everything. Add a shared componen
 - Never install a package made without `--trial` while testing: it replaces an installed v1. See `apps/desktop/README.md`.
 - Detect the desktop app with `window.uninote`. Add to it through `DesktopBridge` in `packages/core/src/desktop.ts`.
 
-## Releases
+## Going live and releases
 
-`release.yml` on this branch has no tag trigger and always fails, so v2 work cannot reach people on v1.
-**The old workflow still exists on `main`.** A `v*` tag on a commit of `main` publishes v1. Do not tag anything.
+`plan/LAUNCH.md` has the steps. Nothing goes out without the owner's yes to that step.
+
+- `npm run live` is the only way to publish the website. By itself it only checks. What differs from this computer is in
+  `apps/worker/live.json`, never in `wrangler.jsonc`. It holds no secrets: it is public.
+- `release.yml` builds the computer apps when somebody starts it, and cannot publish. A test checks that.
+- **`main` still has version 1's workflow until `v2` is merged into it.** A `v*` tag on a commit of `main` builds version 1. Do not tag anything.
+- `node tools/version.mjs 2.0.1` changes the version everywhere. Only plain numbers are offered to people.

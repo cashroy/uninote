@@ -143,6 +143,9 @@ test('the setup of a paper: classes only when asked, and it can be undone', asyn
   }
   await expect(other.getByRole('heading', { level: 1, name: 'COMPX203' })).toBeVisible();
   await expectAccessible(other);
+  // Whoever sees a shared copy can say that something is wrong with it.
+  await other.getByText('Report this copy').click();
+  await expect(other.getByRole('link', { name: 'uninote@cashroy.uk' })).toHaveAttribute('href', /^mailto:uninote@cashroy\.uk\?/);
   await other.getByRole('button', { name: 'Add to mine' }).click();
   await dialog(other).getByRole('button', { name: 'Add', exact: true }).click();
   await expect(other).toHaveURL(/\/app\/papers\//);

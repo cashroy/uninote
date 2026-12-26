@@ -150,7 +150,7 @@ test.describe('recording', () => {
     await firstRun(page, ['BIOL101', 'HIST102']);
     await record(page);
     if (isPhone(page)) await page.getByRole('button', { name: 'Take notes' }).click();
-    await page.getByRole('button', { name: /New note|Start a note|Write a note/ }).click();
+    // The first note starts by itself. Asking for a new one too makes a second, unless the first is still on its way.
     await page.locator('[contenteditable="true"]').last().click();
     await page.keyboard.type('Ask about the stroma');
     if (isPhone(page)) await page.getByRole('button', { name: 'Hide notes' }).click();

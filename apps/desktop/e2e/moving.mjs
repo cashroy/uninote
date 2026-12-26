@@ -1,6 +1,6 @@
 // The move at launch: a copy of version 1 updates itself into version 2, which then finds the version 1 library.
-// Needs a trial copy of version 1.18.0 made from `legacy/` with the trial name, id and update address, and with its data
-// folder taken from TRIAL_V1_DATA. See plan/MOVING.md.
+// Needs a trial copy of version 1 with the trial name, id and update address, and with its data folder taken from
+// TRIAL_V1_DATA. Use 1.17.1 (`git archive v1.17.1`), the newest one that people have. See plan/MOVING.md.
 //
 //   node apps/desktop/e2e/moving.mjs <version 1 trial installer> <folder of the version 2 trial>
 import assert from 'node:assert/strict';
@@ -13,6 +13,7 @@ import { library, print } from './v1-library.mjs';
 const [first, next] = process.argv.slice(2);
 assert.match(path.basename(first ?? ''), /^UniNote-Trial-Setup-1\./, 'Only a trial copy may be installed by a test');
 
+const from = /-(1\.\d+\.\d+)\.exe$/.exec(first)[1];
 await test('From version 1 to version 2', async (folder, after) => {
   const home = path.join(folder, 'app');
   const exe = path.join(home, 'UniNote Trial.exe');
@@ -31,7 +32,7 @@ await test('From version 1 to version 2', async (folder, after) => {
     if (existsSync(remove)) run(remove, `_?=${home}`);
   });
   after(stopCopies);
-  assert.ok(installed('1.18.0'));
+  assert.ok(installed(from));
   let { page, close } = await startCopy(exe, env);
   await page.getByText('COMPX101').first().waitFor();
   // Version 1 looks by itself after a few seconds, and fetches it quietly.
@@ -41,7 +42,7 @@ await test('From version 1 to version 2', async (folder, after) => {
   await close();
   await until('the installer', () => installed('2.0.'), 120);
   await wait(3000);
-  assert.ok(!installed('1.18.0'), 'version 1 is still listed as installed');
+  assert.ok(!installed(from), 'version 1 is still listed as installed');
 
   ({ page, close } = await startCopy(exe, env));
   await page.getByRole('heading', { name: 'Your old library is on this computer' }).waitFor();

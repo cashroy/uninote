@@ -37,7 +37,10 @@ let port = 9340;
 const running = new Set();
 /** For a test that failed: an app that is still open cannot be removed. */
 export const stopCopies = () => {
-  for (const { pid } of running) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+  for (const child of running) {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    else child.kill('SIGKILL');
+  }
   return wait(running.size ? 1500 : 0);
 };
 /** Starts an installed copy and looks inside through its debugging port, because it refuses Playwright's usual way in. */
@@ -55,7 +58,9 @@ export async function startCopy(exe, env, args = []) {
     page,
     /** The way a student closes it. */
     close: async () => {
-      await page.evaluate(() => window.close());
+      // On a Mac the app stays when its window closes, so it is asked to quit.
+      if (process.platform === 'darwin') child.kill('SIGTERM');
+      else await page.evaluate(() => window.close());
       await Promise.race([gone, wait(20_000).then(() => {
         throw new Error('It did not close');
       })]);

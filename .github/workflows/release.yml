@@ -1,10 +1,8 @@
-name: Release (disabled for v2)
+name: Build the desktop apps
 
-# UniNote 2 does not publish anything yet. Version 1 releases came from "v*" tags on
-# `main`, whose own copy of this file still controls them. On this branch there is no
-# tag trigger, so tagging v2 work cannot publish an update to people running v1.
-#
-# Milestone 11 (launch) replaces this file, after the owner says go.
+# Builds the Windows and Mac apps and keeps the files with this run. It publishes nothing, and cannot: it may only read
+# the repository, and has no tag or release trigger. Making a release is done by hand, step by step: see plan/LAUNCH.md.
+# Start it from the Actions page, or with `gh workflow run release.yml`.
 on:
   workflow_dispatch:
 
@@ -12,10 +10,42 @@ permissions:
   contents: read
 
 jobs:
-  disabled:
-    runs-on: ubuntu-latest
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          - { name: mac, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      # From Settings > Secrets and variables > Actions. Without them the build stops and says so.
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+      GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+      # The apps are not signed, so do not go looking for a certificate.
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
-      - name: Stop
-        run: |
-          echo "::error::Releases are switched off until UniNote 2 launches (milestone 11)."
-          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run models
+      - run: npm run build
+      - run: npm run package
+      # Opens the finished app with an empty library, and looks inside.
+      - name: Try the app
+        run: node apps/desktop/e2e/packaged.mjs
+      - uses: actions/upload-artifact@v4
+        # Also when trying it went wrong, so that somebody can look. The run is still marked as failed.
+        if: ${{ !cancelled() }}
+        with:
+          name: uninote-${{ matrix.name }}
+          path: |
+            apps/desktop/release/UniNote-*
+            apps/desktop/release/latest*.yml
+          if-no-files-found: error
+          retention-days: 14

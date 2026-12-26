@@ -1,6 +1,7 @@
 # Owner setup
 
-Things only the account owner can do. Nothing here is needed until the milestone named.
+Things only the account owner can do. Nothing here is needed until the milestone named. The order for the launch, and what to do on
+the day, is in `plan/LAUNCH.md`.
 Never put secrets in the repo or in a chat; enter them where the step says.
 
 ## 1. Before sync can be tested with a real account: Google
@@ -80,57 +81,61 @@ at launch: do not reuse this one.
 | Sync says Google Drive is not working, straight after setup | Step 2 was missed, or has not taken effect yet |
 
 **While the app is in testing mode, every sign-in ends after seven days** and UniNote asks to sign in again. Nothing is
-lost. Publishing the app ends that. It is part of launch, and needs the live privacy page and domain.
+lost. Publishing the app ends that: see `plan/LAUNCH.md`, step 10. It needs the live privacy page and domain, and the `localhost` address
+from step 5 has to go first. To go on testing on this computer after that, make a second project at Google, such as `UniNote test`,
+and use its clients in the two files of step 7. The website and the desktop app must always share one project: a file made
+through one project cannot be seen by another.
 Google deletes clients that nobody has used for six months. It emails you a month before, and they can be brought back
 for 30 days after.
 
 ## 2. Before milestone 11: Cloudflare
-`cashroy.uk` already uses Cloudflare name servers. Run `npx wrangler login`, then the launch session sets up the
-Worker, its secrets and the `uninote.cashroy.uk` domain after you say go.
+`cashroy.uk` already uses Cloudflare name servers. Signing in, the store for shared links, the secrets and the address are steps 3 to 7
+of `plan/LAUNCH.md`. Never run `wrangler deploy` yourself: `npm run live` checks everything first.
 
 **The free AI.** It uses Cloudflare Workers AI, which gives your account 10,000 "neurons" a day for free, shared by
 everyone who uses UniNote. It is off until launch.
 1. **Stay on the Workers Free plan if you can.** There, going past the free amount only gives an error. On Workers Paid it
    would cost money. UniNote stops itself at 9,000 a day on either plan, but that only counts UniNote: anything else on the
    account that uses Workers AI comes out of the same 10,000.
-2. To turn it on, the launch session removes the `//` before `"ai"` in `apps/worker/wrangler.jsonc`. Do not do this on
-   your computer just to try it: even a local test then uses the real free amount.
-3. Before launch, ask one question, scan one page and read one outline with it on. No real model has been tried yet.
+2. It is on when `ai` is `true` in `apps/worker/live.json`, for the live website only. Do not add it to `wrangler.jsonc` to try it on
+   your computer: even a local test then uses the real free amount.
+3. Before you tell people about the website, ask one question, scan one page and read one outline. No real model has been tried yet.
 4. To turn it off for everyone at any time: Cloudflare dashboard > the `uninote` Worker > **Settings** > **Variables**, add
-   `AI_OFF` with the value `1`. `AI_PERSON_DAILY` (400) and `AI_TOTAL_DAILY` (9000) change the limits the same way.
+   `AI_OFF` with the value `1`. It stays when a new version goes out. `AI_PERSON_DAILY` (400) and `AI_TOTAL_DAILY` (9000) change the limits the same way.
 
 **Sharing by link.** The copies are kept in Cloudflare KV, which is free for 1,000 writes a day and 1 GB. It is off until this is
 done.
-1. The launch session runs `npx wrangler kv namespace create SHARES` and puts the `id` it prints next to `SHARES` in
-   `apps/worker/wrangler.jsonc`.
+1. The launch session runs `npx wrangler kv namespace create SHARES` and puts the `id` it prints in `apps/worker/live.json`, as
+   `sharesId`.
 2. To stop new links at any time: add the variable `SHARE_OFF` with the value `1`, as for `AI_OFF` above. Links that exist
    go on working until they end.
 3. **When someone reports a copy.** Ask for the whole link. In the project folder run `node tools/share-key.mjs "<the link>"`. It
    prints two commands: one to look at the copy and one to delete it. It cannot tell who made it, and neither can anyone else.
-4. Leave **Logs** and **Traces** off for the `uninote` Worker in the dashboard. They would record links and what people share.
+4. Leave **Logs** and **Traces** off for the `uninote` Worker in the dashboard. Cloudflare turns logs on for new Workers, and our settings
+   turn them off. They would record Moodle links and when people open what.
 
-**Decide who people write to.** `apps/site/owner.json` needs three things before the site can be published: `operator` (the name
-of the person responsible), `contact` (an email address you are happy to show in public, for reports and privacy questions)
-and `law` (the country whose law applies). An address made for this is better than your own. The build stops without them.
+**Who people write to.** Done: `apps/site/owner.json` has the operator, the public address and the country whose law applies. Keep the
+address working. It is on the privacy and terms pages and on every shared copy, and it is where people report one.
 
 **Speech models for transcripts.** They are not in the repository. Before each release build of the website or the desktop
-app, run `npm run models` once in that folder. It downloads 140 MB from the official pages, checks it, and puts it where
+app, run `npm run models` once in that folder. `npm run live` and the build on GitHub do it by themselves. It downloads 140 MB from the official pages, checks it, and puts it where
 the build picks it up. Without it the app works, and says that this copy cannot make transcripts. It adds 140 MB to the
 desktop installer. On the website it is served like any other file, which Cloudflare does not charge for.
 
 **The free AI in the desktop app.** The Mac and Windows app proves who is asking with Google's sign-in, so the Worker has to know
-its client. Put the desktop client's **ID** (step 6, not the secret) in the Worker's variables as `GOOGLE_DESKTOP_CLIENT_ID`.
-Without it the free AI works on the website only. It was only tried with a pretend Google, so try it once for real.
+its client. Put the desktop client's **ID** (step 6, not the secret) in `apps/worker/live.json` as `googleDesktopClientId`.
+Without it the free AI and sharing work on the website only, so `npm run live` asks for it. It was only tried with a pretend Google, so try it once for real.
 
 **Decide about Claude.** The desktop app lets students add their own Claude key, which costs them money for each request. A
 Claude subscription cannot be used: Anthropic does not allow that for other apps. If you would rather not offer it, ask any
 session to set `CLAUDE_OFFERED` to `false`. You need no key yourself.
 
-**Moving people from version 1.** Read `plan/MOVING.md`. Each step there needs your yes.
+**Moving people from version 1.** Read `plan/MOVING.md`. The steps are in `plan/LAUNCH.md`, and each needs your yes.
 
 **Decide about Gemini.** Students over 18 can add their own Gemini key. Google's terms say its API is "for professional or
 business purposes, not for consumer use", and do not say if this is fine. Read https://ai.google.dev/gemini-api/terms and
-decide before launch. If you would rather not, ask any session to set `GEMINI_OFFERED` to `false`. You never need a
+decide before launch. `plan/LAUNCH.md` has a recommendation, under "Decisions for the owner". If you would rather not, ask any session to
+set `GEMINI_OFFERED` to `false`, and to take Gemini out of the website, the privacy page and the terms. You never need a
 Gemini key of your own, and must never put one in UniNote's code.
 
 ## 3. After 5 January 2027: Moodle

@@ -34,7 +34,7 @@ export default function SharedLinks() {
           </li>
         ))}
       </ul>
-      <div><Button onClick={() => setOpening(true)}>Open a link you were sent</Button></div>
+      <div className={styles.open}><Button onClick={() => setOpening(true)}>Open a link you were sent</Button></div>
       {opening && <OpenShared paperId={null} onClose={() => setOpening(false)} />}
       {ending && <EndDialog share={ending} onClose={() => setEnding(null)} />}
     </>

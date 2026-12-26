@@ -22,6 +22,8 @@ async function screens(page: Page): Promise<string[]> {
 async function open(page: Page, path: string) {
   await page.goto(`${DEV}/app/${path}`);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  // Its sections arrive one by one, and what is not there yet cannot be checked.
+  if (path === 'settings') for (const name of ['Open a link you were sent', 'All licences']) await expect(page.getByRole('button', { name })).toBeVisible();
 }
 
 test.beforeEach(({ browserName }) => {
