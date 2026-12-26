@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect id="ground" width="1024" height="1024" fill="#ffffff"/>
+<g id="art"><rect x="-256" y="-26" width="1536" height="14" fill="#d9d9de"/>
+<rect x="-256" y="180" width="1536" height="14" fill="#d9d9de"/>
+<rect x="-256" y="386" width="1536" height="14" fill="#d9d9de"/>
+<rect x="-256" y="592" width="1536" height="14" fill="#d9d9de"/>
+<rect x="-256" y="1004" width="1536" height="14" fill="#d9d9de"/>
+<rect x="-256" y="798" width="1536" height="14" fill="#d9d9de"/>
+<rect x="190" y="-256" width="34" height="1536" fill="#e10600"/>
+<path fill="#0b0b0b" transform="translate(274 798) scale(0.9)" d="M53-703H233V-295Q233-220 264.5-185T346-150T426.5-185T458-295V-703H638V-280Q638-190 597-125T489-26.5T346 7T202.5-26.5T94-125T53-280Z"/></g>
+</svg>

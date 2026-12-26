@@ -1,7 +1,22 @@
 node_modules/
 dist/
 release/
+release-files/
 graphify-out/
+test-results/
+playwright-report/
+.wrangler/
+.dev.vars
+wrangler.live.json
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
 *.log
 .DS_Store
 Thumbs.db
+
+.claude/worktrees/
+
+# Speech models, from `npm run models`
+apps/web/public/models/

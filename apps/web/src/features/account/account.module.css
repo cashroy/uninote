@@ -1,0 +1,32 @@
+.lead { max-width: 60ch; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.who { display: flex; align-items: center; gap: var(--s-3); }
+.who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.initial {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-full);
+  background: var(--soft); color: var(--ink); font-weight: 700; font-size: var(--text-lg);
+}
+.name { font-weight: 600; }
+.hint { color: var(--ink-2); font-size: var(--text-sm); font-weight: 400; }
+.box { margin-top: var(--s-4); }
+.box h3, .where h3 { font-size: var(--text); font-weight: 700; margin-bottom: var(--s-1); }
+.facts { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
+.facts > div { display: flex; justify-content: space-between; gap: var(--s-4); }
+.facts dt { color: var(--ink-2); }
+.facts dd { text-align: right; }
+.where { margin-top: var(--s-5); }
+.where dl { display: grid; gap: var(--s-3); margin-top: var(--s-2); }
+.where dt { font-weight: 600; }
+.where dd { color: var(--ink-2); }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-top: var(--s-5); }
+.setting > div:first-child { flex: 1 1 200px; }
+.problem { display: flex; gap: var(--s-2); margin-top: var(--s-3); font-weight: 600; }
+.problem svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.stack { display: grid; gap: var(--s-3); }
+.pick { display: grid; gap: var(--s-2); border: 0; margin: 0; padding: 0; }
+.pick legend { padding: 0; margin-bottom: var(--s-2); font-weight: 600; }
+.option { display: flex; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--control-line); border-radius: var(--r-md); cursor: pointer; }
+.option:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.option:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.option input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); }
+.libraries { margin-top: var(--s-5); }

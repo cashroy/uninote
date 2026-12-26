@@ -1,0 +1,12 @@
+# Secrets for running the Worker on this computer. Copy this file to `.dev.vars` in this folder and fill it in.
+# Where the values come from: plan/SETUP.md, section 1, steps 5 and 7. Never commit `.dev.vars`.
+
+# From the "Web application" client. Ends in .apps.googleusercontent.com
+GOOGLE_CLIENT_ID=
+# From the same place. Google shows it only once, when the client is made.
+GOOGLE_CLIENT_SECRET=
+# Encrypts the sign-in cookie. Make one with:
+#   node -e "console.log('k1:' + crypto.randomBytes(32).toString('base64'))"
+# To change it later, put a new one with a new name in front, separated by a comma: k2:...,k1:...
+# Remove the old one after six months, or at once if it has leaked (everyone then signs in again).
+AUTH_KEYS=

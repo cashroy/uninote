@@ -1,0 +1,33 @@
+.form { display: grid; gap: var(--s-4); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.touchOnly { display: none; }
+@media (pointer: coarse) { .touchOnly { display: contents; } }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s-3); }
+.problem { font-weight: 600; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
+.thumb { display: grid; place-items: center; overflow: hidden; aspect-ratio: 3 / 4; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--sheet-soft); color: var(--ink-2); font-size: var(--text-sm); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.taken { position: relative; }
+.taken button { position: absolute; top: 4px; right: 4px; background: var(--sheet); }
+.choose { position: relative; display: block; cursor: pointer; }
+.choose input { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.choose:has(input:checked) .thumb { box-shadow: 0 0 0 2px var(--ink); }
+
+.outline { display: grid; gap: var(--s-4); }
+.lead { max-width: 66ch; }
+.rows { display: grid; }
+.row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s-2) var(--s-3); padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+.include { width: 20px; height: 20px; margin: 36px 0 0; accent-color: var(--ink); }
+.fields { display: grid; grid-template-columns: minmax(180px, 1fr) 150px 96px 160px 144px; align-items: start; gap: var(--s-3); }
+.row[data-off] .fields, .row[data-off] .about { opacity: 0.55; }
+.about { display: grid; grid-column: 2; gap: 2px; color: var(--ink-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.warn { display: flex; gap: 6px; color: var(--ink); font-weight: 600; }
+.warn svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.ai { max-width: 688px; }
+.busy { display: flex; align-items: center; gap: var(--s-4); }
+.busy > :first-child { flex: 1; }
+.end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+@media (max-width: 999px) { .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } .title { grid-column: 1 / -1; } }
+/* Date boxes ask for more room than there is. */
+.fields :global(.u-field) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 759px) { .fields { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } .fields input[type='date'], .fields input[type='time'] { padding-inline: 10px 8px; } }

@@ -1,0 +1,33 @@
+.window { min-height: 100dvh; padding: 0 var(--s-5) var(--s-7); }
+.top { display: flex; align-items: center; gap: var(--s-3); height: 56px; margin: 0 calc(-1 * var(--s-5)); padding: 0 var(--s-5); -webkit-app-region: drag; }
+.top button { -webkit-app-region: no-drag; }
+:global(html[data-desktop='darwin']) .top { padding-left: 88px; }
+.wordmark { font-size: 1.375rem; font-weight: 900; letter-spacing: -0.03em; }
+.body { display: grid; gap: var(--s-5); max-width: 560px; margin: clamp(16px, 5vh, 48px) auto 0; }
+.body h1 { text-wrap: balance; }
+.lede { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--text-lg); text-wrap: pretty; }
+.counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-4) var(--s-3); padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
+.counts dt { color: var(--ink-2); font-size: var(--text-sm); }
+.counts dd { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.counts > div { display: flex; flex-direction: column-reverse; }
+.found { display: grid; gap: var(--s-2); padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
+.found h2 { font-size: var(--text-lg); }
+.found :global(.u-button--secondary) { margin-top: var(--s-1); background: var(--raised); }
+.block { display: grid; gap: var(--s-3); }
+.block h2 { font-size: var(--text-lg); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.quiet { color: var(--ink-2); font-size: var(--text-sm); }
+.problems { display: grid; gap: var(--s-3); max-height: 320px; overflow: auto; }
+.problems li { overflow-wrap: anywhere; }
+.problems small { display: block; color: var(--ink-2); font-size: var(--text-sm); }
+.name { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.beta { padding: 2px 8px; border-radius: var(--r-full); background: var(--soft); font-size: var(--text-sm); font-weight: 600; vertical-align: middle; letter-spacing: 0; }
+.pick { display: grid; gap: var(--s-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.pick label { display: flex; align-items: center; gap: var(--s-3); min-height: 40px; padding: var(--s-1) var(--s-3); margin: 0 calc(-1 * var(--s-3)); border-radius: var(--r-sm); cursor: pointer; }
+.pick label:hover { background: var(--hover); }
+.pick input { flex: none; width: 18px; height: 18px; accent-color: var(--ink); }
+.pick label > span { min-width: 0; overflow-wrap: anywhere; }
+.pick label small { display: block; color: var(--ink-2); font-size: var(--text-sm); }
+.group { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); }
+.group h3 { font-size: var(--text); font-weight: 600; }
+.error { font-weight: 600; }

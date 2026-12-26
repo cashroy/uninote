@@ -1,0 +1,47 @@
+{
+  "name": "@uninote/web",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node budget.mjs && node ../../tools/notices.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@uninote/ai": "*",
+    "@uninote/core": "*",
+    "@uninote/ink": "*",
+    "@uninote/sync": "*",
+    "@uninote/ui": "*",
+    "fflate": "^0.8.4",
+    "katex": "^0.19.1",
+    "lowlight": "^3.3.0",
+    "markdown-it": "^15.2.1",
+    "mediabunny": "^1.66.8",
+    "onnxruntime-web": "^1.31.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-dropcursor": "^1.8.4",
+    "prosemirror-gapcursor": "^1.4.1",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-markdown": "^1.14.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
+    "prosemirror-view": "^1.45.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
+  }
+}

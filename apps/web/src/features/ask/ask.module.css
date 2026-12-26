@@ -1,0 +1,45 @@
+.notice { display: grid; gap: var(--s-3); padding: var(--s-5); border-radius: var(--r-lg); background: var(--soft); }
+:global(dialog) .notice { background: var(--sheet-soft); }
+.notice h3 { font-size: var(--text-lg); font-weight: 700; }
+.notice > p { max-width: 60ch; }
+.notice :global(.u-button--secondary) { background: var(--raised); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.terms { display: grid; gap: var(--s-3); max-width: 64ch; }
+.terms dt { font-weight: 600; }
+.terms dd { color: var(--ink-2); }
+.tick { display: flex; align-items: flex-start; gap: var(--s-2); min-height: 28px; cursor: pointer; }
+.tick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ink); }
+
+.form { display: grid; gap: var(--s-3); }
+.form textarea { min-height: 72px; }
+.formEnd { display: flex; justify-content: space-between; gap: var(--s-3); }
+.formEnd > :first-child { flex: 0 1 260px; }
+.before { margin-top: var(--s-6); }
+.beforeHead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-1); }
+.list { margin: 0 calc(-1 * var(--s-3)); }
+.quiet { color: var(--ink-2); font-size: var(--text-sm); }
+
+.working { display: flex; align-items: center; gap: var(--s-4); }
+.working > :first-child { flex: 1; }
+.answer { display: grid; gap: var(--s-4); font-size: var(--text-lg); }
+.part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); }
+.refs { display: flex; gap: 4px; padding-top: 2px; }
+/* The number is small, but the place to press is not. */
+.ref { position: relative; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: var(--r-full); background: var(--soft); color: var(--ink); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
+.ref::after { content: ''; position: absolute; inset: -9px -2px; }
+@media (hover: hover) { .ref:hover { background: var(--ink); color: var(--canvas); } }
+.unsure { display: grid; gap: var(--s-2); margin-top: var(--s-5); padding: var(--s-4) var(--s-5); border: 1px dashed var(--control-line); border-radius: var(--r-lg); }
+.unsure h2, .sources h2, .before h2 { font-size: var(--text-lg); }
+.unsure > p { color: var(--ink-2); }
+.sources { display: grid; gap: var(--s-3); margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.sources ol { display: grid; gap: var(--s-3); padding-left: 1.5em; list-style: decimal; }
+.sources li::marker { font-weight: 700; }
+.sources a { font-weight: 600; }
+.sources q { display: block; margin-top: 2px; color: var(--ink-2); overflow-wrap: anywhere; }
+.next { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+
+.settings { display: grid; gap: var(--s-4); }
+.box { display: grid; gap: var(--s-2); }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.setting > :first-child { flex: 1 1 240px; }
+.setting h3 { font-size: var(--text); font-weight: 600; }

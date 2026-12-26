@@ -1,0 +1,19 @@
+{
+  "name": "@uninote/core",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./demo": "./src/demo.ts",
+    "./study": "./src/study/index.ts",
+    "./share": "./src/share.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "idb": "^8.0.4",
+    "ts-fsrs": "^6.0.1"
+  }
+}

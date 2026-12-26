@@ -1,98 +1,54 @@
 {
-  "name": "uninote",
-  "productName": "UniNote",
-  "version": "1.18.0",
-  "description": "AI-powered university notes organiser",
-  "author": "choco",
+  "name": "uninote-workspace",
+  "private": true,
+  "version": "2.0.0",
   "license": "MIT",
-  "main": "electron/main.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "concurrently -k \"vite\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
-    "build:renderer": "vite build",
-    "start": "electron .",
-    "smoke": "cross-env UNINOTE_SMOKE=1 electron .",
-    "dist": "vite build && electron-builder --win --x64",
-    "dist:arm": "vite build && electron-builder --win --arm64"
-  },
-  "build": {
-    "appId": "com.choco.uninote",
-    "productName": "UniNote",
-    "icon": "build/icon.png",
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "cashroy",
-        "repo": "uninote"
-      }
-    ],
-    "files": [
-      "dist/**",
-      "electron/**",
-      "package.json"
-    ],
-    "directories": {
-      "output": "release"
-    },
-    "win": {
-      "icon": "build/icon.png",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": "x64"
-        },
-        {
-          "target": "portable",
-          "arch": "x64"
-        }
-      ]
-    },
-    "mac": {
-      "icon": "build/icon.png",
-      "category": "public.app-category.education",
-      "identity": null,
-      "target": [
-        {
-          "target": "dmg",
-          "arch": "universal"
-        },
-        {
-          "target": "zip",
-          "arch": "universal"
-        }
-      ],
-      "artifactName": "UniNote-${version}-${arch}.${ext}"
-    },
-    "portable": {
-      "artifactName": "UniNote-Portable-${version}.exe"
-    },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false,
-      "createDesktopShortcut": true,
-      "artifactName": "UniNote-Setup-${version}.exe"
-    }
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^0.93.0",
-    "@fontsource-variable/fraunces": "^5.3.0",
-    "@fontsource-variable/ibm-plex-sans": "^5.3.0",
-    "adm-zip": "^0.5.16",
-    "electron-updater": "^6.6.2",
-    "katex": "^0.16.47",
-    "lucide-react": "^1.28.0",
-    "mammoth": "^1.11.0",
-    "marked": "^15.0.12",
-    "pdf-parse": "^1.1.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "dev": "npm run dev -w @uninote/web",
+    "dev:desktop": "npm run dev -w @uninote/desktop",
+    "dev:worker": "npm run build:worker && npm run dev -w @uninote/worker",
+    "dev:sync": "node packages/sync/dev/serve.mjs",
+    "build": "npm run build -w @uninote/web && npm run build -w @uninote/desktop && npm run build:worker",
+    "build:worker": "npm run build -w @uninote/web && npm run build -w @uninote/site && npm run build -w @uninote/worker",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:desktop": "npm run e2e -w @uninote/desktop",
+    "package": "npm run package -w @uninote/desktop --",
+    "release:check": "npm run release:check -w @uninote/desktop --",
+    "check": "node tools/check.mjs",
+    "live": "npm run live -w @uninote/worker --",
+    "live:look": "node apps/worker/look.mjs",
+    "models": "node tools/models.mjs"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.7.0",
-    "concurrently": "^9.2.1",
-    "cross-env": "^7.0.3",
-    "electron": "^38.4.0",
-    "electron-builder": "^26.0.12",
-    "vite": "^6.3.6",
-    "wait-on": "^8.0.3"
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,19 @@
+{
+  "name": "@uninote/site",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:launch": "node build.mjs --launch",
+    "dev": "node build.mjs && node serve.mjs",
+    "check:pages": "node check.mjs",
+    "captures": "node capture.mjs",
+    "release": "node release.mjs",
+    "icons": "node ../../packages/ui/brand/export.mjs",
+    "icons:compare": "node ../../packages/ui/brand/compare.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5"
+  }
+}

@@ -1,0 +1,97 @@
+.window { position: fixed; inset: 0 0 auto; display: flex; flex-direction: column; height: var(--visible-height, 100dvh); background: var(--canvas); }
+.top {
+  position: relative; z-index: 3; display: flex; align-items: center; gap: var(--s-1); flex: none; min-height: 56px;
+  padding: var(--safe-top) calc(var(--s-3) + var(--safe-right)) 0 calc(var(--s-3) + var(--safe-left)); border-bottom: 1px solid var(--line);
+}
+.name { flex: 1; min-width: 0; padding: 0 var(--s-2); }
+.name h1 { overflow: hidden; font-size: var(--text); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.name p { overflow: hidden; color: var(--ink-2); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.find { display: flex; align-items: center; flex: 1; gap: var(--s-1); min-width: 0; max-width: 520px; margin-left: auto; }
+.find label { display: flex; align-items: center; flex: 1; min-width: 0; gap: var(--s-2); height: 40px; padding: 0 14px; border-radius: var(--r-full); background: var(--soft); }
+.find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: 1rem; }
+.find label:focus-within { box-shadow: 0 0 0 2px var(--ink); }
+.find label span { flex: none; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.on { background: var(--soft); }
+
+.body { display: flex; flex: 1; min-height: 0; }
+.stage { container-type: inline-size; position: relative; flex: 1; min-width: 0; background: var(--canvas); }
+.scroll { position: absolute; inset: 0; overflow: auto; outline: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.scroll:focus-visible, .pdf:focus-visible { box-shadow: inset 0 0 0 2px var(--line); }
+.middle { display: grid; place-items: center; min-height: 100%; padding: var(--s-5); }
+.waiting { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-2); }
+
+.pdf { position: absolute; inset: 0; overflow: auto; background: var(--soft); outline: none; overscroll-behavior: contain; }
+.pdf :global(.pdfViewer) { padding: var(--s-3) 0 96px; }
+.pdf :global(.pdfViewer .page) { margin: 0 auto var(--s-3); border: 0; }
+
+.pdf :global(.textLayer .highlight) { --highlight-bg-color: rgb(255 196 0 / 0.45); --highlight-selected-bg-color: rgb(255 122 0 / 0.55); border-radius: 2px; }
+.password { position: absolute; inset: 0; display: grid; align-content: center; justify-items: stretch; gap: var(--s-4); width: min(340px, 100% - 48px); margin: auto; }
+
+.picture { container-type: size; display: grid; place-items: center; background: var(--soft); }
+/* Fits the window, but is never blown up past its own size until someone zooms in. */
+.picture img { --fit: min(100cqw - 32px, (100cqh - 32px) * var(--w) / var(--h), var(--w) * 1px); width: calc(var(--fit) * var(--zoom)); max-width: none; margin: auto; }
+.picture img[data-ready='false'] { width: 0; }
+.media { display: grid; place-content: center; justify-items: center; gap: var(--s-4); height: 100%; padding: var(--s-4); }
+.media audio { width: min(560px, 100%); }
+.media video { max-width: 100%; max-height: 100%; border-radius: var(--r-md); background: #000; }
+
+.markdown { max-width: 760px; margin: 0 auto; padding: var(--s-5) var(--s-5) 120px; }
+.markdown > div { zoom: var(--zoom); }
+.text { max-width: 860px; margin: 0 auto; padding: var(--s-5) var(--s-5) 120px; }
+.text pre { font: inherit; font-size: calc(16px * var(--zoom)); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.code { width: max-content; min-width: 100%; padding: var(--s-4) 0 120px; }
+.code section { display: flex; }
+.code pre { padding: 0 var(--s-5) 0 var(--s-4); font: calc(13.5px * var(--zoom)) / 1.6 ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; white-space: pre; tab-size: 4; }
+.code .lines { position: sticky; left: 0; flex: none; min-width: 4.5em; padding: 0 var(--s-3); background: var(--canvas); color: var(--ink-2); text-align: right; user-select: none; }
+.code :global(:is(.hljs-comment, .hljs-quote, .hljs-meta)) { color: var(--ink-2); }
+.code :global(:is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type, .hljs-tag, .hljs-name)) { color: var(--code-word); }
+.code :global(:is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-symbol)) { color: var(--code-string); }
+.code :global(:is(.hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable)) { color: var(--code-value); }
+.code :global(:is(.hljs-title, .hljs-section, .hljs-selector-class, .hljs-selector-id)) { font-weight: 700; }
+.window { --code-word: #8a3a78; --code-string: #2f6f3f; --code-value: #2f5f9e; --found: #ffe08a; --found-now: #ffb84d; }
+@media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .window { --code-word: #d79ac5; --code-string: #8fc79d; --code-value: #8fb4e6; --found: #6b5314; --found-now: #a86a00; } }
+:global(:root[data-theme='dark']) .window { --code-word: #d79ac5; --code-string: #8fc79d; --code-value: #8fb4e6; --found: #6b5314; --found-now: #a86a00; }
+.window ::highlight(uninote-found) { background-color: var(--found); }
+.window ::highlight(uninote-now) { background-color: var(--found-now); }
+/* Slides stay white in dark mode, and so do the colours on them. */
+.window [data-paper] ::highlight(uninote-found) { background-color: #ffe08a; }
+.window [data-paper] ::highlight(uninote-now) { background-color: #ffb84d; }
+.cut { padding: var(--s-4) var(--s-5) 120px; color: var(--ink-2); text-align: center; }
+
+.pages {
+  position: absolute; bottom: calc(var(--s-4) + var(--safe-bottom)); left: 50%; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 4px; transform: translateX(-50%);
+  border-radius: var(--r-full); background: var(--raised); box-shadow: var(--float), 0 0 0 1px var(--line); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pages label { display: flex; align-items: center; gap: 6px; padding: 0 var(--s-1); }
+.pages input { width: 3.4em; height: 32px; border: 0; border-radius: var(--r-sm); background: var(--soft); text-align: center; font: inherit; }
+.pages i { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.percent { min-width: 52px; height: 36px; border-radius: var(--r-full); }
+@media (hover: hover) { .percent:hover { background: var(--hover); } }
+
+.side { position: relative; display: flex; flex-direction: column; flex: none; width: clamp(340px, 36vw, 560px); border-left: 1px solid var(--line); background: var(--canvas); }
+.side header { display: flex; align-items: center; gap: var(--s-1); flex: none; min-height: 48px; padding: 0 var(--s-2) 0 var(--s-4); border-bottom: 1px solid var(--line); }
+.side header h2 { flex: 1; min-width: 0; overflow: hidden; font-size: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.side > div { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.saved { flex: none; padding: 0 var(--s-2); color: var(--ink-2); font-size: var(--text-sm); }
+.link { display: grid; place-items: center; height: 100%; padding: var(--s-5); overflow-wrap: anywhere; text-align: center; }
+.keys { display: grid; grid-template-columns: 1fr auto; gap: var(--s-3) var(--s-5); align-items: center; }
+.keys dd { margin: 0; }
+
+@media (pointer: coarse) {
+  .find label, .pages input, .percent { height: 44px; }
+  .pages input { min-width: 44px; font-size: 1rem; }
+}
+@media (max-width: 759px) {
+  .top { gap: 0; min-height: 52px; padding-inline: calc(var(--s-1) + var(--safe-left)) calc(var(--s-1) + var(--safe-right)); }
+  .markdown, .text { padding-inline: var(--s-4); }
+  /* One at a time. What is behind keeps its place. */
+  .withSide .stage { visibility: hidden; position: absolute; inset: 0; }
+  .side { width: 100%; border: 0; }
+  .body { position: relative; }
+  .pages input { font-size: 1rem; }
+}
+/* In the desktop app this bar is the title bar, as the header is elsewhere (see Shell.module.css). */
+:global(html[data-desktop]) .top { -webkit-app-region: drag; user-select: none; }
+:global(html[data-desktop]) .top :is(button, label, input) { -webkit-app-region: no-drag; }
+:global(html[data-desktop='win32']) .top, :global(html[data-desktop='linux']) .top { padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 8px); }
+:global(html[data-desktop='darwin']) .top { padding-left: 88px; }
