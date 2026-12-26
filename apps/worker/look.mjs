@@ -39,6 +39,7 @@ try {
   const app = await get('/app/');
   const page = await app.text();
   check('The app opens', app.status === 200 && page.includes('<div id="root"'), app.status);
+  check('Nothing was added to the app, and nothing may be', !/cloudflareinsights|cdn-cgi/.test(page) && (app.headers.get('cache-control') ?? '').includes('no-transform'), app.headers.get('cache-control'));
   check('The app has its security policy once', (app.headers.get('content-security-policy') ?? '').split("default-src 'self'").length === 2);
   const deep = await get('/app/plan');
   check('An address inside the app opens the app', deep.status === 200 && (await deep.text()) === page, deep.status);
