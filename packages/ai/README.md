@@ -43,6 +43,9 @@ Check again before launch. Prices, limits and terms change.
 - **Google's terms say the API is "for professional or business purposes, not for consumer use".** They do not say
   whether a student pasting their own key into an app is fine. The owner needs to decide this before launch. Setting
   `GEMINI_OFFERED` to `false` in `features/ask/service.ts` hides Gemini everywhere.
+- Read again on 26 December 2026: the terms are the same. The pages moved to `aistudio.google.com/docs`. New keys are
+  ["auth keys"](https://aistudio.google.com/docs/api-key) since May 2026, and keys without any restriction are refused. We do not look at the
+  form of a key, so both kinds pass. A new one can take a minute to work. Not tried with a real key.
 - For people 18 and older only. In the UK, the European Economic Area and Switzerland only a paid key is allowed.
 - With a free key, Google may use what is sent to improve its products and people may read it. The consent screen says so.
 - Models: `gemini-3.5-flash-lite` for most things and `gemini-3.8-flash` for photos. The free limits

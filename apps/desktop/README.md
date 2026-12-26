@@ -8,7 +8,10 @@ Owner: milestone 9. The Electron shell. Everything a student sees is `apps/web`;
 | `npm run dev:desktop` | The app on the dev server, with live reload |
 | `npm run build`, then `npm start -w @uninote/desktop` | The built app, as students will have it |
 | `npm run e2e:desktop` | Every test in the real app. `node apps/desktop/e2e/run.mjs import moodle` for some. `UNINOTE_SHOTS=<folder>` keeps pictures |
-| `npm run package` | The installers. Needs `npm run models` and `npm run build` first. Never publishes |
+| `npm run package` | The installers. Needs `npm run models`, `npm run build` and the Google values in `.env` first. Never publishes |
+| `npm run package -- --rehearsal` | The same without the Google values, in `release/rehearsal`. To look at, never to install or give away |
+| `node apps/desktop/e2e/packaged.mjs <folder>` | Opens a finished app with folders of its own. `--portable` for the portable copy |
+| `npm run release:check -- <folder>` | Whether the files of a release are all there and agree |
 | `npm run package -- --trial=http://127.0.0.1:5390` | The same with another name, id and folder. **Only ever install this one while testing**: the real one replaces an installed UniNote |
 
 | File | What it does |

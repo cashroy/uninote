@@ -1,7 +1,7 @@
 {
   "name": "uninote-workspace",
   "private": true,
-  "version": "2.0.0-dev.0",
+  "version": "2.0.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -24,7 +24,10 @@
     "e2e": "playwright test",
     "e2e:desktop": "npm run e2e -w @uninote/desktop",
     "package": "npm run package -w @uninote/desktop --",
+    "release:check": "npm run release:check -w @uninote/desktop --",
     "check": "node tools/check.mjs",
+    "live": "npm run live -w @uninote/worker --",
+    "live:look": "node apps/worker/look.mjs",
     "models": "node tools/models.mjs"
   },
   "devDependencies": {

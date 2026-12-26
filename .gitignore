@@ -1,11 +1,13 @@
 node_modules/
 dist/
 release/
+release-files/
 graphify-out/
 test-results/
 playwright-report/
 .wrangler/
 .dev.vars
+wrangler.live.json
 .env
 .env.*
 !.env.example

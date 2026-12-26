@@ -9,6 +9,13 @@ export const wordmark = (path, cls = '') =>
 /** Something only the owner can decide. Shown loudly in a draft; a launch build stops before it gets here. */
 export const decide = (value, what) => value ?? `<mark>Owner to decide: ${what}</mark>`;
 
+/**
+ * The public address, as a link. The comments stop Cloudflare from swapping it for a script that our content policy
+ * blocks ("Email Address Obfuscation", which is on by default): people would read "[email protected]".
+ */
+export const contact = ({ contact: address }) =>
+  address ? `<!--email_off--><a href="mailto:${address}">${address}</a><!--/email_off-->` : decide(null, 'a contact email address');
+
 const LINKS = [['/#download', 'Download'], ['/#iphone', 'iPhone'], ['/#android', 'Android'], ['/#questions', 'Questions']];
 
 export function page({ path, title, description, body, hero = false }, { css, js, policy, wordmark: mark, launch }) {

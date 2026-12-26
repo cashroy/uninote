@@ -5,6 +5,8 @@ import { pickRelease } from '../release.mjs';
 // @ts-expect-error plain JavaScript, shared with the build
 import { downloads, home } from '../src/home.mjs';
 // @ts-expect-error plain JavaScript, shared with the build
+import { page } from '../src/layout.mjs';
+// @ts-expect-error plain JavaScript, shared with the build
 import { privacy } from '../src/privacy.mjs';
 // @ts-expect-error plain JavaScript, shared with the build
 import { terms } from '../src/terms.mjs';
@@ -48,6 +50,17 @@ describe('words', () => {
   it('marks what the owner must decide', () => {
     expect(pages[1]).toContain('Owner to decide');
     expect(privacy({ ...context, owner: { contact: 'a@example.com', operator: 'A', law: 'B' } }).body).not.toContain('Owner to decide');
+  });
+  it('has the real answers, in a form that Cloudflare leaves alone', () => {
+    const owner = JSON.parse(readFileSync(new URL('../owner.json', import.meta.url), 'utf8')) as Record<string, string>;
+    const real = [privacy({ ...context, owner }), terms({ ...context, owner })].map((p: { body: string }) => p.body);
+    for (const body of real) {
+      expect(body).not.toContain('Owner to decide');
+      expect(body).toContain(`UniNote is run by ${owner.operator}.`);
+      expect(body).toContain(`<!--email_off--><a href="mailto:${owner.contact}">${owner.contact}</a><!--/email_off-->`);
+    }
+    expect(real[1]).toContain(`the law of ${owner.law}`);
+    expect(page({ path: '/privacy/', title: '', description: '', body: real[0] }, { css: '', js: '', policy: '', wordmark: '', launch: true })).not.toContain('Draft');
   });
   it('says what is sent and stored, now that the app does it', () => {
     for (const words of ['a picture of it is sent to the AI you chose', 'nothing goes until you agree', 'Your own Claude key', 'deleted after 90 days', 'We do not store who made a copy']) expect(pages[1]).toContain(words);

@@ -8,6 +8,8 @@ export default function About() {
     <>
       <dl className={styles.facts}>
         <div><dt>Version</dt><dd>{window.uninote?.version ?? __APP_VERSION__}</dd></div>
+        <div><dt>Your data</dt><dd><Page path="privacy">Privacy</Page></dd></div>
+        <div><dt>The rules</dt><dd><Page path="terms">Terms</Page></dd></div>
         <div><dt>Font</dt><dd>LT Superior by LyonsType, SIL Open Font License</dd></div>
         <div><dt>Icons</dt><dd>Lucide, ISC licence</dd></div>
       </dl>
@@ -16,6 +18,10 @@ export default function About() {
     </>
   );
 }
+
+/** A page of the website, which the desktop app opens in the student's browser. */
+const Page = ({ path, children }: { path: string; children: string }) =>
+  <a href={`${window.uninote ? 'https://uninote.cashroy.uk' : ''}/${path}/`} target="_blank" rel="noopener noreferrer">{children}</a>;
 
 /** Made by tools/notices.mjs with every build, so a development run has none. */
 function Licences({ onClose }: { onClose: () => void }) {

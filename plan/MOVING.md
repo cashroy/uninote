@@ -1,6 +1,10 @@
 # Moving people from version 1 to version 2
 
-Written by milestone 9. The owner approves the steps at launch (milestone 11). Nothing here has been published.
+Written by milestone 9, and checked against the code by milestone 11. The steps for the day itself are in `plan/LAUNCH.md`.
+Nothing here has been published.
+
+**The newest version 1 that people have is 1.17.1.** Version 1.18.0 was built, but is only in two drafts on GitHub that were never
+published. Leave them unpublished.
 
 ## What happens to someone who has version 1
 
@@ -23,30 +27,37 @@ Their data does not move. Version 1 keeps its library in `UniNote`, and version 
 | `npm run dev:desktop` | `%APPDATA%\UniNote 2 Dev` | the same name |
 | Trial installers | `%APPDATA%\UniNote Trial` | the same name |
 
-Importing only reads. So whoever does not like version 2 can install 1.18 again and find everything as it was.
-Anything they did in version 2 is not in there.
+Importing only reads. So whoever does not like version 2 can install 1.17.1 again, from its page on GitHub, and find everything as it
+was. Anything they did in version 2 is not in there, and stays in `UniNote 2`. **But an installed 1.17.1 looks for updates each time it
+starts, and would fetch version 2 again.** Tell them to use the portable copy, `UniNote-Portable-1.17.1.exe`. It uses the same library
+and never updates itself. Removing either version leaves both libraries where they are.
 
 ## What does not come over
 
 Google and GitHub sign-ins, AI keys, linked calendars, the published site and the knowledge graph. The import says so before it
 starts, and ends with a list of every file that could not be brought over.
 
-## Launch, step by step
+## The files of a release
 
-Each of these needs the owner's yes.
+Version 1, the old website, the new website and the updater all find these by name. `npm run release:check` looks at them.
 
-1. Everything in `plan/SETUP.md` part 2 is done, and a real sign-in, a real AI question and a real import were tried.
-2. `npm run models`, `npm run build`, then `npm run package`. On Windows this makes the installer, the portable copy and
-   `latest.yml`. It cannot publish.
-3. Make the release on GitHub as a **pre-release**. Version 1 does not look at those, so nobody is moved yet. Download it on a few
-   computers and use it for some days.
-4. In `latest.yml`, add `stagingPercentage: 10` and take the pre-release mark off. One in ten people who use version 1
-   are moved. Raise it to 50 and then 100 over a week or two.
-5. If something is wrong: mark the release as a pre-release again. Nobody new is moved. Those who were moved need a
-   **higher** version, such as 2.0.1, because the updater never goes back.
-6. Keep the 1.18 installer on its own release page for good.
+| File | For |
+|---|---|
+| `UniNote-Setup-2.0.0.exe`, and the same with `.blockmap` | Windows, and updates from version 1 |
+| `UniNote-Portable-2.0.0.exe` | Windows, without installing |
+| `latest.yml` | Tells installed Windows copies, version 1 too, what the newest version is |
+| `UniNote-2.0.0-universal.dmg`, and the same with `.blockmap` | Mac |
+| `latest-mac.yml` | Tells Mac copies of version 2 that there is a newer one |
 
-Only the newest release that is not a pre-release counts, so do not publish another version 1 after version 2.
+## What decides who is moved
+
+- Version 1 asks GitHub for the newest release that is neither a draft nor a pre-release. A pre-release moves nobody.
+- `stagingPercentage: 10` in `latest.yml` lets one in ten installed Windows copies through. Each copy draws a number once and keeps it, so
+  raising the figure only adds people. `0` moves nobody new. It does not hold back people who download by hand.
+- From the moment version 2 is the newest release, the buttons on version 1's website give version 2 too.
+- Marking the release as a pre-release again stops everything. Those who were moved need a **higher** version, such as 2.0.1, because the
+  updater never goes back.
+- Keep version 1.17.1 on its own release page for good, and publish no other version 1 after version 2.
 
 ## Updates inside version 2
 
@@ -66,5 +77,8 @@ With copies that have another name, id and folder, and a pretend update server o
 would replace the UniNote that is installed. See `apps/desktop/README.md`.
 
 - `apps/desktop/e2e/installed.mjs`: install, save, restart, update, remove. The library stays each time.
-- `apps/desktop/e2e/moving.mjs`: version 1.18 with a made-up library updates itself to version 2, which finds it.
-- **Not tried:** a real release on GitHub, `stagingPercentage`, the portable copy, and anything on a Mac.
+- `apps/desktop/e2e/moving.mjs`: version 1.17.1 with a made-up library updates itself to version 2, which finds it and brings it over. The
+  library of version 1 is the same afterwards, file by file. The feed had `stagingPercentage: 100` in it.
+- By hand: 1.17.1 put back over version 2 opens its library, and what version 2 kept is still there.
+- `apps/desktop/e2e/packaged.mjs`: the app and the portable copy with the real id, opened without installing.
+- **Not tried:** a real release on GitHub, a `stagingPercentage` that leaves people out, and anything on a Mac.

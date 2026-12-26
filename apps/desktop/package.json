@@ -2,7 +2,7 @@
   "name": "@uninote/desktop",
   "productName": "UniNote",
   "private": true,
-  "version": "2.0.0-dev.0",
+  "version": "2.0.0",
   "description": "UniNote for Mac and Windows",
   "author": "cashroy",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "start": "node build.mjs && electron .",
     "dev": "node build.mjs && node dev.mjs",
     "package": "node package.mjs",
+    "release:check": "node release-files.mjs",
     "e2e": "node build.mjs && node e2e/run.mjs"
   },
   "devDependencies": {

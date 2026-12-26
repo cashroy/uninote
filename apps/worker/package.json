@@ -1,11 +1,12 @@
 {
   "name": "@uninote/worker",
   "private": true,
-  "version": "2.0.0-dev.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "wrangler dev --local"
+    "dev": "wrangler dev --local",
+    "live": "node publish.mjs"
   },
   "dependencies": {
     "@uninote/ai": "*",

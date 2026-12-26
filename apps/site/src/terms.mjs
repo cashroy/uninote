@@ -1,4 +1,4 @@
-import { decide, dot, UPDATED } from './layout.mjs';
+import { contact, decide, dot, UPDATED } from './layout.mjs';
 
 export const terms = ({ owner }) => ({
   title: 'Terms | UniNote',
@@ -6,7 +6,7 @@ export const terms = ({ owner }) => ({
   body: `<div class="wrap"><article class="prose">
 <h1>Terms${dot}</h1>
 <p class="lede">UniNote is a free app made by one person. Use it honestly, keep your own copies of anything important, and check what the AI tells you.</p>
-<p class="date">Last changed ${UPDATED}. UniNote is run by ${decide(owner.operator, 'the name of the person responsible')}. Contact: ${decide(owner.contact, 'a contact email address')}.</p>
+<p class="date">Last changed ${UPDATED}. UniNote is run by ${decide(owner.operator, 'the name of the person responsible')}. Contact: ${contact(owner)}.</p>
 
 <h2>Who can use it</h2>
 <p>You must be 18 or over. By using UniNote you agree to these terms. If you do not agree, please do not use it.</p>
@@ -41,7 +41,7 @@ export const terms = ({ owner }) => ({
 <p>The code is on <a href="https://github.com/cashroy/uninote">GitHub</a> for anyone to read.</p>
 
 <h2>Ending</h2>
-<p>You can stop at any time. <a href="/privacy/">The privacy page</a> explains how to delete your data. We may block someone who breaks these terms.</p>
+<p>You can stop at any time. <a href="/privacy/">The privacy page</a> explains how to delete your data. We may delete shared copies, or turn off the built-in AI or sharing for everyone, to stop misuse.</p>
 
 <h2>Changes and law</h2>
 <p>If these terms change, the date at the top changes too. They follow the law of ${decide(owner.law, 'which country’s law applies')}, along with any consumer rights you have where you live.</p>
