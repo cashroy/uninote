@@ -1,0 +1,25 @@
+{
+  "name": "@uninote/desktop",
+  "productName": "UniNote",
+  "private": true,
+  "version": "2.0.0",
+  "description": "UniNote for Mac and Windows",
+  "author": "cashroy",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "dev": "node build.mjs && node dev.mjs",
+    "package": "node package.mjs",
+    "release:check": "node release-files.mjs",
+    "e2e": "node build.mjs && node e2e/run.mjs"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11"
+  }
+}

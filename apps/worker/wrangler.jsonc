@@ -1,0 +1,32 @@
+{
+  // For this computer. The live website adds live.json to this, and goes out with `npm run live`: see plan/LAUNCH.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "uninote",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Files that exist are served directly, at no cost in Worker time. Only these run the Worker.
+    "run_worker_first": ["/api/*"]
+  },
+  // Moodle calendar: 10 requests a minute from one address. Opening and ending shared links: 40.
+  "ratelimits": [
+    { "name": "ICS_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SHARE_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
+  ],
+  // Copies shared by link, which end by themselves after 90 days. The live website's `id` is in live.json.
+  "kv_namespaces": [{ "binding": "SHARES" }],
+  // Must stay off, all three. Logs and traces keep the address of every request, and can hold what people shared.
+  "observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } },
+  // Counts what the built-in AI and shared links use, so that neither can go past what is free. See src/ai/ledger.ts.
+  "durable_objects": { "bindings": [{ "name": "AI_ALLOWANCE", "class_name": "AiAllowance" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AiAllowance"] }],
+  // The built-in AI is not here on purpose. `wrangler dev` has no pretend version: it would call the real service,
+  // and use the real free amount, from this computer. live.json turns it on for the live website.
+  // Stops `wrangler deploy` with this file, which would publish the draft.
+  "build": { "command": "node guard.mjs" },
+  "dev": { "port": 8787 }
+}

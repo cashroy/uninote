@@ -1,58 +1,51 @@
-name: Release
+name: Build the desktop apps
 
-# Push a version tag (e.g. v1.5.0) to build and publish a release.
-# electron-builder uploads the installer, portable exe, and latest.yml
-# (the feed electron-updater reads) to the GitHub Release.
+# Builds the Windows and Mac apps and keeps the files with this run. It publishes nothing, and cannot: it may only read
+# the repository, and has no tag or release trigger. Making a release is done by hand, step by step: see plan/LAUNCH.md.
+# Start it from the Actions page, or with `gh workflow run release.yml`.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    runs-on: windows-latest
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          - { name: mac, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      # From Settings > Secrets and variables > Actions. Without them the build stops and says so.
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+      GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+      # The apps are not signed, so do not go looking for a certificate.
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build renderer
-        run: npm run build:renderer
-
-      - name: Build and publish
-        run: npx electron-builder --win --x64 --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  mac:
-    # Runs after Windows so the GitHub Release already exists; this job just
-    # attaches the Mac artifacts (.dmg/.zip) to the same tag's release.
-    needs: build
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run models
+      - run: npm run build
+      - run: npm run package
+      # Opens the finished app with an empty library, and looks inside.
+      - name: Try the app
+        run: node apps/desktop/e2e/packaged.mjs
+      - uses: actions/upload-artifact@v4
+        # Also when trying it went wrong, so that somebody can look. The run is still marked as failed.
+        if: ${{ !cancelled() }}
         with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build renderer
-        run: npm run build:renderer
-
-      - name: Build and publish (Mac, unsigned)
-        run: npx electron-builder --mac --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Unsigned build: don't let electron-builder hunt for a signing identity.
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          name: uninote-${{ matrix.name }}
+          path: |
+            apps/desktop/release/UniNote-*
+            apps/desktop/release/latest*.yml
+          if-no-files-found: error
+          retention-days: 14

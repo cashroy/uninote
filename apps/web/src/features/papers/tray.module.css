@@ -1,0 +1,32 @@
+.tray {
+  position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + var(--safe-bottom)); z-index: 12; display: grid; grid-template-rows: auto minmax(0, 1fr);
+  width: min(400px, calc(100vw - 32px)); max-height: min(460px, 60dvh); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--raised);
+  box-shadow: var(--float); animation: rise var(--slow) var(--ease);
+}
+.tray header { display: flex; align-items: center; gap: var(--s-2); padding: 10px 8px 6px 16px; }
+.tray ul { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+.tray li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 4px var(--s-3); padding: 8px; border-radius: var(--r-md); }
+.tray li.all { grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); border-radius: 0; margin-bottom: 4px; }
+.tray header strong { flex: none; }
+.gap { flex: 1; }
+.lead { display: grid; color: var(--ink-2); }
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.name small { display: block; white-space: normal; color: var(--ink-2); font-size: var(--text-sm); font-weight: 400; }
+.chips { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+.all .chips { grid-column: 1; }
+.chip { position: relative; display: inline-flex; min-width: 0; }
+.chip select {
+  max-width: 150px; min-height: 32px; padding: 0 28px 0 12px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--soft); font-size: var(--text-sm); font-weight: 600;
+  appearance: none; text-overflow: ellipsis; cursor: pointer;
+}
+.chip select option { background: var(--raised); color: var(--ink); }
+.chip > :global(.lucide) { position: absolute; right: 9px; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: var(--ink-2); pointer-events: none; }
+.spin { width: 16px; height: 16px; margin: 2px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@media (pointer: coarse) { .name a { display: block; padding: 12px 0; overflow: hidden; text-overflow: ellipsis; } }
+@media (pointer: coarse) { .chip select { min-height: 44px; font-size: 1rem; } }
+/* Beside the Ask bar only where both fit. */
+@media (max-width: 1420px) { .tray { bottom: calc(84px + var(--safe-bottom)); } }
+@media (max-width: 759px) { .tray { right: 8px; left: 8px; width: auto; bottom: calc(72px + var(--safe-bottom)); max-height: 46dvh; } }
