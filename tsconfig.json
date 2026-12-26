@@ -18,6 +18,6 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/web", "apps/desktop", "e2e", "*.ts"],
+  "include": ["packages/*/src", "packages/*/test", "apps/web", "apps/desktop", "apps/worker/test/live.test.ts", "e2e", "*.ts"],
   "exclude": ["**/dist", "**/node_modules", "legacy"]
 }

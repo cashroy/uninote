@@ -92,7 +92,7 @@ Cloudflare now has the files and the server, but no address leads to them. Check
 https://uninote.cashroy.uk still does not open. If Cloudflare refuses the "rate limit" part on the free plan, stop and ask a
 session: its page does not say which plans have it.
 
-Undo: `npx wrangler delete --name uninote`.
+Undo: `npx wrangler delete uninote`.
 
 ### 6. Give Cloudflare its two secrets. **YES** (owner)
 
@@ -401,6 +401,8 @@ Tried on one Windows computer, on 26 December 2026, with invented data:
 
 - The public website, the app and the server together in Cloudflare's own runtime on this computer: `live:look`, working offline, being
   installable, and going from one build to the next with notes kept. Wrangler's dry run.
+- `npm run live` with made-up values and a pretend Wrangler, in a copy of the project: `--upload` gives no address, `--open` stops while a
+  secret is missing, and both stop when something is not committed or not filled in.
 - The real installer and portable copy were built with the speech models. The portable and unpacked apps were opened with folders of
   their own and brought over a made-up version 1 library. The real installer was **not** run, because it would replace the owner's UniNote.
 - With trial copies, which have another name and id: install, restart, update, remove. **Version 1.17.1**, the one people have, updated itself
