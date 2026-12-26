@@ -17,16 +17,21 @@ cpSync(at('../web/dist'), at('./dist/app'), { recursive: true });
 
 const { outputFiles } = await build({ entryPoints: [at('../web/csp.ts')], bundle: true, format: 'esm', write: false });
 const { SECURITY_HEADERS } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+// Cloudflare otherwise adds its visitor counter to every page of a domain that has Web Analytics on. We promise none.
+// The rest is what Cloudflare sends by itself. Only for pages: a rule for all of /app would join the ones for its files.
+const UNCHANGED = { 'Cache-Control': 'public, max-age=0, must-revalidate, no-transform' };
 const headers = (path, values) => `${path}\n${Object.entries(values).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`;
 writeFileSync(
   at('./dist/_headers'),
   [
     headers('/app/*', SECURITY_HEADERS),
+    // The Worker fetches this one for every address inside the app.
+    headers('/app/', UNCHANGED),
     // Cloudflare joins the headers of every rule that matches, so none of these may cover /app as well.
     // Each page holds its own content policy. Only this part of it has to be a header.
     ...['/', '/privacy/*', '/terms/*', '/404'].map((path) => headers(path, {
       'Content-Security-Policy': "frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
-      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Strict-Transport-Security': 'max-age=2592000',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Strict-Transport-Security': 'max-age=2592000', ...UNCHANGED,
     })),
     // Their names stay the same when they change, so they are checked again now and then.
     headers('/fonts/*', { 'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=31536000', 'X-Content-Type-Options': 'nosniff' }),
