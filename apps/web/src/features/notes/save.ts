@@ -1,4 +1,4 @@
-import { type Database, type Hlc, newId, type Note } from '@uninote/core';
+import { type Database, type Hlc, type ItemKind, newId, type Note } from '@uninote/core';
 import { addItem } from '../papers/items';
 import { draftKey, draftKeys } from './drafts';
 
@@ -7,11 +7,11 @@ export const UNTITLED = 'Untitled note';
 /** Makes an empty note in a paper, optionally pinned to a document. Returns the id of its item. */
 export async function newNote(
   db: Database,
-  { paperId, week, pinnedTo = null, title = '', body = '' }: { paperId: string; week: number | null; pinnedTo?: string | null; title?: string; body?: string },
+  { paperId, week, pinnedTo = null, title = '', body = '', kind = 'note' }: { paperId: string; week: number | null; pinnedTo?: string | null; title?: string; body?: string; kind?: ItemKind },
 ): Promise<string> {
   return db.write(async (tx) => {
     const note = await tx.notes.create({ title, body, paperId, itemId: pinnedTo });
-    return (await addItem(tx, { paperId, type: 'note', kind: 'note', title: title || UNTITLED, week, noteId: note.id })).id;
+    return (await addItem(tx, { paperId, type: 'note', kind, title: title || UNTITLED, week, noteId: note.id })).id;
   });
 }
 

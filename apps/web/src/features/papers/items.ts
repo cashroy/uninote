@@ -1,5 +1,6 @@
 import { type Database, type FileStore, hlcTime, type Item, type ItemKind, type Paper, type Reader, TABLE_NAMES, type Writer } from '@uninote/core';
 import { dropText } from '../search/text/store';
+import { kindsFor } from './kinds';
 
 /** Everything that changes items in bulk. Each returns a way to undo exactly what it did. */
 export type Undo = () => Promise<unknown>;
@@ -23,26 +24,26 @@ export async function moveItems(db: Database, ids: readonly string[], patch: Mov
   const before = await db.write(async (tx) => {
     const old: Item[] = [];
     let position = patch.paperId ? await lastPosition(tx, patch.paperId) : 0;
-    const move = async (item: Item) => {
+    const move = async (item: Item, kind?: ItemKind) => {
       if (old.some((o) => o.id === item.id)) return;
       old.push(item);
       const elsewhere = patch.paperId !== undefined && patch.paperId !== item.paperId;
       await tx.items.update(item.id, {
         ...(patch.week !== undefined ? { week: patch.week } : {}),
-        // A note, recording or link is always that.
-        ...(patch.kind && item.type === 'file' ? { kind: patch.kind } : {}),
+        // A note cannot be slides, and a link is always a link.
+        ...(kind && kindsFor(item.type).includes(kind) ? { kind } : {}),
         ...(elsewhere ? { paperId: patch.paperId!, position: ++position } : {}),
       });
       if (!elsewhere) return;
       await setOwnerPaper(tx, item, patch.paperId!);
-      // Notes pinned to a document go with it.
+      // Notes pinned to a document go with it, and keep their type.
       for (const note of await tx.notes.list({ where: { itemId: item.id } })) {
         for (const own of await tx.items.list({ where: { noteId: note.id } })) if (own.paperId === item.paperId) await move(own);
       }
     };
     for (const id of ids) {
       const item = await tx.items.get(id);
-      if (item) await move(item);
+      if (item) await move(item, patch.kind);
     }
     return old;
   });

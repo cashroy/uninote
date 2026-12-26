@@ -8,6 +8,7 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   lecture: 'Lecture',
   lab: 'Lab',
   tutorial: 'Tutorial',
+  workshop: 'Workshop',
   assignment: 'Assignment',
   reading: 'Reading',
   'past-paper': 'Past paper',
@@ -18,6 +19,26 @@ export const KIND_LABELS: Record<ItemKind, string> = {
 /** Types a student can give a file, in the order they are offered. */
 export const FILE_KINDS = (Object.keys(KIND_LABELS) as ItemKind[]).filter((k) => k !== 'note');
 export const KIND_OPTIONS = FILE_KINDS.map((value) => ({ value, label: KIND_LABELS[value] }));
+
+/** What a recording or a note can be from. Without one, a recording is `other` and a note is `note`. */
+const CLASS_KINDS: readonly ItemKind[] = ['lecture', 'tutorial', 'lab', 'workshop'];
+const classLabel = (kind: ItemKind) => (CLASS_KINDS.includes(kind) ? KIND_LABELS[kind] : null);
+
+/** The types an item can be given, in the order they are offered. None for what is always one thing, such as a link. */
+export function kindsFor(type: Item['type']): readonly ItemKind[] {
+  if (type === 'file') return FILE_KINDS;
+  if (type === 'recording') return [...CLASS_KINDS, 'other'];
+  if (type === 'note') return [...CLASS_KINDS, 'note'];
+  return [];
+}
+/** The types that all of these can be given. */
+export function kindOptions(items: readonly Pick<Item, 'type'>[]): { value: ItemKind; label: string }[] {
+  const [first, ...rest] = [...new Set(items.map((i) => i.type))];
+  if (!first) return [];
+  const alone = !rest.length;
+  return kindsFor(first).filter((k) => rest.every((t) => kindsFor(t).includes(k)))
+    .map((value) => ({ value, label: alone && first !== 'file' ? itemLabel({ type: first, kind: value }) : KIND_LABELS[value] }));
+}
 
 export const ANY_WEEK = 'Any week';
 export const weekLabel = (week: number | null) => (week === null ? ANY_WEEK : `Week ${week}`);
@@ -40,7 +61,8 @@ export function itemIcon({ type, kind }: Pick<Item, 'type' | 'kind'>): Icon {
 }
 
 export function itemLabel({ type, kind }: Pick<Item, 'type' | 'kind'>): string {
-  if (type === 'recording') return 'Recording';
+  if (type === 'recording') return classLabel(kind) ? `${classLabel(kind)} recording` : 'Recording';
+  if (type === 'note') return classLabel(kind) ? `${classLabel(kind)} notes` : 'Note';
   if (type === 'link') return 'Link';
   if (type === 'notebook') return 'Handwriting';
   if (type === 'deck') return 'Flashcards';

@@ -6,6 +6,7 @@ import { ITEM_ACTIONS } from '../../app/features';
 import { Loaded } from '../../app/lazy';
 import { useDb, useFiles } from '../../data';
 import { downloadItem } from '../viewer/download';
+import { kindsFor } from './kinds';
 import { MoveDialog } from './MoveDialog';
 import { RenameDialog } from './RenameDialog';
 import { useItemActions } from './useItemActions';
@@ -24,7 +25,7 @@ export function useItemMenu(item: Item, options: { onSelect?: () => void; onDele
     ...actions.map((a) => ({ label: a.label, icon: a.icon, onSelect: () => setOpen(a) })),
     ...(actions.length ? (['line'] as const) : []),
     { label: 'Rename', icon: IconEdit, onSelect: () => setOpen('rename') },
-    { label: item.type === 'file' ? 'Move or change type' : 'Move', icon: IconMoveTo, onSelect: () => setOpen('move') },
+    { label: kindsFor(item.type).length ? 'Move or change type' : 'Move', icon: IconMoveTo, onSelect: () => setOpen('move') },
     ...(options.onSelect ? [{ label: 'Select', icon: IconSelect, onSelect: options.onSelect }] : []),
     ...(item.fileId || item.noteId
       ? [{

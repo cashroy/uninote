@@ -22,10 +22,11 @@ const SORTS: { value: Sort; label: string }[] = [
 ];
 const KEY = 'uninote.filesSort';
 const KIND_ORDER = Object.keys(KIND_LABELS) as ItemKind[];
+const TYPE_ORDER: Item['type'][] = ['file', 'recording', 'note', 'notebook', 'deck', 'quiz', 'link'];
 
 const byName = (a: Item, b: Item) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
-/** Notes, recordings and links are types of their own here. */
-const typeOf = (i: Item) => (i.type === 'file' ? i.kind : i.type);
+/** Notes, recordings and links are types of their own here, and lecture recordings another than tutorial recordings. */
+const typeOf = (i: Item) => (i.type === 'file' ? i.kind : i.type === 'recording' || i.type === 'note' ? itemLabel(i) : i.type);
 
 interface Group {
   key: string;
@@ -67,7 +68,7 @@ export default function FilesTab() {
       made.set(key, group);
     }
     const rank = (g: Group) =>
-      sort === 'week' ? -(g.items[0]!.week ?? -1) : g.items[0]!.type === 'file' ? KIND_ORDER.indexOf(g.items[0]!.kind) : KIND_ORDER.length;
+      sort === 'week' ? -(g.items[0]!.week ?? -1) : KIND_ORDER.indexOf(g.items[0]!.kind) + KIND_ORDER.length * TYPE_ORDER.indexOf(g.items[0]!.type);
     for (const g of made.values()) g.items.sort((a, b) => (sort === 'type' ? (b.week ?? 99) - (a.week ?? 99) : 0) || byName(a, b));
     return [...made.values()].sort((a, b) => rank(a) - rank(b));
   }, [data, text, type, week, sort]);

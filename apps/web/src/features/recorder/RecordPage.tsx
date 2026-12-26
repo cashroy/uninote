@@ -1,4 +1,4 @@
-import { type Item, localDate, type Paper } from '@uninote/core';
+import { type Item, type ItemKind, localDate, type Paper } from '@uninote/core';
 import {
   Button, cx, EmptyState, IconAlert, IconBack, IconBeside, IconButton, IconCheck, IconDelete, IconPause, IconPin, IconPlay, IconRecord, IconStop, Select, TextField,
 } from '@uninote/ui';
@@ -8,6 +8,7 @@ import { Loaded } from '../../app/lazy';
 import { paths } from '../../app/paths';
 import { useDb, useLibrary, useWords } from '../../data';
 import { moveItems } from '../papers/items';
+import { kindOptions } from '../papers/kinds';
 import { useWeekOptions } from '../papers/weeks';
 import { clockText } from '../search/place';
 import { saveBlob } from '../viewer/download';
@@ -197,8 +198,9 @@ function Running({ paper }: { paper: Paper | undefined }) {
 
       <section aria-label="Details" className={styles.details}>
         <TextField label="Name" value={session.title} maxLength={200} onChange={(e) => service.edit({ title: e.target.value })} onBlur={() => session.title.trim() || service.edit({ title: 'Lecture' })} />
+        <Select label={One} value={session.paperId} options={papers.map((p) => ({ value: p.id, label: p.name }))} onChange={(id) => void moveTo(id)} />
         <div className={styles.two}>
-          <Select label={One} value={session.paperId} options={papers.map((p) => ({ value: p.id, label: p.name }))} onChange={(id) => void moveTo(id)} />
+          <Select label="Type" value={session.kind ?? 'lecture'} options={kindOptions([{ type: 'recording' }])} onChange={(k) => service.edit({ kind: k as ItemKind })} />
           <Select label="Week" value={session.week === null ? 'none' : String(session.week)} options={weeks} onChange={(w) => service.edit({ week: w === 'none' ? null : Number(w) })} />
         </div>
         {mics.length > 1 && <Select label="Microphone" value={current} options={mics.map((m) => ({ value: m.id, label: m.label }))} onChange={(id) => void service.useMic(id)} />}

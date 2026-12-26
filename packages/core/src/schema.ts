@@ -69,7 +69,7 @@ export interface Term extends RecordBase {
 
 export type ItemType = 'file' | 'note' | 'recording' | 'link' | 'notebook' | 'deck' | 'quiz';
 export type ItemKind =
-  | 'slides' | 'lecture' | 'lab' | 'tutorial' | 'assignment' | 'reading' | 'past-paper' | 'outline' | 'note' | 'other';
+  | 'slides' | 'lecture' | 'lab' | 'tutorial' | 'workshop' | 'assignment' | 'reading' | 'past-paper' | 'outline' | 'note' | 'other';
 
 /** Anything that sits inside a paper. The content lives in the table that matches `type`. */
 export interface Item extends RecordBase {

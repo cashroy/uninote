@@ -60,7 +60,7 @@ async function finishApart(db: Database, files: FileStore, session: Session, seg
 }
 
 async function keep(db: Database, files: FileStore, session: Session, whole: Whole, segments: readonly number[]) {
-  const { id, itemId, paperId, week, title, startedAt } = session;
+  const { id, itemId, paperId, week, title, startedAt, kind = 'lecture' } = session;
   const { file } = await files.add(whole.blob, `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Recording'}.${whole.ending}`);
   const language = (await db.local.get<string>('transcribe', 'language')) ?? 'en';
   // For anything tied to a moment while it was being made, such as ink. An empty piece has no length.
@@ -76,7 +76,7 @@ async function keep(db: Database, files: FileStore, session: Session, whole: Who
       });
     }
     if (!(await tx.items.get(itemId, { deleted: 'include' }))) {
-      await addItem(tx, { id: itemId, paperId, type: 'recording', kind: 'lecture', title, week, recordingId: id, fileId: file.id });
+      await addItem(tx, { id: itemId, paperId, type: 'recording', kind, title, week, recordingId: id, fileId: file.id });
     }
   });
 }

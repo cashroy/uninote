@@ -1,4 +1,4 @@
-import { type Database, type FileRecord, type Item, newId } from '@uninote/core';
+import { type Database, type FileRecord, type Item, type ItemKind, newId } from '@uninote/core';
 import { addItem } from '../papers/items';
 import { extension } from '../viewer/format';
 
@@ -21,12 +21,12 @@ export async function prepareAudio(file: File): Promise<{ file: File; seconds: n
 }
 
 /** Makes an item for a recording out of an audio file that is already kept. */
-export async function addRecording(db: Database, record: FileRecord, about: Pick<Item, 'paperId' | 'title' | 'week'> & { seconds: number; recordedAt: number }): Promise<Item> {
-  const { paperId, title, week, seconds, recordedAt } = about;
+export async function addRecording(db: Database, record: FileRecord, about: Pick<Item, 'paperId' | 'title' | 'week'> & { kind?: ItemKind; seconds: number; recordedAt: number }): Promise<Item> {
+  const { paperId, title, week, seconds, recordedAt, kind = 'lecture' } = about;
   const language = (await db.local.get<string>('transcribe', 'language')) ?? 'en';
   return db.write(async (tx) => {
     const recording = await tx.recordings.create({ id: newId(), paperId, title, fileId: record.id, recordedAt, durationSeconds: seconds, transcriptState: 'waiting', language });
-    return addItem(tx, { paperId, type: 'recording', kind: 'lecture', title, week, recordingId: recording.id, fileId: record.id });
+    return addItem(tx, { paperId, type: 'recording', kind, title, week, recordingId: recording.id, fileId: record.id });
   });
 }
 
