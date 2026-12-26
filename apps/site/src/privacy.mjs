@@ -42,6 +42,7 @@ export const privacy = ({ owner }) => ({
 <p>You can share a note, flashcards or how a paper is set up. The app shows you everything in the copy before the link is made. Only text is sent: never your files, pictures, recordings, handwriting, grades or Moodle link.</p>
 <p>We store the copy with Cloudflare so the link works. Anyone who has the link can open it, so do not put anything private in one. The copy is deleted after 90 days. If you end the link sooner it is deleted then, and can still open for about a minute in some places.</p>
 <p>You sign in to make a link, so that one person cannot use up the space everyone shares. We count how much each account shares in a day, under a scrambled version of the account’s ID. We do not store who made a copy, or log the links. That also means a link can only be ended from the library that made it, on any device that library syncs to. Opening a link needs no account, and whoever made it cannot see who opened it.</p>
+<p>If someone reports a link, we open that copy to decide whether to delete it. Otherwise we do not look at what people share.</p>
 
 <h2>Moodle calendar</h2>
 <p>In the web app, your Moodle calendar link passes through our server, because browsers cannot fetch it directly. The link contains a personal code, so we do not store or log it. The Mac and Windows apps fetch it straight from your computer. The link is kept with your settings on your device and, if you sign in, in your Drive.</p>
@@ -49,6 +50,10 @@ export const privacy = ({ owner }) => ({
 
 <h2>This website</h2>
 <p>There are no ads, trackers, analytics or cookies on these pages. Cloudflare hosts the website and the web app, and handles technical details such as your IP address to deliver pages and stop abuse. Our server uses the address to limit how often calendars and shared links are asked for, and does not store it. Mac and Windows downloads come from GitHub, which sees that you downloaded them. The computer apps also check there for updates.</p>
+<p>Cloudflare, Google, GitHub and Anthropic work in many countries, so what goes to them may be handled outside the country where you live.</p>
+
+<h2>If you write to us</h2>
+<p>We get your email address and what you wrote. We use them only to answer you and to deal with what you reported, and delete them if you ask.</p>
 
 <h2>Deleting your data</h2>
 <ul>
@@ -59,7 +64,7 @@ export const privacy = ({ owner }) => ({
 <li><strong>Access:</strong> remove UniNote at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. It can then no longer reach your Drive.</li>
 <li><strong>Shared links:</strong> end them in the app, in Settings under Shared links, or let them run out.</li>
 </ul>
-<p>Since almost everything is on your device or in your Drive, you can see, copy, correct or delete it yourself. For anything else, or to use your rights under privacy law, write to the address at the top. You can also complain to the privacy regulator where you live.</p>
+<p>Since almost everything is on your device or in your Drive, you can see, copy, correct or delete it yourself. For anything else, or to use your rights under privacy law, write to the address at the top. You can also complain to the privacy regulator where you live. In New Zealand that is the <a href="https://www.privacy.org.nz/">Office of the Privacy Commissioner</a>.</p>
 
 <h2>Age</h2>
 <p>UniNote is for people aged 18 or over.</p>
