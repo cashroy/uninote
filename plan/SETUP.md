@@ -132,11 +132,9 @@ session to set `CLAUDE_OFFERED` to `false`. You need no key yourself.
 
 **Moving people from version 1.** Read `plan/MOVING.md`. The steps are in `plan/LAUNCH.md`, and each needs your yes.
 
-**Decide about Gemini.** Students over 18 can add their own Gemini key. Google's terms say its API is "for professional or
-business purposes, not for consumer use", and do not say if this is fine. Read https://ai.google.dev/gemini-api/terms and
-decide before launch. `plan/LAUNCH.md` has a recommendation, under "Decisions for the owner". If you would rather not, ask any session to
-set `GEMINI_OFFERED` to `false`, and to take Gemini out of the website, the privacy page and the terms. You never need a
-Gemini key of your own, and must never put one in UniNote's code.
+**Gemini.** Decided: students over 18 can add their own Gemini key. Google's terms say its API is "for professional or business
+purposes, not for consumer use", and the owner chose to keep it knowing that. `plan/LAUNCH.md` has more, under "Decisions for the
+owner". You never need a Gemini key of your own except to try it once, and must never put one in UniNote's code.
 
 ## 3. After 5 January 2027: Moodle
 Waikato's Moodle comes back online. Test Connect Moodle with your own login, in the desktop app under Settings > This
