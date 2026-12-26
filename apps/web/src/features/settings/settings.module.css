@@ -11,6 +11,8 @@
 .facts > div { display: flex; justify-content: space-between; gap: var(--s-4); }
 .facts dt { color: var(--ink-2); }
 .facts dd { text-align: right; }
+.facts a { display: inline-flex; align-items: center; justify-content: flex-end; }
+@media (pointer: coarse) { .facts > div:has(a) { align-items: center; } .facts a { min-width: 44px; min-height: 44px; } }
 .after { margin-top: var(--s-4); }
 .licences { max-height: 50vh; overflow: auto; font: inherit; font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
 .steps { display: grid; gap: var(--s-2); margin: 0; padding-left: 1.4em; list-style: decimal; }
