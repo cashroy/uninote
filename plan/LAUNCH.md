@@ -41,7 +41,7 @@ already use UniNote.
   http://localhost:5184/terms/. They are drafts. No lawyer has read them. If you change one, change `UPDATED` in
   `apps/site/src/layout.mjs`. Set it to the day of the launch in any case.
 - Send a test message to the address on the pages from another account, and see that it arrives.
-- Decide about Gemini and Claude: see "Decisions" below. If Gemini goes, the website, privacy and terms must stop mentioning it.
+- Gemini and Claude are decided: both stay on, and each is tried once with a real key. See "Decisions" below.
 - Turn on two-step sign-in for GitHub, Google and Cloudflare. Whoever gets into GitHub can send an update to every user.
 
 ### 2. Google set-up (owner)
@@ -363,15 +363,14 @@ After about a week without trouble, change the 10 in `latest.yml` to 50 and uplo
 
 ## Decisions for the owner
 
-**Gemini with the student's own key. Recommendation: leave it off at launch.** Google's terms say that the API is for professional or
-business purposes and not for consumer use. A study app for students is hard to call anything else, and the terms say nothing about
-people who bring their own key. The built-in AI does the same tasks, except making transcripts, which computers do by themselves. It can be turned on later, if Google
-says that this is fine. To turn it off, ask a session to set `GEMINI_OFFERED` to `false` and to take Gemini out of the website, the
-privacy page and the terms.
+**Gemini with the student's own key. Decided on 26 December 2026: it stays on.** Google's terms say that the API is for professional or
+business purposes and not for consumer use, and say nothing about people who bring their own key. The owner knows this and chose to
+keep it. Before launch it is tried once with a real key, which the owner makes and pastes into the app. To turn it off later, set
+`GEMINI_OFFERED` to `false` and take Gemini out of the website, the privacy page and the terms.
 
-**Claude with the student's own key, on computers. Recommendation: keep it, after one real try.** Anthropic allows apps to use a key that
-the student made, it is off until they add one, and it costs you nothing. It has only been tried with a pretend server. If nobody
-can try it with a real key before step 13, set `CLAUDE_OFFERED` to `false` for 2.0.0.
+**Claude with the student's own key, on computers. Decided on 26 December 2026: it stays on, after one real try.** Anthropic allows apps
+to use a key that the student made, it is off until they add one, and it costs you nothing. It has only been tried with a pretend
+server. The owner tries it with a real key before step 13. If that does not happen, set `CLAUDE_OFFERED` to `false` for 2.0.0.
 
 **Workers Free or Paid. Recommendation: Free.** Reaching a limit then gives an error and never a bill.
 
