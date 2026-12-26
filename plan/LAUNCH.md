@@ -268,6 +268,12 @@ First as a draft, which only you can see. `--target` is the commit that was buil
 gh release create v2.0.0 --draft --prerelease --target <commit> --title "UniNote 2.0.0" --notes-file plan/release-notes.md (Get-ChildItem release-files -File).FullName
 ```
 
+Or let GitHub do it, without downloading and uploading 750 MB. It checks the files first, and cannot publish:
+
+```powershell
+gh workflow run draft.yml -f run=<run>
+```
+
 Look at it on GitHub: the files that `plan/MOVING.md` lists under "The files of a release". Then:
 
 ```powershell

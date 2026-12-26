@@ -1,0 +1,56 @@
+name: Put a build in a draft release
+
+# Takes the files of a finished "Build the desktop apps" run, checks that they agree, and puts them in a draft release that
+# only the owner can see. It never publishes: that is a step by hand, see plan/LAUNCH.md, step 13.
+# It saves downloading and uploading about 750 MB. Start it with `gh workflow run draft.yml -f run=<number of the run>`.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The number of the build run
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - name: Look at the build
+        id: build
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "Not a number of a run"; exit 1; }
+          read -r path done event sha < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '[.path, .conclusion, .event, .head_sha] | join(" ")')
+          [[ "$path" == ".github/workflows/release.yml" && "$done" == "success" && "$event" == "workflow_dispatch" ]] || { echo "Run $RUN is not a finished build: $path $done $event"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.build.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The build has to be in main
+        run: git merge-base --is-ancestor HEAD origin/main
+      - name: Get the files
+        run: |
+          gh run download "$RUN" -n uninote-windows -D release-files
+          gh run download "$RUN" -n uninote-mac -D release-files
+          ls -la release-files
+      - name: Check that they agree
+        run: node apps/desktop/release-files.mjs release-files
+      - name: Make the draft
+        env:
+          SHA: ${{ steps.build.outputs.sha }}
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          if gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -qxF "v$version"; then echo "There is a release or draft v$version already"; exit 1; fi
+          gh release create "v$version" --draft --prerelease --target "$SHA" --title "UniNote $version" --notes-file plan/release-notes.md release-files/*
+          (cd release-files && sha256sum *)
